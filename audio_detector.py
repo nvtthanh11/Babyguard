@@ -93,8 +93,9 @@ class AudioCryDetector:
         # Target classes in YAMNet (0-indexed)
         # 11: Screaming, 19: Crying, sobbing, 20: Baby cry, infant cry, 21: Whimper, 22: Wail, moan
         self.target_classes = [11, 19, 20, 21, 22]
-        # Nhóm Ho & Viêm Họng: 42: Cough, 43: Throat clearing, 37: Wheeze
-        self.cough_classes = [42, 43, 37]
+        # Nhóm Ho: CHỈ lấy class 42 (Cough - tiếng ho thực sự).
+        # Loại bỏ class 43 (Throat clearing) và class 37 (Wheeze) để không bắt nhầm tiếng hắng giọng nhẹ hay thở dài.
+        self.cough_classes = [42]
         # Nhóm Sặc Sữa & Nguy Cơ Ngạt: Chỉ giữ class 39 (Gasp - thở hắt/ngộp thở); loại bỏ 34 (Grunt) và 41 (Snort) về nhóm sinh lý
         self.choke_classes = [39]
         self.physiological_classes = [34, 41]
@@ -191,13 +192,17 @@ class AudioCryDetector:
             return min(1.0, 0.75 + (raw_score - 0.35) * 0.8)
 
     @staticmethod
-    def _calibrate_cough(raw_score: float) -> float:
-        if raw_score <= 0.035:
+    def _calibrate_cough(raw_score: float, vol: float = 0.0, is_vocalizing: bool = False) -> float:
+        # Nếu bé đang ê a, ọ ẹ, đòi sữa, khóc hoặc âm lượng quá nhỏ (< 0.022) -> Triệt tiêu hoàn toàn điểm ho
+        if is_vocalizing or vol < 0.022:
             return 0.0
-        elif raw_score <= 0.18:
-            return (raw_score - 0.035) / 0.145 * 0.70
+        # Tiếng ho thực sự của trẻ sơ sinh bắt buộc Class 42 (Cough) >= 0.20
+        if raw_score <= 0.20:
+            return 0.0
+        elif raw_score <= 0.48:
+            return (raw_score - 0.20) / 0.28 * 0.65
         else:
-            return min(1.0, 0.70 + (raw_score - 0.18) * 1.0)
+            return min(1.0, 0.65 + (raw_score - 0.48) * 1.0)
 
     @staticmethod
     def _calibrate_choke(raw_score: float) -> float:
@@ -274,8 +279,9 @@ class AudioCryDetector:
                         self.cough_probability = max(0.0, self.cough_probability - 0.08)
                         self.choke_probability = max(0.0, self.choke_probability - 0.08)
                     else:
+                        is_vocal_baby = (raw_whimper >= 0.08 or infant_cry >= 0.08 or raw_grunt >= 0.09 or scores[22] >= 0.08)
                         cal_cry = self._calibrate_cry(raw_cry)
-                        cal_cough = self._calibrate_cough(raw_cough)
+                        cal_cough = self._calibrate_cough(raw_cough, vol=vol, is_vocalizing=is_vocal_baby)
                         cal_choke = self._calibrate_choke(raw_choke)
                         is_genuine_cry_sound = (cal_cry >= self.cry_threshold or infant_cry >= 0.14 or raw_scream >= 0.18)
                         is_whimper_sound = (raw_whimper >= 0.12 or raw_grunt >= 0.12 or (0.10 <= cal_cry < self.cry_threshold))
@@ -378,8 +384,13 @@ class AudioCryDetector:
                         top_label = "Bé đang khóc dồn dập" if (vol >= 0.025 or infant_cry >= 0.18 or raw_scream >= 0.20) else "Bé khóc thút thít dai dẳng"
                     elif self.continuous_cry_seconds > 0.0:
                         top_label = f"Bé ọ ẹ / cựa mình ({self.continuous_cry_seconds:.1f}s)"
-                    elif raw_whimper >= 0.12 or raw_grunt >= 0.12:
-                        top_label = "Bé ọ ẹ / rặn sinh lý"
+                    elif is_vocal_baby:
+                        if infant_cry >= 0.10:
+                            top_label = "Bé ọ ẹ / đòi sữa"
+                        elif raw_whimper >= 0.10:
+                            top_label = "Bé ê a / đòi sữa"
+                        else:
+                            top_label = "Bé ọ ẹ / rặn sinh lý"
                     elif self.choke_probability >= self.choke_threshold or raw_choke >= 0.16:
                         if scores[39] >= 0.10:
                             top_label = "Tiếng thở hắt / sặc sữa"
@@ -387,13 +398,10 @@ class AudioCryDetector:
                             top_label = "Tiếng khụt khịt / sữa lên mũi"
                         else:
                             top_label = "Tiếng rặn ọ ẹ / khó chịu"
-                    elif self.cough_probability >= self.cough_threshold or raw_cough >= 0.16:
-                        if scores[43] >= 0.12:
-                            top_label = "Tiếng khẹc họng vướng sữa"
-                        elif scores[37] >= 0.15:
-                            top_label = "Tiếng thở khò khè / rít"
-                        else:
-                            top_label = "Tiếng ho của bé"
+                    elif self.cough_probability >= self.cough_threshold and not is_vocal_baby and vol >= 0.022:
+                        top_label = "Tiếng ho của bé"
+                    elif scores[43] >= 0.18:
+                        top_label = "Tiếng hắng giọng / khẹc họng"
                     elif raw_laugh >= 0.25:
                         top_label = "Tiếng bé cười"
                     elif raw_speech >= 0.22:

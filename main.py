@@ -4,6 +4,7 @@ import json
 import time
 import signal
 import threading
+from collections import deque
 import uvicorn
 
 from vision_detector import VisionTracker
@@ -356,6 +357,7 @@ def main():
         ):
             video_recorder.trigger_recording("cry", msg, on_complete_callback=handle_video_completion)
 
+    recent_cough_times = deque(maxlen=20)
     def on_cough(prob, volume, top_label):
         if not license_manager.is_ai_enabled():
             return
@@ -364,20 +366,47 @@ def main():
             return
         if (not vision_tracker.baby_detected) and (not getattr(vision_tracker, "adult_holding_baby", False)):
             return
+
+        now = time.time()
+        recent_cough_times.append(now)
+        # Đếm số lần ho trong 30 giây gần nhất
+        coughs_in_30s = sum(1 for t in recent_cough_times if (now - t) <= 30.0)
+
+        # 1. Ghi nhận âm thầm vào Sổ Y Tế & Tab Nhi Khoa (Chuẩn BTS & CHEST đối chiếu 24h)
+        msg_log = f"Bé ho bảo vệ đường thở ({top_label})"
+        sleep_tracker.record_health_event(
+            "cough",
+            msg_log,
+            {"confidence": f"{prob*100:.1f}%", "volume": f"{volume*100:.1f}%", "coughs_30s": coughs_in_30s},
+            severity="INFO"
+        )
+
+        # 2. QUY ĐỊNH CẢNH BÁO BÁO ĐỘNG (Telegram / Loa ngoài):
+        # Trẻ sơ sinh ho rải rác <= 10 lần/ngày là phản xạ sinh lý tự nhiên bình thường.
+        # CHỈ kích hoạt báo động khi:
+        # - Cơn ho dồn dập (Cough Cluster): >= 2 tiếng ho trong 30 giây (nghi trào ngược / sặc dịch)
+        # - Hoặc tiếng ho rất mạnh bất thường (prob >= 0.70 và volume >= 0.035)
+        is_cough_cluster = (coughs_in_30s >= 2)
+        is_severe_cough = (prob >= 0.70 and volume >= 0.035)
+
+        if not (is_cough_cluster or is_severe_cough):
+            print(f"[BabyGuard AI] 💨 Bé vừa ho 1 tiếng sinh lý đơn lẻ ({top_label}, prob={prob*100:.1f}%) -> Đã ghi nhận Sổ Y Tế, không bắn chuông/báo động.")
+            return
+
         frame = vision_tracker.get_latest_frame(annotated=True)
-        msg = f"CẢNH BÁO: Phát hiện bé ho ({top_label})!"
-        sleep_tracker.record_health_event("cough", msg, {"confidence": f"{prob*100:.1f}%", "volume": f"{volume*100:.1f}%"}, severity="INFO")
+        alert_title = f"CẢNH BÁO: Bé ho dồn dập ({coughs_in_30s} lần trong 30s)!" if is_cough_cluster else f"CẢNH BÁO: Phát hiện bé ho mạnh ({top_label})!"
         if alert_manager.trigger_event(
             event_type="cough",
-            message=msg,
+            message=alert_title,
             frame=frame,
             extra_info={
+                "Phân loại": f"Cơn ho dồn dập ({coughs_in_30s} lần trong 30s)" if is_cough_cluster else "Tiếng ho mạnh đơn lẻ",
                 "Độ tin cậy AI": f"{prob*100:.1f}%",
                 "Âm lượng": f"{volume*100:.1f}%",
                 "Hành động": "Quan sát xem bé có bị khẹc họng hoặc trào ngược sữa không"
             }
         ):
-            video_recorder.trigger_recording("cough", msg, on_complete_callback=handle_video_completion)
+            video_recorder.trigger_recording("cough", alert_title, on_complete_callback=handle_video_completion)
 
     def on_choke(prob, volume, top_label):
         if not license_manager.is_ai_enabled():
@@ -448,7 +477,7 @@ def main():
         model_path=YAMNET_MODEL_PATH,
         device_index=config.get("audio_device_index", None),
         cry_threshold=config.get("cry_threshold", 0.30),
-        cough_threshold=config.get("cough_threshold", 0.25),
+        cough_threshold=config.get("cough_threshold", 0.45),
         choke_threshold=config.get("choke_threshold", 0.20),
         on_cry_callback=on_cry,
         on_cough_callback=on_cough,
