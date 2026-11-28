@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark scroll-smooth" style="background-color: #08090d; color-scheme: dark;">
+<html lang="vi" class="dark scroll-smooth" style="background-color: #08090C; color-scheme: dark;">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#08090d">
+  <meta name="theme-color" content="#08090C">
   <meta name="supported-color-schemes" content="dark">
   <title>BabyGuard AI - Thà Báo Nhầm Còn Hơn Bỏ Sót | Giám Sát An Toàn & Giấc Ngủ Cho Bé</title>
   <meta name="description" content="BabyGuard AI: Hệ thống AI giám sát giấc ngủ, đo nhịp thở không chạm, chống nằm sấp, ngạt mặt và gửi báo cáo kèm ảnh qua Telegram. Người bạn đồng hành cùng ba mẹ nuôi dạy con khôn lớn với kho câu chuyện nhân văn mỗi ngày.">
@@ -25,20 +25,22 @@
             sans: ['"Plus Jakarta Sans"', 'sans-serif'],
           },
           colors: {
+            obsidian: '#08090C',
+            cardbg: '#12141A',
             brand: {
               50: '#f5f3ff',
               100: '#ede9fe',
-              500: '#8b5cf6',
-              600: '#7c3aed',
-              700: '#6d28d9',
+              500: '#a78bfa',
+              600: '#8b5cf6',
+              700: '#7c3aed',
               900: '#4c1d95',
               950: '#1e0545',
             },
             accent: {
-              teal: '#06b6d4',
-              rose: '#f43f5e',
-              amber: '#f59e0b',
-              emerald: '#10b981',
+              teal: '#38bdf8',
+              rose: '#fb7185',
+              amber: '#fbbf24',
+              emerald: '#34d399',
             }
           }
         }
@@ -47,32 +49,51 @@
   </script>
     <style>
     :root, html {
-      background-color: #08090d !important;
+      background-color: #08090C !important;
       color-scheme: dark !important;
     }
     body {
-      background-color: #08090d !important;
-      color: #e4e4e7 !important;
+      background-color: #08090C !important;
+      color: #f1f5f9 !important;
       color-scheme: dark !important;
       font-family: 'Plus Jakarta Sans', sans-serif;
       overflow-x: hidden;
       min-height: 100vh;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
     }
-    .gradient-hero, .bg-[#0e1017], .bg-[#08090d] {
-      background-color: #08090d !important;
+    
+    /* Apple Studio Dark Section & Card Surfaces */
+    .bg-\[\#08090d\] {
+      background-color: #08090C !important;
     }
-    .glass-card, .bg-[#0e1017], .bg-[#08090d] {
-      background-color: #0e1017 !important;
+    .bg-\[\#0e1017\] {
+      background-color: #0E1015 !important;
+    }
+    .bg-\[\#08090d\]\/90 {
+      background-color: rgba(8, 9, 12, 0.88) !important;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .bg-\[\#0e1017\]\/90 {
+      background-color: rgba(14, 16, 21, 0.88) !important;
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+    }
+    .gradient-hero {
+      background-color: #08090C !important;
+    }
+    .glass-card {
+      background-color: #12141A !important;
+      border: 1px solid rgba(255, 255, 255, 0.08) !important;
     }
     .tag-badge {
       font-family: 'JetBrains Mono', monospace;
       font-size: 10px;
-      letter-spacing: 0.1em;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: #8a8f98;
+      color: #94a3b8;
       border: 1px solid rgba(255, 255, 255, 0.08);
-      background: rgba(255, 255, 255, 0.02);
+      background: rgba(255, 255, 255, 0.03);
       padding: 3px 10px;
       border-radius: 9999px;
       display: inline-flex;
@@ -101,19 +122,19 @@
     /* Apple Pro Ambient Glow & Specular Accents */
     .ambient-glow-cyan {
       position: absolute;
-      width: 550px;
-      height: 550px;
-      background: radial-gradient(circle, rgba(6, 182, 212, 0.16) 0%, rgba(14, 165, 233, 0.04) 45%, transparent 70%);
-      filter: blur(90px);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(56, 189, 248, 0.07) 0%, rgba(14, 165, 233, 0.01) 50%, transparent 70%);
+      filter: blur(100px);
       pointer-events: none;
       z-index: 0;
     }
     .ambient-glow-purple {
       position: absolute;
-      width: 480px;
-      height: 480px;
-      background: radial-gradient(circle, rgba(168, 85, 247, 0.13) 0%, rgba(99, 102, 241, 0.03) 45%, transparent 70%);
-      filter: blur(90px);
+      width: 520px;
+      height: 520px;
+      background: radial-gradient(circle, rgba(167, 139, 250, 0.06) 0%, rgba(129, 140, 248, 0.01) 50%, transparent 70%);
+      filter: blur(100px);
       pointer-events: none;
       z-index: 0;
     }
@@ -121,9 +142,9 @@
     /* Specular Chamfered Rim Light Border */
     .pro-card {
       position: relative;
-      background-color: #0e1017;
+      background-color: #12141A;
       border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 1rem;
+      border-radius: 1.25rem;
       transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .pro-card::before {
@@ -132,7 +153,7 @@
       inset: -1px;
       border-radius: inherit;
       padding: 1px;
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0.14) 100%);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.01) 40%, rgba(255, 255, 255, 0.06) 100%);
       -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
       -webkit-mask-composite: xor;
       mask-composite: exclude;
@@ -140,44 +161,42 @@
     }
     .pro-card:hover {
       transform: translateY(-2px);
-      border-color: rgba(255, 255, 255, 0.18);
-      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.75);
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.8);
     }
     .pro-card:hover::before {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0.3) 100%);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.04) 40%, rgba(255, 255, 255, 0.15) 100%);
     }
 
-    /* Shimmer Button Sweep */
-    @keyframes shimmerSweep {
-      0% { transform: translateX(-150%) skewX(-20deg); }
-      40%, 100% { transform: translateX(250%) skewX(-20deg); }
-    }
+    /* Apple Button Polish */
     .btn-shimmer {
       position: relative;
-      overflow: hidden;
+      background: #F5F5F7 !important;
+      color: #000000 !important;
+      box-shadow: 0 4px 20px -2px rgba(255, 255, 255, 0.18), 0 2px 6px rgba(0, 0, 0, 0.4) !important;
+      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
+    }
+    .btn-shimmer:hover {
+      background: #FFFFFF !important;
+      box-shadow: 0 6px 28px rgba(255, 255, 255, 0.28) !important;
+      transform: translateY(-1px);
     }
     .btn-shimmer::after {
-      content: '';
-      position: absolute;
-      top: -50%;
-      left: -50%;
-      width: 200%;
-      height: 200%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
-      animation: shimmerSweep 4.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-      pointer-events: none;
+      display: none !important;
     }
 
-    /* Metallic Hero Text */
-    .metallic-text {
-      background: linear-gradient(180deg, #FFFFFF 20%, #A1A1AA 90%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
+    /* Apple Luxury Typographic Gradient */
     .metallic-title {
-      background: linear-gradient(180deg, #FFFFFF 25%, #E4E4E7 65%, #A1A1AA 100%);
+      background: linear-gradient(180deg, #FFFFFF 40%, #E2E8F0 85%, #94A3B8 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
+      letter-spacing: -0.03em;
+    }
+    .metallic-text {
+      background: linear-gradient(180deg, #FFFFFF 40%, #CBD5E1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
     }
     
     /* Breathing Pulse Indicator */
@@ -190,7 +209,7 @@
     }
   </style>
 </head>
-<body class="bg-[#08090d] text-[#e4e4e7] antialiased selection:bg-[#0e1017]/20 selection:text-white min-h-screen flex flex-col justify-between" style="background-color: #08090d !important; color-scheme: dark !important;">
+<body class="bg-[#08090C] text-[#f1f5f9] antialiased selection:bg-[#12141A] selection:text-white min-h-screen flex flex-col justify-between" style="background-color: #08090C !important; color-scheme: dark !important;">
 
   <!-- TOP SLOGAN BANNER (REFINED & CRISP) -->
   <aside aria-label="Slogan Sứ Mệnh" class="bg-[#0e1017] text-white text-xs py-2 px-3 sm:py-2.5 sm:px-4 border-b border-white/[0.08] relative sm:sticky sm:top-0 z-40">

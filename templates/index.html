@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>BabyGuard AI • Vệ sĩ Thông minh cho Bé</title>
     <link rel="manifest" href="/manifest.json">
-    <meta name="theme-color" content="#020617">
+    <meta name="theme-color" content="#0B0D14">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -38,15 +38,15 @@
                         sans: ['"Plus Jakarta Sans"', 'sans-serif'],
                     },
                     colors: {
-                        obsidian: '#090D16',
-                        cardbg: '#111827',
-                        cardhover: '#172033',
-                        bordercol: '#1F293D',
-                        safe: '#10B981',
-                        danger: '#F43F5E',
-                        warning: '#F59E0B',
-                        sleep: '#8B5CF6',
-                        vital: '#06B6D4'
+                        obsidian: '#0B0D14',
+                        cardbg: '#131722',
+                        cardhover: '#191E2C',
+                        bordercol: '#1E2330',
+                        safe: '#34D399',
+                        danger: '#FB7185',
+                        warning: '#FBBF24',
+                        sleep: '#A78BFA',
+                        vital: '#38BDF8'
                     }
                 }
             }
@@ -54,8 +54,8 @@
     </script>
     <style>
         body {
-            background-color: #090D16;
-            color: #F1F5F9;
+            background-color: #0B0D14;
+            color: #F8FAFC;
             font-family: 'Plus Jakarta Sans', sans-serif;
             -webkit-tap-highlight-color: transparent;
         }
@@ -73,9 +73,52 @@
         }
         /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #090D16; }
-        ::-webkit-scrollbar-thumb { background: #1F293D; border-radius: 9999px; }
+        ::-webkit-scrollbar-track { background: #0B0D14; }
+        ::-webkit-scrollbar-thumb { background: #1E2330; border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+        /* =========================================================================
+           APPLE HEALTH PRO / STUDIO DARK PALETTE & ELEVATION
+           ========================================================================= */
+        html.dark body {
+            background-color: #0B0D14;
+            color: #F8FAFC;
+        }
+        html.dark .bg-obsidian {
+            background-color: #0B0D14 !important;
+        }
+        html.dark .bg-cardbg {
+            background-color: #131722 !important;
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        html.dark .border-bordercol {
+            border-color: rgba(255, 255, 255, 0.08) !important;
+        }
+        html.dark .border-purple-500\/25,
+        html.dark .border-purple-500\/30 {
+            border-color: rgba(167, 139, 250, 0.22) !important;
+        }
+        html.dark .border-cyan-500\/30 {
+            border-color: rgba(56, 189, 248, 0.20) !important;
+        }
+        html.dark .border-emerald-500\/30,
+        html.dark .border-emerald-500\/40 {
+            border-color: rgba(52, 211, 153, 0.22) !important;
+        }
+        html.dark .border-amber-500\/30 {
+            border-color: rgba(251, 191, 36, 0.22) !important;
+        }
+        html.dark .border-indigo-500\/30 {
+            border-color: rgba(129, 140, 248, 0.22) !important;
+        }
+
+        /* Apple Specular Edge & Ambient Glow Softening */
+        .pro-card-glow::before {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.01) 45%, rgba(255, 255, 255, 0.08) 100%) !important;
+        }
+        .ambient-glow-stage {
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.04) 0%, rgba(167, 139, 250, 0.02) 45%, transparent 70%) !important;
+        }
         
         /* iOS-Style Toggle Switch */
         .toggle-switch {
