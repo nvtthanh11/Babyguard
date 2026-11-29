@@ -1585,8 +1585,8 @@ Trả về đúng định dạng JSON:
             )
 
         tele_msg = (
-            f"🩺 <b>BÁO CÁO NHI KHOA BUỔI SÁNG (07:00) — {baby_name.upper()}</b>\n"
-            f"👶 <i>Độ tuổi: {age_display} | Trạng thái tổng quát: <b>{he.get('overall_status', 'TỐT')}</b></i>\n"
+            f"📋 <b>TỔNG HỢP SỨC KHỎE & GIẤC NGỦ BUỔI SÁNG (07:00) — {baby_name.upper()}</b>\n"
+            f"👶 <i>Độ tuổi: {age_display} | Tổng quan đối chiếu WHO/AAP: <b>{he.get('overall_status', 'TỐT')}</b></i>\n"
             f"━━━━━━━━━━━━━━━━━━━\n\n"
             f"📊 <b>1. GIẤC NGỦ, TƯ THẾ & AN TOÀN NÔI (AAP/AASM):</b>\n"
             f"• Ghi nhận qua Camera: <b>{ctx['total_sleep']}h ngủ</b> | <b>{ctx['total_awake']}h thức</b> ({st_eval['sleep_badge']} {st_eval['sleep_status_vi']})\n"
@@ -1650,9 +1650,10 @@ Trả về đúng định dạng JSON:
             tele_msg = f"{v_alert}\n━━━━━━━━━━━━━━━━━━━\n\n" + tele_msg
 
         medical_disclaimer = (
-            "⚠️ <b>LƯU Ý Y KHOA:</b>\n"
-            "<i>Các nhận định trên chỉ là gợi ý tham khảo dựa trên thông số hệ thống đo được. "
-            "Khi bé có biểu hiện bất thường (sốt, thở nhanh, rút lõm ngực, bỏ bú, ho kéo dài), ba mẹ cần đưa bé đi khám Bác sĩ chuyên khoa Nhi ngay.</i>"
+            "⚠️ <b>LƯU Ý THAM KHẢO Y KHOA:</b>\n"
+            "<i>BabyGuard AI không phải là bác sĩ. Các phân tích trên được tổng hợp hoàn toàn dựa trên thông số hệ thống đo được "
+            "đối chiếu với tài liệu công bố của WHO, AAP, AASM, BTS, CHEST và AHA chỉ mang tính tham khảo hỗ trợ ba mẹ. "
+            "Khi bé có biểu hiện bất thường (sốt, thở nhanh, rút lõm ngực, bỏ bú, ho kéo dài), ba mẹ cần đưa bé đi khám trực tiếp Bác sĩ chuyên khoa Nhi hoặc cơ sở y tế gần nhất.</i>"
         )
         tele_msg += f"\n{medical_disclaimer}\n"
         return tele_msg
@@ -1687,8 +1688,9 @@ Trả về đúng định dạng JSON:
         )
 
         prompt = f"""
-Bạn là Bác sĩ Nhi khoa & Chuyên gia An toàn Giấc ngủ Trẻ em của hệ thống BabyGuard AI.
-Dưới đây là HỒ SƠ Y KHOA ĐỒNG BỘ 24H của bé {ctx['baby_name']} (Đúng {ctx['age_display']} — {ctx['age_info'].get('age_stage', '')}) trong {ctx['cycle_label']}:
+Bạn là Hệ thống Tổng Hợp Dữ Liệu Sức Khỏe & Giấc Ngủ Trẻ Em BabyGuard AI, thực hiện đối chiếu các thông số đo được với các tài liệu & khuyến cáo y khoa quốc tế (Tổ chức Y tế Thế giới WHO, Viện Hàn lâm Nhi khoa Hoa Kỳ AAP, AASM, Hội Lồng ngực Anh BTS, CHEST và AHA).
+TUYỆT ĐỐI KHÔNG tự xưng là 'Bác sĩ', 'Bác sĩ AI' hay 'Bác sĩ Nhi khoa'. Mọi phân tích phải diễn đạt theo hướng trích dẫn tài liệu (ví dụ: 'Theo khuyến cáo của WHO/AAP/BTS...').
+Dưới đây là HỒ SƠ DỮ LIỆU ĐỒNG BỘ 24H của bé {ctx['baby_name']} (Đúng {ctx['age_display']} — {ctx['age_info'].get('age_stage', '')}) trong {ctx['cycle_label']}:
 
 1. TỔNG HỢP THÔNG SỐ ĐO ĐẠC & ĐỐI CHIẾU Y KHOA QUỐC TẾ (PHẢI TUÂN THỦ 100% CÁC ĐÁNH GIÁ DƯỚI ĐÂY):
 - Giấc ngủ: {ctx['total_sleep']}h ngủ | {ctx['total_awake']}h thức | Máy tắt ~{ctx['camera_offline']}h | Cữ dài nhất {ctx['longest_nap']}p | Điểm {ctx['sleep_score']}/100.

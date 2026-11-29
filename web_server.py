@@ -1643,7 +1643,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                         from license_manager import LicenseManager
                         lm = LicenseManager(cfg)
                         if not lm.is_ai_enabled():
-                            print("[WebServer] 📹 Hệ thống đang ở Chế độ Camera Tiêu Chuẩn (hết hạn 14 ngày dùng thử AI). Bỏ qua Báo cáo Bác sĩ AI 07:00 sáng.")
+                            print("[WebServer] 📹 Hệ thống đang ở Chế độ Camera Tiêu Chuẩn (hết hạn 14 ngày dùng thử AI). Bỏ qua Báo cáo Tổng hợp 07:00 sáng.")
                             _ai_sleep_State["last_auto_date"] = cur_cycle
                             continue
 

@@ -579,38 +579,44 @@ class DailyStoryTracker:
             except Exception as e:
                 print(f"[DailyStoryTracker] Lỗi gọi Gemini tạo truyện: {e}")
 
-        # 2. Dự phòng theo đúng độ tuổi! (Bé 0-6 tháng dùng kho truyện ru giác quan dịu nhẹ, không dùng ngụ ngôn phức tạp)
+        # 2. Dự phòng bằng Hồ Đệm Truyện / Kho Truyện Văn Học (giữ nguyên truyện dài 350-550 từ để ba mẹ đọc gắn kết,
+        # nhưng TÂM LÝ TRẺ & LỜI THỦ THỈ được đồng bộ 100% theo đúng lứa tuổi & bối cảnh 24h của bé!)
         weekday = target_pillar["weekday"]
-        if stage_id in ("newborn_0_3m", "sensory_4_6m"):
-            matched_fallback = self._get_infant_curated_fallback(weekday, baby_name, age_display, stage_info, daily_context)
-        else:
-            matched_fallback = None
-            buffer_file = os.path.join(BASE_DIR, "story_buffer.json")
-            if os.path.exists(buffer_file):
-                try:
-                    with open(buffer_file, "r", encoding="utf-8") as bf:
-                        buf_list = json.load(bf)
-                    for idx, b_item in enumerate(buf_list):
-                        if b_item.get("weekday") == weekday:
-                            matched_fallback = b_item.copy()
-                            buf_list.pop(idx)
-                            break
-                    if matched_fallback:
-                        with open(buffer_file, "w", encoding="utf-8") as bf:
-                            json.dump(buf_list, bf, ensure_ascii=False, indent=2)
-                except Exception as be:
-                    print(f"[DailyStoryTracker] Lỗi đọc story_buffer.json: {be}")
-
-            if not matched_fallback:
-                for fb in CURATED_FALLBACK_STORIES:
-                    if fb.get("weekday") == weekday:
-                        matched_fallback = fb.copy()
+        matched_fallback = None
+        buffer_file = os.path.join(BASE_DIR, "story_buffer.json")
+        if os.path.exists(buffer_file):
+            try:
+                with open(buffer_file, "r", encoding="utf-8") as bf:
+                    buf_list = json.load(bf)
+                for idx, b_item in enumerate(buf_list):
+                    if b_item.get("weekday") == weekday:
+                        matched_fallback = b_item.copy()
+                        buf_list.pop(idx)
                         break
-            if not matched_fallback:
-                matched_fallback = CURATED_FALLBACK_STORIES[0].copy()
+                if matched_fallback:
+                    with open(buffer_file, "w", encoding="utf-8") as bf:
+                        json.dump(buf_list, bf, ensure_ascii=False, indent=2)
+            except Exception as be:
+                print(f"[DailyStoryTracker] Lỗi đọc story_buffer.json: {be}")
 
-            if "{baby_name}" in matched_fallback.get("baby_talk_prompt", ""):
-                matched_fallback["baby_talk_prompt"] = matched_fallback["baby_talk_prompt"].replace("{baby_name}", baby_name)
+        if not matched_fallback:
+            for fb in CURATED_FALLBACK_STORIES:
+                if fb.get("weekday") == weekday:
+                    matched_fallback = fb.copy()
+                    break
+        if not matched_fallback:
+            matched_fallback = CURATED_FALLBACK_STORIES[0].copy()
+
+        # Luôn cá nhân hóa phần Tâm lý trẻ đúng lứa tuổi & Lời thủ thỉ gắn bối cảnh thực tế 24h
+        ctx_note = self._build_whisper_context_sentence(daily_context)
+        matched_fallback["parenting_lesson"] = (
+            f"1. Tâm lý phát triển đúng lứa tuổi ({age_display}): {stage_info.get('psychology_focus_vi', '')}\n"
+            f"2. Tương tác thực tế ba mẹ nên làm khi đọc truyện cho bé: {stage_info.get('parenting_actions_vi', '')}"
+        )
+        matched_fallback["baby_talk_prompt"] = (
+            f"{baby_name} bé bỏng của ba mẹ ơi, ba mẹ ở ngay bên cạnh con đây rồi. {ctx_note}"
+            f"Con cứ lắng nghe giọng đọc ấm áp của ba mẹ thật chậm, thả lỏng đôi tay và chìm vào giấc ngủ thật sâu, thật bình an con nhé. Ba mẹ yêu con rất nhiều!"
+        )
 
         matched_fallback["date"] = today_str
         matched_fallback["created_at"] = datetime.now().strftime("%H:%M - %d/%m/%Y")
@@ -701,44 +707,50 @@ class DailyStoryTracker:
         daily_ctx_str = "\n".join(ctx_lines) if ctx_lines else "- Thể trạng và giấc ngủ hôm qua của bé nhìn chung êm đềm, ổn định."
 
         prompt = f"""
-Bạn là Chuyên gia Tâm Lý Phát Triển Nhi Khoa & Kể Chuyện Theo Đúng Độ Tuổi của Hệ thống BabyGuard AI.
-Nhiệm vụ của bạn là sáng tác "1 NGÀY 1 CÂU CHUYỆN & ĐỒNG HÀNH NUÔI DẠY CON" dành riêng cho bé {baby_name}, hiện tại ĐÚNG {age_display}.
+Bạn là Chuyên gia Tâm Lý Phát Triển Trẻ Em & Kể Chuyện Gắn Kết Gia Đình của Hệ thống BabyGuard AI.
+Nhiệm vụ của bạn là sáng tác hoặc chuyển thể "1 NGÀY 1 CÂU CHUYỆN GẮN KẾT TÌNH THƯƠNG & TÂM LÝ ĐÚNG LỨA TUỔI" dành cho ba mẹ đọc cho bé {baby_name} (hiện tại ĐÚNG {age_display}).
 
 ================================================================================
-1. HỒ SƠ ĐỘ TUỔI & TÂM LÝ PHÁT TRIỂN BẮT BUỘC (PHẢI TUÂN THỦ 100%):
-- Giai đoạn phát triển: {stage_name}
+1. YÊU CẦU VỀ CÂU CHUYỆN (content — GIỮ ĐỘ DÀI 350–550 TỪ ĐỂ BÉ NGHE GIỌNG BA MẸ LÂU HƠN):
+- ĐỘ DÀI BẮT BUỘC: 350 ĐẾN 550 TỪ, chia 3 đến 4 đoạn văn rõ ràng bằng ký tự xuống dòng (\\n\\n).
+- MỤC ĐÍCH: Tạo nên một câu chuyện văn học ấm áp, giàu cảm xúc và nhân văn (ngụ ngôn kinh điển, cổ tích giàu tình thương, câu chuyện thiên nhiên hoặc đời sống ý nghĩa) để ba mẹ đọc chậm rãi bằng giọng trầm ấm, giúp bé nghe giọng ba mẹ lâu hơn và nuôi dưỡng sự gắn kết tình thương gia đình.
+- Sắc thái ấm áp, trong sáng, kết thúc bình an (tránh chi tiết kinh dị hay quá bi thương).
+
+================================================================================
+2. HỒ SƠ ĐỘ TUỔI & TÂM LÝ TRẺ BẮT BUỘC (CHO PHẦN parenting_lesson & baby_talk_prompt):
+- Giai đoạn phát triển hiện tại của bé: {stage_name}
 - Cột mốc tự nhiên của bé ở tuổi này: {milestones}
-- Trọng tâm tâm lý học đúng tuổi: {psych_focus}
-- Phong cách & độ dài truyện PHÙ HỢP ĐỘ TUỔI: {story_style}
-- Hành động tương tác thực tế của ba mẹ ở tuổi này: {parenting_actions}
+- Trọng tâm tâm lý học đúng lứa tuổi (theo tài liệu Nhi khoa & Tâm lý phát triển): {psych_focus}
+- Hành động tương tác thực tế của ba mẹ ở lứa tuổi này: {parenting_actions}
 
-QUY TẮC VÀNG CHỐNG "LẠC QUẺ ĐỘ TUỔI":
-- Mọi chi tiết trong Truyện, Bài học Tâm lý, Hành động dạy con và Lời thủ thỉ PHẢI khớp hoàn toàn với một em bé {age_display}!
-- Nếu bé dưới 6 tháng tuổi: TUYỆT ĐỐI KHÔNG kể truyện vĩ nhân (Newton, Edison...), không kể truyện có xung đột bi kịch/chết chóc, không khuyên ba mẹ "dạy con chia sẻ đồ chơi", không nói "hôm nay con đã dạo chơi khám phá khu vườn/vũ trụ" nếu bé còn nằm nôi! Thay vào đó hãy viết truyện ru êm ái, giàu âm điệu Parentese, xoay quanh hơi ấm, ánh nắng, làn gió, tổ chim, nhịp tim ba mẹ.
+QUY TẮC BẮT BUỘC CHO PHẦN TÂM LÝ TRẺ (parenting_lesson):
+- Phần phân tích tâm lý trẻ và hướng dẫn tương tác PHẢI 100% phù hợp với một em bé {age_display}!
+- Giải thích rõ vì sao việc đọc câu chuyện dài bằng giọng trầm ấm (Parentese / đọc diễn cảm) lại tốt cho não bộ & cảm xúc của bé ở ĐÚNG tuổi {age_display}.
+- KHÔNG khuyên những hoạt động vượt quá lứa tuổi của bé (ví dụ: bé 0-6 tháng thì KHÔNG khuyên "dạy con chia sẻ đồ chơi" hay "đặt câu hỏi để con trả lời", mà khuyên giao tiếp bằng mắt 20-30cm, đáp lại tiếng gù, vuốt ve nhẹ nhàng khi đọc truyện...).
 
 ================================================================================
-2. BỐI CẢNH THỰC TẾ 24H QUA CỦA BÉ {baby_name.upper()} (ĐỂ LIÊN KẾT HỆ SINH THÁI):
+3. BỐI CẢNH THỰC TẾ 24H QUA CỦA BÉ {baby_name.upper()} (ĐỂ LIÊN KẾT HỆ SINH THÁI):
 {daily_ctx_str}
-(Hãy khéo léo lồng ghép sự thấu hiểu bối cảnh này vào phần Lời thủ thỉ bên nôi hoặc Gợi ý tương tác của ba mẹ!)
+(Hãy khéo léo lồng ghép sự thấu hiểu bối cảnh này vào phần Lời thủ thỉ bên nôi!)
 
 ================================================================================
-3. CHỦ ĐỀ CẢM HỨNG HÔM NAY ({target_pillar['day_name']}):
-Trụ cột: {target_pillar['theme_name']} (chuyển hóa nhẹ nhàng sao cho phù hợp 100% với độ tuổi {age_display})
+4. CHỦ ĐỀ HÔM NAY ({target_pillar['day_name']}):
+Trụ cột: {target_pillar['theme_name']} ({target_pillar['description']})
 Từ khóa định hướng: {', '.join(target_pillar['keywords'])}
 
-4. DANH SÁCH TRUYỆN ĐÃ KỂ 7 NGÀY QUA (KHÔNG LẶP LẠI):
+5. DANH SÁCH TRUYỆN ĐÃ KỂ 7 NGÀY QUA (TUYỆT ĐỐI KHÔNG LẶP LẠI):
 {excluded_titles_str}
 
 ================================================================================
 Yêu cầu định dạng JSON bắt buộc (không chứa markdown backticks thừa ngoài JSON):
 {{
-  "title": "Tiêu đề ấm áp, phù hợp độ tuổi {age_display} (dưới 14 chữ)",
+  "title": "Tiêu đề câu chuyện ấm áp, lôi cuốn (dưới 15 chữ)",
   "category": "{target_pillar['category']}",
-  "source": "Nguồn phù hợp (với bé 0-6 tháng ghi 'BabyGuard AI • Truyện Ru Giác Quan')",
-  "quote": "Một câu đúc kết ngắn gọn, sâu sắc về nuôi dạy con ở độ tuổi {age_display} (dưới 25 chữ)",
-  "content": "Nội dung câu chuyện chia 3 đoạn rõ ràng bằng \\n\\n, độ dài và văn phong tuân thủ tuyệt đối mục 1.",
-  "parenting_lesson": "Chia 2 ý rõ ràng: 1. Tâm lý phát triển đúng độ tuổi {age_display}; 2. Việc thực tế ba mẹ tương tác với bé hôm nay.",
-  "baby_talk_prompt": "Lời thủ thỉ dịu dàng 60-85 từ ba mẹ thì thầm bên nôi, gọi tên {baby_name}, gắn với bối cảnh thực tế 24h qua của bé."
+  "source": "Tên nguồn tác phẩm (ví dụ: 'Truyện ngụ ngôn Aesop', 'Truyện cổ Andersen', 'Hạt giống tâm hồn', 'BabyGuard AI • Truyện Gắn Kết Gia Đình')",
+  "quote": "Một câu đúc kết tình thương / nhân cách sâu sắc (dưới 25 chữ)",
+  "content": "Nội dung câu chuyện đầy đủ 350 - 550 từ, chia 3-4 đoạn văn rõ ràng bằng \\n\\n, giọng văn ấm áp để ba mẹ đọc cho bé nghe lâu hơn.",
+  "parenting_lesson": "Chia 2 ý rõ ràng: 1. Tâm lý phát triển đúng lứa tuổi {age_display} (dựa trên nghiên cứu tâm lý trẻ em); 2. Cách ba mẹ tương tác thực tế phù hợp đúng tuổi khi đọc truyện cùng bé.",
+  "baby_talk_prompt": "Lời thủ thỉ dịu dàng 60-90 từ ba mẹ thì thầm bên nôi sau khi đọc truyện, gọi tên {baby_name}, gắn với bối cảnh thực tế 24h qua của bé."
 }}
 """
         resp = gemini_verifier._call_gemini_resilient(

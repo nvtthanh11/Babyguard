@@ -150,9 +150,9 @@ def get_developmental_stage(total_days: int, months: int) -> dict:
                 "cảm giác thế giới này an toàn, giọng nói trầm ấm nhịp nhàng (Parentese) và ánh mắt yêu thương của ba mẹ."
             ),
             "story_style_vi": (
-                "Truyện ru ngắn nhẹ nhàng, giàu nhạc điệu/vần điệu êm ái (220 - 320 từ), hình ảnh gần gũi ấm áp "
-                "(giọt nắng ban mai, làn gió mát, đám mây bông, chú chim nhỏ trong tổ ấm, vòng tay ba mẹ). "
-                "TUYỆT ĐỐI KHÔNG có xung đột bi thương, chết chóc, dạy đạo lý phức tạp hay giai thoại vĩ nhân (Newton/Edison...)."
+                "Câu chuyện văn học dài, ấm áp, giàu cảm xúc và nhạc điệu (350 - 550 từ, chia 3-4 đoạn mạch lạc) "
+                "để ba mẹ đọc chậm rãi bằng giọng trầm ấm cho bé nghe lâu hơn, tăng gắn kết tình thương gia đình. "
+                "Ưu tiên sắc thái dịu dàng, nhân văn, kết thúc bình an (tránh chi tiết kinh dị hoặc quá bi thương)."
             ),
             "parenting_actions_vi": (
                 "Giao tiếp bằng mắt ở khoảng cách 20-30cm; mỉm cười và đáp lại ngay mỗi khi bé gù 'a-gu'; "
