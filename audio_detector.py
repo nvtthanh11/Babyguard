@@ -610,7 +610,7 @@ class AudioCryDetector:
         is_fussing = bool((0.0 < self.continuous_cry_seconds < self.min_sustained_cry_seconds) or ("ọ ẹ" in self.top_sound_label))
         # Quy đổi RMS tương đối sang thang dB phòng ngủ (chuẩn AAP < 50 dB bảo vệ thính giác bé)
         rms = max(1e-5, float(self.current_volume))
-        est_db = round(float(np.clip(20.0 * np.log10(rms / 0.0004) + 30.0, 28.0, 88.0)), 1)
+        est_db = round(float(np.clip(20.0 * np.log10(rms / 0.005) + 30.0, 28.0, 88.0)), 1)
         self.ambient_db = est_db
         noise_too_loud = est_db > 55.0
         if est_db <= 45.0:
