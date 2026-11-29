@@ -246,6 +246,9 @@ class AlertManager:
             cmds = [
                 {"command": "ho", "description": "Xem số lần ho hôm trước & từ 07:00 hôm nay"},
                 {"command": "sac", "description": "Xem số lần sặc/trớ hôm trước & từ 07:00 hôm nay"},
+                {"command": "bu", "description": "Ghi cữ bú (vd: /bu 120ml hoặc /bu)"},
+                {"command": "ta", "description": "Ghi thay tã (vd: /ta, /ta te, /ta i)"},
+                {"command": "sot", "description": "Ghi thân nhiệt (vd: /sot 37.8) & theo dõi sốt"},
                 {"command": "ghitro", "description": "Ghi nhận nhanh 1 lần bé trớ sữa"},
                 {"command": "oe", "description": "Xem số lần ọ ẹ REM hôm trước & từ 07:00 hôm nay"},
                 {"command": "ngu", "description": "Xem giấc ngủ, nằm nghiêng đầu & Tummy Time"},
@@ -259,6 +262,69 @@ class AlertManager:
             )
         except Exception as e:
             print(f"[AlertManager] Lỗi đăng ký menu lệnh Telegram: {e}")
+
+    def get_care_log_summary(self, cycle_date: str = None) -> dict:
+        """
+        Tổng hợp Nhật ký Chăm sóc 1 chạm (/bu, /ta, /sot) theo chu kỳ 24h neo 07:00 sáng
+        để liên kết chéo với AI (dự đoán nguyên nhân khóc, trào ngược sau bú & theo dõi sốt).
+        """
+        now = time.time()
+        if not cycle_date:
+            cycle_date = self.get_event_cycle_date(now)
+        feed_count = 0
+        total_ml = 0
+        last_feed_ep = 0.0
+        diaper_count = 0
+        wet_count = 0
+        dirty_count = 0
+        last_diaper_ep = 0.0
+        latest_temp_c = None
+        max_temp_c = None
+        last_fever_ep = 0.0
+
+        with self.lock:
+            for ev in self.events:
+                ep = float(ev.get("epoch", 0.0))
+                if self.get_event_cycle_date(ep) != cycle_date:
+                    continue
+                t = str(ev.get("type", "")).lower()
+                extra = ev.get("extra") or {}
+                if t == "feed":
+                    feed_count += 1
+                    total_ml += int(extra.get("ml", 0) or 0)
+                    if ep > last_feed_ep:
+                        last_feed_ep = ep
+                elif t == "diaper":
+                    diaper_count += 1
+                    kind = str(extra.get("kind", "")).lower()
+                    if "i" in kind or "ị" in kind or "phan" in kind or "phân" in kind:
+                        dirty_count += 1
+                    else:
+                        wet_count += 1
+                    if ep > last_diaper_ep:
+                        last_diaper_ep = ep
+                elif t == "fever":
+                    tc = extra.get("temp_c")
+                    if tc is not None:
+                        tc_f = float(tc)
+                        if ep > last_fever_ep:
+                            last_fever_ep = ep
+                            latest_temp_c = tc_f
+                        if max_temp_c is None or tc_f > max_temp_c:
+                            max_temp_c = tc_f
+
+        return {
+            "cycle_date": cycle_date,
+            "feed_count": feed_count,
+            "total_ml": total_ml,
+            "minutes_since_last_feed": round((now - last_feed_ep) / 60.0, 1) if last_feed_ep > 0 else None,
+            "diaper_count": diaper_count,
+            "wet_count": wet_count,
+            "dirty_count": dirty_count,
+            "minutes_since_last_diaper": round((now - last_diaper_ep) / 60.0, 1) if last_diaper_ep > 0 else None,
+            "latest_temp_c": latest_temp_c,
+            "max_temp_c": max_temp_c,
+        }
 
     def _handle_slash_command(self, bot_token: str, contact: dict) -> bool:
         """
@@ -332,9 +398,105 @@ class AlertManager:
                 _send(msg)
                 return True
 
-            if cmd in ("/ghitro", "/logtro"):
+            if cmd in ("/bu", "/feed", "/sua"):
+                import re
+                ml_val = 0
+                m_ml = re.search(r"(\d{2,3})\s*(?:ml)?", arg.lower())
+                if m_ml:
+                    ml_val = int(m_ml.group(1))
                 note_str = f" ({arg})" if arg else ""
-                self.log_event("spit_up", f"Ba mẹ ghi nhận bé trớ sữa qua Telegram{note_str}", {"source": "telegram_cmd", "note": arg})
+                self.log_event("feed", f"Cữ bú của {baby_name}{note_str}", {"source": "telegram_cmd", "ml": ml_val, "note": arg})
+                care = self.get_care_log_summary(today_cycle)
+                ml_txt = f" • Tổng lượng sữa: <b>{care['total_ml']} ml</b>" if care["total_ml"] > 0 else ""
+                _send(
+                    f"🍼 <b>Đã ghi nhận cữ bú cho {baby_name}{note_str}</b> (lúc {now_hm}).\n"
+                    f"• Từ 07:00 hôm nay: <b>{care['feed_count']} cữ bú</b>{ml_txt}.\n"
+                    f"💡 <i>AI đã lưu mốc giờ bú để tự nhận biết nếu bé khóc do đói sau 2.5–3h hoặc trớ sữa sau bú. Ba mẹ nhớ bế vác vỗ ợ hơi 15–20 phút nhé!</i>"
+                )
+                return True
+
+            if cmd in ("/ta", "/diaper", "/bim"):
+                arg_l = arg.lower()
+                is_dirty = any(k in arg_l for k in ("ị", "i", "phan", "phân", "poo", "dirty"))
+                kind_label = "Tã ị" if is_dirty else "Tã tè"
+                note_str = f" ({arg})" if arg else ""
+                self.log_event("diaper", f"Thay {kind_label} cho {baby_name}{note_str}", {"source": "telegram_cmd", "kind": "ị" if is_dirty else "tè", "note": arg})
+                care = self.get_care_log_summary(today_cycle)
+                _send(
+                    f"🧷 <b>Đã ghi nhận thay {kind_label} cho {baby_name}{note_str}</b> (lúc {now_hm}).\n"
+                    f"• Từ 07:00 hôm nay: <b>{care['diaper_count']} lần</b> (<b>{care['wet_count']} tè</b> • <b>{care['dirty_count']} ị</b>).\n"
+                    f"📚 <i>Chuẩn AAP/WHO: Trẻ sơ sinh/nhũ nhi có ≥ 6 tã ướt/24h là dấu hiệu bé bú đủ sữa & đủ nước.</i>"
+                )
+                return True
+
+            if cmd in ("/sot", "/nhietdo", "/fever"):
+                import re
+                m_temp = re.search(r"(\d{2}(?:[.,]\d)?)", arg)
+                if not m_temp:
+                    care = self.get_care_log_summary(today_cycle)
+                    if care["latest_temp_c"] is not None:
+                        _send(
+                            f"🌡️ <b>THEO DÕI THÂN NHIỆT — {baby_name.upper()}</b>\n"
+                            f"• Nhiệt độ gần nhất hôm nay: <b>{care['latest_temp_c']}°C</b> (Cao nhất: <b>{care['max_temp_c']}°C</b>)\n"
+                            f"👉 Để ghi nhận mới, ba mẹ gõ kèm số độ, ví dụ: <code>/sot 37.8</code>"
+                        )
+                    else:
+                        _send("🌡️ Ba mẹ gõ kèm nhiệt độ vừa đo nhé! Ví dụ: <code>/sot 37.8</code> hoặc <code>/sot 38.2</code>")
+                    return True
+
+                temp_c = float(m_temp.group(1).replace(",", "."))
+                if temp_c < 34.0 or temp_c > 43.0:
+                    _send("⚠️ Nhiệt độ nhập vào không hợp lệ (34.0 – 43.0°C). Ba mẹ kiểm tra lại nhé!")
+                    return True
+
+                self.log_event("fever", f"Đo thân nhiệt {baby_name}: {temp_c}°C", {"source": "telegram_cmd", "temp_c": temp_c, "note": arg})
+                age_m = int(age_prof.get("months", 2))
+                if temp_c < 37.5:
+                    status_line = "🟢 <b>Bình thường (36.5 – 37.4°C)</b>"
+                    advice_line = "Thân nhiệt bé hoàn toàn ổn định. Ba mẹ yên tâm theo dõi tiếp nhé."
+                elif temp_c < 38.0:
+                    status_line = "🟡 <b>Ấm đầu / Sốt nhẹ (37.5 – 37.9°C)</b>"
+                    advice_line = "Nới lỏng quần áo thoáng mát, tăng cữ bú và đo lại thân nhiệt sau 1–2 giờ. Hệ thống sẽ nhắn nhắc ba mẹ kiểm tra lại sau 2 giờ."
+                else:
+                    status_line = "🔴 <b>SỐT (≥ 38.0°C theo chuẩn WHO/AAP)</b>"
+                    if age_m < 3:
+                        advice_line = (
+                            f"⚠️ <b>LƯU Ý QUAN TRỌNG (WHO/AAP cho trẻ dưới 3 tháng tuổi):</b> Bé mới {age_prof['age_display']}, "
+                            f"khi sốt ≥ 38.0°C ba mẹ cần đưa bé đi khám Bác sĩ Nhi sớm để kiểm tra nguyên nhân, KHÔNG tự ý dùng thuốc hạ sốt khi chưa có chỉ định của bác sĩ!"
+                        )
+                    else:
+                        advice_line = "Cho bé mặc thoáng, tăng cữ bú, lau ấm và theo dõi nhịp thở; đưa bé đi khám Bác sĩ Nhi nếu sốt cao không hạ, li bì, thở nhanh hoặc bỏ bú."
+
+                _send(
+                    f"🌡️ <b>ĐÃ GHI NHẬN THÂN NHIỆT — {baby_name.upper()}</b> (lúc {now_hm})\n"
+                    f"• Nhiệt độ: <b>{temp_c}°C</b> — {status_line}\n"
+                    f"👉 <i>{advice_line}</i>"
+                )
+                # Hẹn nhắc tự động sau 2 giờ nếu bé ấm đầu / sốt (>= 37.5°C)
+                if temp_c >= 37.5:
+                    def _fever_recheck_reminder(target_cid=cid, t_val=temp_c, b_n=baby_name):
+                        time.sleep(7200)
+                        try:
+                            requests.post(
+                                f"https://api.telegram.org/bot{bot_token}/sendMessage",
+                                json={
+                                    "chat_id": target_cid,
+                                    "text": f"⏰ <b>NHẮC ĐO LẠI THÂN NHIỆT — {b_n.upper()}</b>\nĐã qua 2 giờ từ lần đo <b>{t_val}°C</b>. Ba mẹ cặp lại nhiệt độ và gõ <code>/sot ...</code> để hệ thống tiếp tục theo dõi nhé!",
+                                    "parse_mode": "HTML",
+                                },
+                                timeout=10,
+                            )
+                        except Exception:
+                            pass
+                    threading.Thread(target=_fever_recheck_reminder, daemon=True).start()
+                return True
+
+            if cmd in ("/ghitro", "/logtro"):
+                care_before = self.get_care_log_summary(today_cycle)
+                mins_feed = care_before.get("minutes_since_last_feed")
+                feed_link_str = f" • Cách cữ bú gần nhất: <b>{int(round(mins_feed))} phút</b>" if mins_feed is not None and mins_feed <= 240 else ""
+                note_str = f" ({arg})" if arg else ""
+                self.log_event("spit_up", f"Ba mẹ ghi nhận bé trớ sữa qua Telegram{note_str}", {"source": "telegram_cmd", "note": arg, "minutes_after_feed": mins_feed})
                 # Đồng bộ vào daily_delta_log.json
                 delta_path = os.path.join(BASE_DIR, "daily_delta_log.json")
                 if os.path.exists(delta_path):
@@ -351,7 +513,7 @@ class AlertManager:
                 new_sp = int(self.get_daily_event_counts(today_cycle).get("spit_up_count", 0))
                 _send(
                     f"✅ <b>Đã ghi nhận 1 lần trớ sữa cho {baby_name}{note_str}</b> (lúc {now_hm}).\n"
-                    f"• Tổng số lần trớ từ 07:00 hôm nay: <b>{new_sp} lần</b>.\n"
+                    f"• Tổng số lần trớ từ 07:00 hôm nay: <b>{new_sp} lần</b>{feed_link_str}.\n"
                     f"💡 <i>Khuyến cáo AAP: Bế vác thẳng đứng vỗ ợ hơi 15-20p sau bú, khi đặt ngủ luôn nằm ngửa đệm phẳng 0 độ.</i>"
                 )
                 return True
@@ -434,16 +596,20 @@ class AlertManager:
 
             if cmd in ("/help", "/lenh", "/menu"):
                 msg = (
-                    f"📋 <b>DANH SÁCH LỆNH TRA CỨU NHANH — {baby_name.upper()}</b>\n"
+                    f"📋 <b>DANH SÁCH LỆNH TRA CỨU & SỔ TAY — {baby_name.upper()}</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━\n"
-                    f"• /ho — Số lần ho hôm trước & từ 07:00 hôm nay (Chuẩn BTS)\n"
-                    f"• /sac — Số lần sặc/trớ hôm trước & từ 07:00 hôm nay (Chuẩn AHA)\n"
-                    f"• /ghitro — Ghi nhận nhanh 1 lần bé trớ sữa (vd: <code>/ghitro sau bú</code>)\n"
-                    f"• /oe — Số lần ọ ẹ/trở mình REM (Chuẩn AAP)\n"
-                    f"• /ngu — Giấc ngủ, nằm nghiêng đầu & Tummy Time\n"
-                    f"• /truyen — Đọc câu chuyện gắn kết & tâm lý đúng tuổi hôm nay\n"
-                    f"• /help — Hiện lại danh sách lệnh này\n\n"
-                    f"💡 <i>Mọi số liệu đều đồng bộ chu kỳ 24h neo 07:00 sáng theo chuẩn AASM/AAP.</i>"
+                    f"<b>1. Tra cứu chỉ số AI (Hôm trước &amp; từ 07:00 hôm nay):</b>\n"
+                    f"• /ho — Thống kê số lần ho (Chuẩn BTS)\n"
+                    f"• /sac — Thống kê sặc/trớ sữa (Chuẩn AHA)\n"
+                    f"• /oe — Thống kê ọ ẹ/trở mình REM (Chuẩn AAP)\n"
+                    f"• /ngu — Giấc ngủ, nằm nghiêng đầu &amp; Tummy Time\n"
+                    f"• /truyen — Câu chuyện gắn kết &amp; tâm lý đúng tuổi\n\n"
+                    f"<b>2. Nhật ký Chăm sóc 1 chạm (Liên kết trực tiếp AI):</b>\n"
+                    f"• /bu — Ghi cữ bú (vd: <code>/bu 120ml</code> hoặc <code>/bu</code>)\n"
+                    f"• /ta — Ghi thay tã (vd: <code>/ta</code>, <code>/ta te</code>, <code>/ta i</code>)\n"
+                    f"• /sot — Ghi thân nhiệt (vd: <code>/sot 37.8</code>) &amp; hẹn nhắc đo lại\n"
+                    f"• /ghitro — Ghi nhận 1 lần bé trớ sữa (tự đối chiếu giờ bú)\n\n"
+                    f"💡 <i>Mọi dữ liệu tự động liên kết vào Báo cáo Y khoa 07:00 sáng theo chu kỳ 24h chuẩn AAP/AASM.</i>"
                 )
                 _send(msg)
                 return True
@@ -850,8 +1016,8 @@ class AlertManager:
         if pin and "📌 <b>Chú thích" not in text:
             text += (
                 "\n\n📌 <b>Chú thích tin ghim:</b> "
-                "<i>Ba mẹ có thể gõ nhanh các lệnh tra cứu bất cứ lúc nào: "
-                "/ho • /sac • /ghitro • /oe • /ngu • /truyen • /help</i>"
+                "<i>Gõ nhanh trên Telegram để tra cứu &amp; ghi sổ tay 1 chạm: "
+                "/ho • /sac • /oe • /ngu • /truyen • /bu • /ta • /sot • /ghitro • /help</i>"
             )
 
         if "👉 Mở Camera" not in text and "BẤM XEM CAMERA" not in text:
