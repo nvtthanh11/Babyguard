@@ -180,12 +180,35 @@ class VisionTracker:
             except Exception as e:
                 print(f"[VisionTracker] Warning: YuNet Face Detector failed: {e}")
 
-        # Local Edge AI Components
+        # Local Edge AI Components (v3.0 Commercial ONNX + MediaPipe + Kalman Trajectory)
         self.local_face = LocalFaceAnalyzer() if LocalFaceAnalyzer is not None else None
         self.local_depth = LocalDepthEstimator() if LocalDepthEstimator is not None else None
         self.local_crib = LocalCribDetector() if LocalCribDetector is not None else None
         self.last_depth_check_time = 0.0
         self.last_smile_time = 0.0
+
+        try:
+            from trajectory_tracker import BabyTrajectoryTracker
+            self.trajectory_tracker = BabyTrajectoryTracker()
+        except Exception:
+            self.trajectory_tracker = None
+
+        try:
+            from local_ai_pose import CommercialOnnxPoseEngine
+            self.onnx_pose = CommercialOnnxPoseEngine()
+        except Exception:
+            self.onnx_pose = None
+
+        self.clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
+        self.room_brightness = 128.0
+        self.room_light_status_vi = "Ánh sáng bình thường"
+        self.night_enhance_active = False
+        self.is_yawning_face = False
+        self.yawn_count_15m = 0
+        self.is_in_pain_face = False
+        self.pain_score_face = 0.0
+        self.head_yaw_3d = "center"
+        self.latest_milestones = []
         
         # Select device (Apple Silicon Metal MPS or CPU)
         self.device = "mps" if torch.backends.mps.is_available() else "cpu"
@@ -2069,6 +2092,34 @@ class VisionTracker:
             self.temporal_frame_cache.append((now_t, cv2.resize(frame, (640, 360))))
 
         self.raw_frame_burst.append(frame.copy())
+
+        # 0.0 Đo độ sáng phòng ngủ & Nhìn đêm thông minh Adaptive CLAHE (~1ms)
+        try:
+            small_gray = cv2.cvtColor(cv2.resize(frame, (160, 90)), cv2.COLOR_BGR2GRAY)
+            luma = float(np.mean(small_gray))
+            self.room_brightness = round(luma, 1)
+            cur_hr = time.localtime().tm_hour
+            is_night_time = (cur_hr >= 21 or cur_hr < 6)
+            if luma < 45.0:
+                self.room_light_status_vi = "Tối lý tưởng cho giấc ngủ đêm"
+            elif luma < 110.0:
+                self.room_light_status_vi = "Ánh sáng dịu nhẹ"
+            elif is_night_time and luma > 140.0:
+                self.room_light_status_vi = "Hơi sáng vào ban đêm (có thể giảm Melatonin)"
+            else:
+                self.room_light_status_vi = "Ánh sáng ban ngày rõ nét"
+
+            if luma < 55.0:
+                lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
+                l_ch, a_ch, b_ch = cv2.split(lab)
+                l_ch = self.clahe.apply(l_ch)
+                frame = cv2.cvtColor(cv2.merge((l_ch, a_ch, b_ch)), cv2.COLOR_LAB2BGR)
+                self.night_enhance_active = True
+            else:
+                self.night_enhance_active = False
+        except Exception:
+            pass
+
         annotated = frame.copy()
 
         # 0. Kiểm tra trực quan xem nôi/giường có bé hay trống rỗng (Crib Occupancy Check)
@@ -2084,9 +2135,11 @@ class VisionTracker:
         baby_face_info, has_adult_face, adult_face_box = self._detect_baby_face(frame)
         self.last_baby_face_info = baby_face_info
 
-        # 1.1 Phân tích trạng thái mắt (Mở/Nhắm) & Nụ cười tức thì qua Local Edge AI
+        # 1.1 Phân tích Khuôn mặt 3D (MediaPipe 478 điểm + 52 biểu cảm / dự phòng YuNet ban đêm)
         self.is_awake_face = False
         self.is_smiling_face = False
+        self.is_yawning_face = False
+        self.is_in_pain_face = False
         if baby_face_info is not None and getattr(self, "local_face", None) is not None and self.local_face.is_ready():
             try:
                 face_ana = self.local_face.analyze_from_landmarks(
@@ -2101,6 +2154,12 @@ class VisionTracker:
                 if face_ana.get("is_smiling"):
                     self.is_smiling_face = True
                     self.last_awake_face_time = now_t
+                self.is_yawning_face = bool(face_ana.get("is_yawning", False))
+                self.yawn_count_15m = int(face_ana.get("yawn_count_15m", 0))
+                self.is_in_pain_face = bool(face_ana.get("is_in_pain", False))
+                self.pain_score_face = float(face_ana.get("pain_score", 0.0))
+                if face_ana.get("mp_active") and face_ana.get("head_yaw_3d"):
+                    self.head_yaw_3d = face_ana["head_yaw_3d"]
             except Exception:
                 pass
 
@@ -2223,17 +2282,45 @@ class VisionTracker:
             now_head_t = time.time()
             dt_head = max(0.0, min(1.0, now_head_t - getattr(self, "last_head_track_time", now_head_t)))
             self.last_head_track_time = now_head_t
-            self.head_orientation = self._detect_head_orientation(kpts_xy=kpts_xy, kpts_conf=kpts_conf, baby_face_info=baby_face_info)
+            # Ưu tiên góc nghiêng đầu 3D chính xác từ MediaPipe 478 điểm nếu có, ngược lại dùng 5 điểm YuNet/Pose
+            if getattr(self, "local_face", None) and getattr(self.local_face, "mp_cached_result", None) and self.head_yaw_3d in ("left", "right", "center"):
+                self.head_orientation = self.head_yaw_3d
+            else:
+                self.head_orientation = self._detect_head_orientation(kpts_xy=kpts_xy, kpts_conf=kpts_conf, baby_face_info=baby_face_info)
             self.head_orientation_vi = "Nghiêng Trái" if self.head_orientation == "left" else ("Nghiêng Phải" if self.head_orientation == "right" else "Chính giữa")
             if (
                 self.sleep_tracker is not None
                 and self.sleep_tracker.current_state in ("ASLEEP", "AWAKE")
-                and not self.adult_holding
+                and not getattr(self, "adult_holding_baby", False)
                 and not getattr(self, "tummy_time_active", False)
             ):
                 self.sleep_tracker.update_head_orientation(self.head_orientation, dt_head)
             if self.sleep_tracker is not None and self.breathing_bpm >= 20.0 and self.sleep_tracker.current_state == "ASLEEP":
                 self.sleep_tracker.last_valid_bpm = float(self.breathing_bpm)
+
+            # 1.2 Quỹ đạo Kalman dự báo trước 2.5s & Bản đồ nhiệt vị trí ngủ (v3.0)
+            if getattr(self, "trajectory_tracker", None) is not None and not has_adult:
+                bcx = float((box_xyxy[0] + box_xyxy[2]) * 0.5) / max(1.0, float(w))
+                bcy = float((box_xyxy[1] + box_xyxy[3]) * 0.5) / max(1.0, float(h))
+                self.trajectory_tracker.update(
+                    bcx, bcy,
+                    safe_polygon=getattr(self, "safe_zone_polygon", None),
+                    horizon_sec=2.5,
+                    record_heatmap=True,
+                )
+                self.trajectory_tracker.draw_overlay(annotated)
+                if self.danger_zone_enabled and self.trajectory_tracker.should_trigger_predictive_alert(cooldown_sec=30.0):
+                    if self.on_danger_zone_callback:
+                        self.on_danger_zone_callback(
+                            annotated.copy(),
+                            "⚠️ DỰ BÁO QUỸ ĐẠO (SỚM 2.5s): Bé đang di chuyển hướng sát mép vùng an toàn!"
+                        )
+
+            # 1.3 Tự động ghi nhận Cột mốc Vận động (Tập lật / Ngồi / Vịn đứng)
+            if getattr(self, "onnx_pose", None) is not None and not has_adult:
+                new_ms = self.onnx_pose.check_motor_milestones(box_xyxy, kpts_xy, kpts_conf)
+                if new_ms:
+                    self.latest_milestones = list(self.onnx_pose.detected_milestones.values())
 
             visible_limbs = int(np.sum(kpts_conf[[7, 8, 9, 10, 13, 14, 15, 16]] > 0.25))
             torso_y1 = int(box_xyxy[1] + (box_xyxy[3] - box_xyxy[1]) * 0.32)
@@ -2493,7 +2580,7 @@ class VisionTracker:
             if (
                 self.sleep_tracker is not None
                 and self.sleep_tracker.current_state in ("ASLEEP", "AWAKE")
-                and not self.adult_holding
+                and not getattr(self, "adult_holding_baby", False)
                 and not getattr(self, "tummy_time_active", False)
             ):
                 self.sleep_tracker.update_head_orientation(self.head_orientation, dt_head)
@@ -3129,6 +3216,17 @@ class VisionTracker:
             "fps": round(self.fps_actual, 1),
             "breathing_bpm": self.breathing_bpm,
             "breathing_status": self.breathing_status,
+            "head_orientation": getattr(self, "head_orientation", "center"),
+            "head_orientation_vi": getattr(self, "head_orientation_vi", "Chính giữa"),
+            "room_brightness": getattr(self, "room_brightness", 128.0),
+            "room_light_status_vi": getattr(self, "room_light_status_vi", "Ánh sáng bình thường"),
+            "night_enhance_active": getattr(self, "night_enhance_active", False),
+            "is_yawning": getattr(self, "is_yawning_face", False),
+            "yawn_count_15m": getattr(self, "yawn_count_15m", 0),
+            "is_in_pain": getattr(self, "is_in_pain_face", False),
+            "pain_score": getattr(self, "pain_score_face", 0.0),
+            "trajectory": self.trajectory_tracker.get_status() if getattr(self, "trajectory_tracker", None) else {},
+            "motor_milestones": getattr(self, "latest_milestones", []),
             "inside_safe_zone": not getattr(self, "is_near_edge", False) if self.baby_detected else True,
             "surface_material_vi": getattr(self, "surface_material_vi", "Vùng đệm an toàn"),
             "safe_zone": {

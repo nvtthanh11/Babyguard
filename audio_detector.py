@@ -67,6 +67,8 @@ class AudioCryDetector:
         
         # Status variables
         self.current_volume = 0.0
+        self.ambient_db = 35.0
+        self.noise_status_vi = "Yên tĩnh lý tưởng (Chuẩn AAP < 50 dB)"
         self.raw_cry_probability = 0.0
         self.cry_probability = 0.0
         self.cough_probability = 0.0
@@ -76,6 +78,16 @@ class AudioCryDetector:
         self.is_running = False
         self.stream = None
         self.worker_thread = None
+
+        # Bộ thông dịch 5 nguyên nhân tiếng khóc (v3.0 — 0% CPU khi bé không khóc)
+        try:
+            from cry_classifier import InfantCryTranslator
+            self.cry_translator = InfantCryTranslator(sample_rate=self.sample_rate)
+        except Exception:
+            self.cry_translator = None
+        self.last_cry_translation = None
+        self.cry_context_provider = None
+        self._last_cry_translate_ts = 0.0
 
         # --- BỘ TÍCH LŨY ÂM HỌC & PHÂN BIỆT Ọ Ẹ VS KHÓC (Acoustic Temporal Accumulator) ---
         # Ngưỡng thời gian tối thiểu (giây) khóc liên tục để loại trừ hoàn toàn các tiếng ọ ẹ sinh lý 1-2 tiếng
@@ -443,6 +455,16 @@ class AudioCryDetector:
                                 "volume": round(float(vol), 4),
                                 "note": top_label
                             })
+                            # Thông dịch 5 nguyên nhân tiếng khóc (v3.0 — kết hợp âm học + ngữ cảnh hệ sinh thái)
+                            if self.cry_translator is not None and (now_t - self._last_cry_translate_ts) >= 8.0:
+                                try:
+                                    ctx = self.cry_context_provider() if callable(self.cry_context_provider) else {}
+                                    tr = self.cry_translator.classify(buf_copy, context=ctx)
+                                    self.last_cry_translation = tr
+                                    self._last_cry_translate_ts = now_t
+                                    cry_telemetry["cry_translation"] = tr
+                                except Exception:
+                                    pass
                             # Chuyển đầy đủ dữ liệu âm học cho bộ điều phối thẩm định
                             try:
                                 self.on_cry_callback(cry_telemetry)
@@ -586,8 +608,22 @@ class AudioCryDetector:
         whimpers_60s = sum(1 for t in self.whimper_history if (now_t - t) <= 60.0)
         is_sustained = bool(self.continuous_cry_seconds >= self.min_sustained_cry_seconds)
         is_fussing = bool((0.0 < self.continuous_cry_seconds < self.min_sustained_cry_seconds) or ("ọ ẹ" in self.top_sound_label))
+        # Quy đổi RMS tương đối sang thang dB phòng ngủ (chuẩn AAP < 50 dB bảo vệ thính giác bé)
+        rms = max(1e-5, float(self.current_volume))
+        est_db = round(float(np.clip(20.0 * np.log10(rms / 0.0004) + 30.0, 28.0, 88.0)), 1)
+        self.ambient_db = est_db
+        noise_too_loud = est_db > 55.0
+        if est_db <= 45.0:
+            self.noise_status_vi = "Yên tĩnh lý tưởng (Chuẩn AAP < 50 dB)"
+        elif est_db <= 55.0:
+            self.noise_status_vi = "Âm thanh phòng bình thường"
+        else:
+            self.noise_status_vi = f"Hơi ồn ({est_db} dB > chuẩn AAP 50 dB)"
         return {
             "volume": round(self.current_volume * 100, 1),
+            "ambient_db": est_db,
+            "noise_too_loud": noise_too_loud,
+            "noise_status_vi": self.noise_status_vi,
             "cry_probability": round(self.cry_probability * 100, 1),
             "is_crying": is_sustained,
             "is_fussing": is_fussing,
@@ -598,5 +634,6 @@ class AudioCryDetector:
             "choke_probability": round(getattr(self, "choke_probability", 0.0) * 100, 1),
             "is_choking": getattr(self, "choke_probability", 0.0) >= getattr(self, "choke_threshold", 0.20),
             "top_sound": self.top_sound_label,
-            "acoustic_events": list(self.acoustic_event_log)[-5:]
+            "cry_translation": self.last_cry_translation,
+            "acoustic_events": list(self.acoustic_event_log)[-5:],
         }

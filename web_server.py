@@ -2998,6 +2998,89 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         )
         return {"success": True, "story": story}
 
+    # =========================================================================
+    # BABYGUARD AI v3.0 — LONGITUDINAL INSIGHTS & 1-CLICK DOCTOR PDF EXPORT
+    # =========================================================================
+    @app.get("/api/insights/v3")
+    def get_v3_insights():
+        import baby_profile, pediatric_insights
+        cfg = load_config()
+        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        age_prof = baby_profile.calculate_exact_age_profile(b_date)
+        counts = alert_manager.get_daily_event_counts() if alert_manager else {}
+        care_log = alert_manager.get_care_log_summary() if (alert_manager and hasattr(alert_manager, "get_care_log_summary")) else {}
+        cur_sleep_h = round(float(getattr(sleep_tracker, "total_sleep_today", 0.0)) / 3600.0, 1) if sleep_tracker else 0.0
+        hist = getattr(sleep_tracker, "daily_history", []) if sleep_tracker else []
+
+        wonder = pediatric_insights.get_wonder_week_status(age_prof["total_days"])
+        trend_7d = pediatric_insights.analyze_7day_anomaly_trend(
+            current_cough=int(counts.get("cough_count", 0)),
+            current_sleep_h=cur_sleep_h,
+            daily_history=hist,
+        )
+        heatmap = (
+            vision_tracker.trajectory_tracker.get_heatmap_summary()
+            if (vision_tracker and getattr(vision_tracker, "trajectory_tracker", None))
+            else {"has_data": False}
+        )
+        vis_st = vision_tracker.get_status() if vision_tracker else {}
+        aud_st = audio_detector.get_status() if audio_detector else {}
+        return {
+            "success": True,
+            "age_profile": age_prof,
+            "wonder_weeks": wonder,
+            "trend_7d": trend_7d,
+            "care_log": care_log,
+            "sleep_heatmap": heatmap,
+            "environment": {
+                "room_brightness": vis_st.get("room_brightness", 128.0),
+                "room_light_status_vi": vis_st.get("room_light_status_vi", ""),
+                "night_enhance_active": vis_st.get("night_enhance_active", False),
+                "ambient_db": aud_st.get("ambient_db", 35.0),
+                "noise_too_loud": aud_st.get("noise_too_loud", False),
+                "noise_status_vi": aud_st.get("noise_status_vi", ""),
+            },
+            "face_3d": {
+                "is_yawning": vis_st.get("is_yawning", False),
+                "yawn_count_15m": vis_st.get("yawn_count_15m", 0),
+                "is_in_pain": vis_st.get("is_in_pain", False),
+                "pain_score": vis_st.get("pain_score", 0.0),
+                "head_orientation_vi": vis_st.get("head_orientation_vi", "Chính giữa"),
+            },
+            "cry_translation": aud_st.get("cry_translation"),
+            "motor_milestones": vis_st.get("motor_milestones", []),
+            "trajectory": vis_st.get("trajectory", {}),
+        }
+
+    @app.get("/api/health/doctor-report", response_class=HTMLResponse)
+    def get_doctor_visit_report():
+        """Xuất Hồ sơ Sức khỏe 1 trang chuẩn in A4 / Lưu PDF khi đưa bé đi khám Bác sĩ Nhi."""
+        import baby_profile, pediatric_insights
+        cfg = load_config()
+        b_name = cfg.get("baby_name", "Bé")
+        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        gender = cfg.get("baby_gender", "boy")
+        age_prof = baby_profile.calculate_exact_age_profile(b_date)
+        growth_eval = growth_tracker.evaluate_growth(b_date, gender) if growth_tracker else {}
+        vac_sched = vaccine_tracker.get_schedule(b_date) if vaccine_tracker else {}
+        hist = getattr(sleep_tracker, "daily_history", []) if sleep_tracker else []
+        care_log = alert_manager.get_care_log_summary() if (alert_manager and hasattr(alert_manager, "get_care_log_summary")) else {}
+        counts = alert_manager.get_daily_event_counts() if alert_manager else {}
+        cur_sleep_h = round(float(getattr(sleep_tracker, "total_sleep_today", 0.0)) / 3600.0, 1) if sleep_tracker else 0.0
+        trend_7d = pediatric_insights.analyze_7day_anomaly_trend(int(counts.get("cough_count", 0)), cur_sleep_h, hist)
+        wonder = pediatric_insights.get_wonder_week_status(age_prof["total_days"])
+        html = pediatric_insights.render_doctor_visit_html_report(
+            baby_name=b_name,
+            age_profile=age_prof,
+            growth_eval=growth_eval,
+            vaccine_sched=vac_sched,
+            daily_history=hist,
+            care_log=care_log,
+            trend_7d=trend_7d,
+            wonder_week=wonder,
+        )
+        return HTMLResponse(content=html)
+
     class ConfigUpdate(BaseModel):
         baby_name: str = None
         baby_age_months: int = None

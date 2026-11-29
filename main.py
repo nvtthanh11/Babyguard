@@ -492,6 +492,29 @@ def main():
     music_player.attach_audio_detector(audio_detector)
     vision_tracker.audio_detector = audio_detector
 
+    # Liên kết chéo ngữ cảnh hệ sinh thái cho Bộ Thông Dịch 5 Nguyên Nhân Tiếng Khóc (v3.0)
+    def _build_cry_context():
+        try:
+            import baby_profile
+            cur_cfg = load_config()
+            prof = baby_profile.calculate_exact_age_profile(cur_cfg.get("baby_birth_date", "2026-09-29"))
+            care = alert_manager.get_care_log_summary() if hasattr(alert_manager, "get_care_log_summary") else {}
+            awake_m = 0.0
+            if sleep_tracker and sleep_tracker.current_state == "AWAKE" and getattr(sleep_tracker, "state_start_time", 0):
+                awake_m = max(0.0, (time.time() - float(sleep_tracker.state_start_time)) / 60.0)
+            return {
+                "minutes_since_last_feed": care.get("minutes_since_last_feed"),
+                "minutes_since_last_diaper": care.get("minutes_since_last_diaper"),
+                "latest_temp_c": care.get("latest_temp_c"),
+                "awake_minutes": round(awake_m, 1),
+                "wake_window_max_m": prof["clinical_standards"]["wake_window_max_m"],
+                "yawn_count_15m": getattr(vision_tracker, "yawn_count_15m", 0),
+                "pain_score": getattr(vision_tracker, "pain_score_face", 0.0),
+            }
+        except Exception:
+            return {}
+    audio_detector.cry_context_provider = _build_cry_context
+
     # Start AI Workers
     vision_tracker.eco_camera_mode = config.get("eco_camera_mode", False)
     audio_detector.eco_camera_mode = config.get("eco_camera_mode", False)

@@ -1,32 +1,49 @@
 """
-local_ai_face.py - Bộ nhận diện Trạng thái Mắt & Nụ cười Bé (Local Edge AI)
-Sử dụng OpenCV YuNet & Phân tích hình học 5 điểm mốc khuôn mặt:
-- Mắt phải (Right Eye), Mắt trái (Left Eye)
-- Đỉnh mũi (Nose Tip)
-- Khóe môi phải (Right Mouth Corner), Khóe môi trái (Left Mouth Corner)
+local_ai_face.py - Bộ nhận diện Khuôn mặt 3D & Biểu cảm Nhi khoa (BabyGuard AI v3.0)
+Kết hợp:
+1. MediaPipe FaceLandmarker (Apache 2.0 — 478 điểm 3D + 52 ARKit Blendshapes):
+   - Đóng/mở mắt chính xác (eyeBlinkLeft/Right) -> Phân biệt Thức/Ngủ chuẩn xác
+   - Phát hiện Ngáp buồn ngủ sớm (jawOpen) -> Gợi ý đặt ngủ đúng Cửa sổ vàng
+   - Thang điểm Nét mặt Đau / Khó chịu Nhi khoa (PIPP/FLACC: browDown + eyeSquint + noseSneer + jawOpen)
+   - Góc nghiêng đầu 3D (Yaw) -> Đo Plagiocephaly chống bẹp đầu chính xác cao
+   - Bắt nụ cười (mouthSmileLeft/Right) -> Chụp khoảnh khắc kỷ niệm
+2. OpenCV YuNet ONNX (MIT) làm lớp dự phòng tự động ban đêm khi phòng tối / thiếu sáng.
 """
 
 import os
 import cv2
 import time
 import numpy as np
+from collections import deque
 from typing import Optional, Dict, Any, List
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+
 class LocalFaceAnalyzer:
-    """Phân tích khuôn mặt: Phát hiện nụ cười & Trạng thái thức/ngủ."""
-    
+    """Phân tích khuôn mặt 3D: Mắt mở/ngủ, Ngáp sớm, Nét mặt đau PIPP, Nụ cười & Góc nghiêng đầu 3D."""
+
     def __init__(self, model_path: Optional[str] = None):
         if not model_path:
             model_path = os.path.join(BASE_DIR, "models", "face_detection_yunet.onnx")
-            
+
         self.model_path = model_path
         self.detector = None
         self.last_smile_time = 0.0
-        self.smile_hold_seconds = 4.0 # Giữ trạng thái cười để lưu ảnh khoảnh khắc
+        self.smile_hold_seconds = 4.0
         self.current_smile_detected = False
-        
+
+        # MediaPipe FaceLandmarker (478 3D Landmarks + 52 Blendshapes)
+        self.mp_landmarker = None
+        self.mp_last_run_ts = 0.0
+        self.mp_cached_result = None
+        self.yawn_timestamps = deque(maxlen=20)
+        self.last_yawn_ts = 0.0
+        self.last_pain_score = 0.0
+        self.last_yawn_score = 0.0
+        self.last_head_yaw_3d = "center"
+
+        # 1. Khởi tạo YuNet (nhẹ, dùng để crop mặt & dự phòng ban đêm)
         if os.path.exists(self.model_path) and hasattr(cv2, "FaceDetectorYN"):
             try:
                 self.detector = cv2.FaceDetectorYN.create(
@@ -34,21 +51,144 @@ class LocalFaceAnalyzer:
                     config="",
                     input_size=(640, 480),
                     score_threshold=0.35,
-                    nms_threshold=0.3
+                    nms_threshold=0.3,
                 )
-                print(f"[LocalFaceAnalyzer] Đã tải thành công YuNet từ {self.model_path}")
+                print(f"[LocalFaceAnalyzer] ✅ Đã tải YuNet ONNX từ {self.model_path}")
             except Exception as e:
                 print(f"[LocalFaceAnalyzer] Lỗi khởi tạo YuNet: {e}")
-        else:
-            print(f"[LocalFaceAnalyzer] Cảnh báo: Không tìm thấy {self.model_path}")
+
+        # 2. Khởi tạo MediaPipe FaceLandmarker (Apache 2.0, ~3.6MB)
+        mp_task_path = os.path.join(BASE_DIR, "models", "face_landmarker.task")
+        if os.path.exists(mp_task_path):
+            try:
+                import mediapipe as mp
+                from mediapipe.tasks import python as mp_python
+                from mediapipe.tasks.python import vision as mp_vision
+
+                base_opts = mp_python.BaseOptions(model_asset_path=mp_task_path)
+                opts = mp_vision.FaceLandmarkerOptions(
+                    base_options=base_opts,
+                    output_face_blendshapes=True,
+                    output_facial_transformation_matrixes=False,
+                    num_faces=1,
+                    min_face_detection_confidence=0.35,
+                    min_face_presence_confidence=0.35,
+                )
+                self.mp_landmarker = mp_vision.FaceLandmarker.create_from_options(opts)
+                self._mp_module = mp
+                print(f"[LocalFaceAnalyzer] ✅ Đã kích hoạt MediaPipe FaceLandmarker 3D (478 điểm + 52 biểu cảm)")
+            except Exception as e:
+                print(f"[LocalFaceAnalyzer] ⚠️ Không thể nạp MediaPipe FaceLandmarker (sẽ dùng YuNet dự phòng): {e}")
 
     def is_ready(self) -> bool:
-        return self.detector is not None
+        return (self.detector is not None) or (self.mp_landmarker is not None)
+
+    def _run_mediapipe_on_crop(self, frame: np.ndarray, fx: int, fy: int, fw: int, fh: int) -> Optional[dict]:
+        """Chạy MediaPipe FaceLandmarker trên vùng cắt mở rộng quanh mặt bé (tối đa 4 FPS -> cực nhẹ CPU)."""
+        if self.mp_landmarker is None or frame is None:
+            return None
+        now = time.time()
+        if (now - self.mp_last_run_ts) < 0.25 and self.mp_cached_result is not None:
+            return self.mp_cached_result
+
+        try:
+            h, w = frame.shape[:2]
+            pad_x = int(max(30, fw * 0.55))
+            pad_y = int(max(30, fh * 0.55))
+            x1 = max(0, fx - pad_x)
+            y1 = max(0, fy - pad_y)
+            x2 = min(w, fx + fw + pad_x)
+            y2 = min(h, fy + fh + pad_y)
+            crop = frame[y1:y2, x1:x2]
+            if crop.size == 0 or crop.shape[0] < 32 or crop.shape[1] < 32:
+                return None
+
+            rgb_crop = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
+            mp_img = self._mp_module.Image(image_format=self._mp_module.ImageFormat.SRGB, data=rgb_crop)
+            res = self.mp_landmarker.detect(mp_img)
+            self.mp_last_run_ts = now
+
+            if not res.face_blendshapes or len(res.face_blendshapes) == 0:
+                self.mp_cached_result = None
+                return None
+
+            bs_map = {b.category_name: float(b.score) for b in res.face_blendshapes[0]}
+
+            # 1. Đóng / Mở mắt (eyeBlink thấp = mắt mở!)
+            blink_l = bs_map.get("eyeBlinkLeft", 0.0)
+            blink_r = bs_map.get("eyeBlinkRight", 0.0)
+            eyes_open_score = round(1.0 - min(blink_l, blink_r), 3)  # Chỉ cần 1 mắt mở rõ là thức
+            eyes_open = eyes_open_score >= 0.55
+
+            # 2. Nụ cười (mouthSmile)
+            smile_score = round((bs_map.get("mouthSmileLeft", 0.0) + bs_map.get("mouthSmileRight", 0.0)) / 2.0, 3)
+            is_smiling = smile_score >= 0.42
+
+            # 3. Ngáp buồn ngủ sớm (jawOpen cao mà không phải đang nhăn mặt khóc/đau)
+            jaw_open = bs_map.get("jawOpen", 0.0)
+            brow_down = (bs_map.get("browDownLeft", 0.0) + bs_map.get("browDownRight", 0.0)) / 2.0
+            eye_squint = (bs_map.get("eyeSquintLeft", 0.0) + bs_map.get("eyeSquintRight", 0.0)) / 2.0
+            nose_sneer = (bs_map.get("noseSneerLeft", 0.0) + bs_map.get("noseSneerRight", 0.0)) / 2.0
+
+            # Thang điểm Nét mặt Đau / Khó chịu Nhi khoa (PIPP / FLACC heuristic)
+            pain_score = round(
+                (brow_down * 0.30) + (eye_squint * 0.30) + (nose_sneer * 0.20) + (jaw_open * 0.20), 3
+            )
+            is_in_pain = pain_score >= 0.42
+
+            yawn_score = round(jaw_open, 3)
+            is_yawning = (jaw_open >= 0.52) and (brow_down < 0.35)
+            if is_yawning and (now - self.last_yawn_ts) >= 8.0:
+                self.last_yawn_ts = now
+                self.yawn_timestamps.append(now)
+
+            # Đếm số lần ngáp trong 15 phút gần nhất (Early Sleepy Cue)
+            cutoff_15m = now - 900.0
+            while self.yawn_timestamps and self.yawn_timestamps[0] < cutoff_15m:
+                self.yawn_timestamps.popleft()
+
+            # 4. Góc nghiêng đầu 3D (so sánh khoảng cách mũi tới má trái / má phải trên lưới 478 điểm)
+            head_yaw_3d = "center"
+            if res.face_landmarks and len(res.face_landmarks) > 0:
+                lms = res.face_landmarks[0]
+                if len(lms) > 454:
+                    nose_x = lms[1].x
+                    left_cheek_x = lms[234].x
+                    right_cheek_x = lms[454].x
+                    d_left = abs(nose_x - left_cheek_x)
+                    d_right = abs(right_cheek_x - nose_x)
+                    denom = max(1e-4, d_left + d_right)
+                    yaw_ratio = (d_left - d_right) / denom  # > 0.22 nghiêng phải, < -0.22 nghiêng trái
+                    if yaw_ratio > 0.22:
+                        head_yaw_3d = "right"
+                    elif yaw_ratio < -0.22:
+                        head_yaw_3d = "left"
+
+            self.last_pain_score = pain_score
+            self.last_yawn_score = yawn_score
+            self.last_head_yaw_3d = head_yaw_3d
+
+            parsed = {
+                "eyes_open": eyes_open,
+                "eyes_open_score": eyes_open_score,
+                "is_smiling": is_smiling,
+                "smile_score": smile_score,
+                "is_yawning": is_yawning,
+                "yawn_score": yawn_score,
+                "yawn_count_15m": len(self.yawn_timestamps),
+                "is_in_pain": is_in_pain,
+                "pain_score": pain_score,
+                "head_yaw_3d": head_yaw_3d,
+                "mp_active": True,
+            }
+            self.mp_cached_result = parsed
+            return parsed
+        except Exception:
+            return None
 
     def analyze_from_landmarks(self, frame: np.ndarray, bbox: Any = None, landmarks: Any = None, conf: float = 0.8) -> Dict[str, Any]:
         """
-        Phân tích nhanh trạng thái mắt và nụ cười trực tiếp từ 5 điểm mốc (landmarks) đã phát hiện.
-        Tốc độ siêu nhanh (< 0.2ms), không cần quét lại YuNet.
+        Phân tích kết hợp MediaPipe 478 điểm 3D (ưu tiên) + YuNet 5 điểm (dự phòng ban đêm).
         """
         default_res = {
             "face_detected": True,
@@ -56,12 +196,19 @@ class LocalFaceAnalyzer:
             "smile_score": 0.0,
             "eye_status": "Không rõ",
             "is_awake": False,
+            "is_yawning": False,
+            "yawn_score": 0.0,
+            "yawn_count_15m": len(self.yawn_timestamps),
+            "is_in_pain": False,
+            "pain_score": 0.0,
+            "head_yaw_3d": "center",
+            "mp_active": False,
             "face_box": None,
-            "landmarks": None
+            "landmarks": None,
         }
         if frame is None or landmarks is None:
             return default_res
-            
+
         try:
             h, w = frame.shape[:2]
             if len(landmarks) >= 5:
@@ -74,7 +221,6 @@ class LocalFaceAnalyzer:
                 return default_res
 
             if bbox is not None and len(bbox) == 4:
-                # Kiểm tra định dạng bbox [x, y, w, h] hay [x1, y1, x2, y2]
                 if bbox[2] > bbox[0] and bbox[3] > bbox[1] and bbox[2] > 100:
                     fx, fy, fw, fh = int(bbox[0]), int(bbox[1]), int(bbox[2] - bbox[0]), int(bbox[3] - bbox[1])
                 else:
@@ -82,6 +228,53 @@ class LocalFaceAnalyzer:
             else:
                 fx, fy, fw, fh = int(min(re[0], le[0]) - 20), int(min(re[1], le[1]) - 20), 80, 80
 
+            # 1. Thử phân tích 3D bằng MediaPipe FaceLandmarker trước (chính xác nhất!)
+            mp_res = self._run_mediapipe_on_crop(frame, fx, fy, fw, fh)
+            if mp_res is not None:
+                is_smiling = mp_res["is_smiling"]
+                smile_score = mp_res["smile_score"]
+                if is_smiling:
+                    self.last_smile_time = time.time()
+                if is_smiling:
+                    eye_status = "Bé đang cười 😊"
+                    is_awake = True
+                elif mp_res["is_yawning"]:
+                    eye_status = "Bé đang ngáp (Buồn ngủ sớm 🥱)"
+                    is_awake = True
+                elif mp_res["is_in_pain"]:
+                    eye_status = "Nét mặt khó chịu / nhăn đau 😣"
+                    is_awake = True
+                elif mp_res["eyes_open"]:
+                    eye_status = "Mở mắt (Đang thức)"
+                    is_awake = True
+                else:
+                    eye_status = "Nhắm mắt (Đang ngủ)"
+                    is_awake = False
+
+                return {
+                    "face_detected": True,
+                    "is_smiling": is_smiling,
+                    "smile_score": smile_score,
+                    "eye_status": eye_status,
+                    "is_awake": is_awake,
+                    "is_yawning": mp_res["is_yawning"],
+                    "yawn_score": mp_res["yawn_score"],
+                    "yawn_count_15m": mp_res["yawn_count_15m"],
+                    "is_in_pain": mp_res["is_in_pain"],
+                    "pain_score": mp_res["pain_score"],
+                    "head_yaw_3d": mp_res["head_yaw_3d"],
+                    "mp_active": True,
+                    "face_box": [fx, fy, fx + fw, fy + fh],
+                    "landmarks": {
+                        "right_eye": [float(re[0]), float(re[1])],
+                        "left_eye": [float(le[0]), float(le[1])],
+                        "nose_tip": [float(nt[0]), float(nt[1])],
+                        "right_mouth": [float(rc[0]), float(rc[1])],
+                        "left_mouth": [float(lc[0]), float(lc[1])],
+                    },
+                }
+
+            # 2. Dự phòng tự động ban đêm (YuNet 5 điểm + độ sắc nét vùng mắt)
             eye_dist = float(np.linalg.norm(re - le))
             mouth_width = float(np.linalg.norm(rc - lc))
             smile_score = 0.0
@@ -97,7 +290,7 @@ class LocalFaceAnalyzer:
                         is_smiling = True
                         self.last_smile_time = time.time()
 
-            eye_status = "Nhắm mắt / Ngủ"
+            eye_status = "Nhắm mắt (Đang ngủ)"
             is_awake = False
 
             if is_smiling:
@@ -105,26 +298,19 @@ class LocalFaceAnalyzer:
                 eye_status = "Bé đang cười 😊"
             else:
                 rad = max(8, int(eye_dist * 0.35))
-                # Crop mắt phải
                 rx1, rx2 = max(0, int(re[0] - rad)), min(w, int(re[0] + rad))
                 ry1, ry2 = max(0, int(re[1] - rad)), min(h, int(re[1] + rad))
                 r_crop = frame[ry1:ry2, rx1:rx2]
                 r_lap = float(cv2.Laplacian(cv2.cvtColor(r_crop, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()) if r_crop.size > 0 else 0.0
 
-                # Crop mắt trái
                 lx1, lx2 = max(0, int(le[0] - rad)), min(w, int(le[0] + rad))
                 ly1, ly2 = max(0, int(le[1] - rad)), min(h, int(le[1] + rad))
                 l_crop = frame[ly1:ly2, lx1:lx2]
                 l_lap = float(cv2.Laplacian(cv2.cvtColor(l_crop, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var()) if l_crop.size > 0 else 0.0
 
-                max_lap = max(r_lap, l_lap)
-                # Chỉ cần 1 trong 2 mắt mở (hoặc cả 2 mắt mở) có viền mi / tròng đen rõ rệt (> 45.0) -> Báo THỨC ngay!
-                if max_lap > 45.0 and conf > 0.35:
+                if max(r_lap, l_lap) > 45.0 and conf > 0.35:
                     eye_status = "Mở mắt (Đang thức)"
                     is_awake = True
-                else:
-                    eye_status = "Nhắm mắt (Đang ngủ)"
-                    is_awake = False
 
             return {
                 "face_detected": True,
@@ -132,51 +318,55 @@ class LocalFaceAnalyzer:
                 "smile_score": round(smile_score, 3),
                 "eye_status": eye_status,
                 "is_awake": is_awake,
+                "is_yawning": False,
+                "yawn_score": 0.0,
+                "yawn_count_15m": len(self.yawn_timestamps),
+                "is_in_pain": False,
+                "pain_score": 0.0,
+                "head_yaw_3d": "center",
+                "mp_active": False,
                 "face_box": [fx, fy, fx + fw, fy + fh],
                 "landmarks": {
                     "right_eye": [float(re[0]), float(re[1])],
                     "left_eye": [float(le[0]), float(le[1])],
                     "nose_tip": [float(nt[0]), float(nt[1])],
                     "right_mouth": [float(rc[0]), float(rc[1])],
-                    "left_mouth": [float(lc[0]), float(lc[1])]
-                }
+                    "left_mouth": [float(lc[0]), float(lc[1])],
+                },
             }
-        except Exception as e:
+        except Exception:
             return default_res
 
     def analyze_face(self, frame: np.ndarray, baby_box: Optional[List[int]] = None) -> Dict[str, Any]:
-        """
-        Quét khuôn mặt bé trong frame hình hoặc trong vùng baby_box.
-        Trả về:
-          - face_detected: bool
-          - is_smiling: bool (Bé đang mỉm cười)
-          - smile_score: float (0.0 - 1.0)
-          - eye_status: "Mở mắt" | "Nhắm mắt / Ngủ" | "Không rõ"
-          - face_box: [x1, y1, x2, y2]
-          - landmarks: dict các điểm mốc
-        """
+        """Quét khuôn mặt bé trong frame hình hoặc trong vùng baby_box."""
         default_res = {
             "face_detected": False,
             "is_smiling": False,
             "smile_score": 0.0,
             "eye_status": "Không rõ",
             "is_awake": False,
+            "is_yawning": False,
+            "yawn_score": 0.0,
+            "yawn_count_15m": len(self.yawn_timestamps),
+            "is_in_pain": False,
+            "pain_score": 0.0,
+            "head_yaw_3d": "center",
+            "mp_active": False,
             "face_box": None,
-            "landmarks": None
+            "landmarks": None,
         }
-        
-        if not self.is_ready() or frame is None:
+
+        if not self.is_ready() or frame is None or self.detector is None:
             return default_res
-            
+
         try:
             h, w = frame.shape[:2]
             self.detector.setInputSize((w, h))
-            
+
             _, faces = self.detector.detect(frame)
             if faces is None or len(faces) == 0:
                 return default_res
-                
-            # Nếu có baby_box, ưu tiên chọn khuôn mặt nằm bên trong baby_box
+
             best_face = None
             if baby_box:
                 bx1, by1, bx2, by2 = baby_box
@@ -188,24 +378,17 @@ class LocalFaceAnalyzer:
                         break
             if best_face is None:
                 best_face = faces[0]
-                
+
             fx, fy, fw, fh = [int(v) for v in best_face[0:4]]
-            re = np.array([best_face[4], best_face[5]], dtype=np.float32)  # Mắt phải
-            le = np.array([best_face[6], best_face[7]], dtype=np.float32)  # Mắt trái
-            nt = np.array([best_face[8], best_face[9]], dtype=np.float32)  # Đỉnh mũi
-            rc = np.array([best_face[10], best_face[11]], dtype=np.float32) # Khóe môi phải
-            lc = np.array([best_face[12], best_face[13]], dtype=np.float32) # Khóe môi trái
-            conf = float(best_face[14])
-            
             lms_list = [
-                [float(re[0]), float(re[1])],
-                [float(le[0]), float(le[1])],
-                [float(nt[0]), float(nt[1])],
-                [float(rc[0]), float(rc[1])],
-                [float(lc[0]), float(lc[1])]
+                [float(best_face[4]), float(best_face[5])],
+                [float(best_face[6]), float(best_face[7])],
+                [float(best_face[8]), float(best_face[9])],
+                [float(best_face[10]), float(best_face[11])],
+                [float(best_face[12]), float(best_face[13])],
             ]
+            conf = float(best_face[14])
             return self.analyze_from_landmarks(frame, bbox=[fx, fy, fw, fh], landmarks=lms_list, conf=conf)
-            
         except Exception as e:
             print(f"[LocalFaceAnalyzer] Lỗi phân tích mặt: {e}")
             return default_res
