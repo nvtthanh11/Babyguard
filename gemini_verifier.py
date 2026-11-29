@@ -1694,15 +1694,15 @@ QUY TẮC Y KHOA BẮT BUỘC:
 2. LIÊN KẾT CHÉO CÁC CHỈ SỐ: Nếu bé vừa đến lịch tiêm chủng vừa có ho/hô hấp bất thường -> PHẢI nhắc khám sàng lọc hô hấp trước tiêm. Nếu lệch đầu > 70% -> liên kết nhắc đổi hướng đầu & tăng Tummy Time. Nếu máy tính tắt ~{ctx['camera_offline']}h -> không suy diễn bé thiếu ngủ.
 3. ĐÚNG ĐỘ TUỔI {ctx['age_display']}: Dùng đúng Cửa sổ thức ({st_eval['wake_window_label']}), đúng chuẩn nhịp thở ({ctx['clin_std']['resp_label_vi']}) và cột mốc phát triển thực tế.
 
-Trả về đúng JSON:
+Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1-2 CÂU ĐỂ TOÀN BỘ BÁO CÁO GỌN TRONG 1 TIN NHẮN TELEGRAM):
 {{
-  "headline_vi": "Tiêu đề báo cáo ngắn gọn, ấm áp",
-  "summary_vi": "Đánh giá tổng quan giấc ngủ, hướng nằm nghiêng đầu (bẹp đầu) và an toàn tư thế ngủ (2-3 câu)",
-  "respiratory_and_reflux_vi": "Phân tích đồng bộ nhịp thở, số cơn ho, sặc/trớ và ọ ẹ khớp 100% với bảng đối chiếu y khoa (3-4 câu)",
-  "growth_analysis_vi": "Nhận xét cân nặng, chiều cao đối chiếu chuẩn WHO (2 câu)",
-  "care_conclusion_vi": "KẾT LUẬN TỔNG HỢP CHĂM SÓC: Ba mẹ cần chăm sóc thêm vấn đề gì và để ý nhất điểm nào hôm nay dựa trên liên kết tất cả chỉ số (3-4 câu cụ thể)",
-  "schedule_advice_vi": "Gợi ý lịch sinh hoạt & Cửa sổ thức ({st_eval['wake_window_label']}) phù hợp đúng tuổi {ctx['age_display']} (2 câu)",
-  "tips_vi": ["Hành động chăm sóc ưu tiên 1", "Hành động chăm sóc ưu tiên 2", "Hành động chăm sóc ưu tiên 3"],
+  "headline_vi": "Tiêu đề ngắn gọn (dưới 12 chữ)",
+  "summary_vi": "Tóm tắt giấc ngủ, hướng đầu và an toàn nôi (tối đa 2 câu ngắn)",
+  "respiratory_and_reflux_vi": "Nhận xét nhịp thở, ho, sặc/trớ và ọ ẹ theo chuẩn WHO/BTS/AHA (tối đa 2 câu ngắn)",
+  "growth_analysis_vi": "Nhận xét cân nặng, chiều cao theo chuẩn WHO (1 câu ngắn)",
+  "care_conclusion_vi": "KẾT LUẬN CHĂM SÓC: Ba mẹ cần chăm sóc thêm vấn đề gì và để ý nhất điểm nào hôm nay dựa trên liên kết tất cả chỉ số (2 câu ngắn, cụ thể)",
+  "schedule_advice_vi": "Gợi ý lịch sinh hoạt & Cửa sổ thức ({st_eval['wake_window_label']}) cho bé {ctx['age_display']} (1 câu ngắn)",
+  "tips_vi": ["Việc ưu tiên 1 (ngắn gọn)", "Việc ưu tiên 2 (ngắn gọn)", "Việc ưu tiên 3 (ngắn gọn)"],
   "scientific_citations_vi": [
     "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP 2022) & AASM - Safe Sleep, Plagiocephaly & Sleep Architecture",
     "Hội Lồng ngực Anh (BTS) & CHEST / AHA PALS - Pediatric Cough & Choking Safety Guidelines",
