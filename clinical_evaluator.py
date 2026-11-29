@@ -151,10 +151,10 @@ def evaluate_choke_count(count: int, spit_up_count: int = 0) -> dict:
     if count == 0:
         if spit_up_count == 0:
             status = "SAFE"
-            status_vi = "An toàn tuyệt đối (0 lần sặc, 0 lần trớ)"
+            status_vi = "0 sặc (âm thanh) • 0 trớ ghi nhận"
             badge_color = "success"
             badge_symbol = "🟢"
-            clinical_meaning = "Không ghi nhận sự cố sặc sữa hay trớ sữa. Phản xạ nuốt và đường thở của bé an toàn tối ưu."
+            clinical_meaning = "Không ghi nhận âm thanh sặc nghẹn cấp cứu (Choking). Lưu ý: trớ sữa nhẹ thường im lặng nên ba mẹ gõ /ghitro trên Telegram nếu thấy bé trớ để hệ thống theo dõi sát."
         elif spit_up_count <= 3:
             status = "SAFE"
             status_vi = f"An toàn (0 sặc • {spit_up_count} lần trớ sinh lý nhẹ)"

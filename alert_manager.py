@@ -192,12 +192,17 @@ class AlertManager:
         """
         # Khởi tạo offset ban đầu để không trả lời lại các tin nhắn cũ từ quá khứ
         initialized = False
+        commands_registered = False
         while True:
             try:
                 bot_token = str(self.config.get("telegram_bot_token", "")).strip()
                 if not bot_token:
                     time.sleep(5)
                     continue
+
+                if not commands_registered:
+                    self._register_bot_commands(bot_token)
+                    commands_registered = True
 
                 url = f"https://api.telegram.org/bot{bot_token}/getUpdates"
                 params = {"timeout": 10}
@@ -225,10 +230,228 @@ class AlertManager:
                                 continue
                             contact = self._record_bot_contact(upd)
                             if contact:
+                                txt = str(contact.get("last_text", "")).strip()
+                                if txt.startswith("/") and not txt.startswith("/start"):
+                                    handled = self._handle_slash_command(bot_token, contact)
+                                    if handled:
+                                        continue
                                 self._reply_chat_id_to_user(bot_token, contact)
             except Exception:
                 pass
             time.sleep(3)
+
+    def _register_bot_commands(self, bot_token: str):
+        """Đăng ký menu lệnh / trực quan trên Telegram để ba mẹ chỉ cần gõ / là hiện danh sách chọn."""
+        try:
+            cmds = [
+                {"command": "ho", "description": "Xem số lần ho hôm trước & từ 07:00 hôm nay"},
+                {"command": "sac", "description": "Xem số lần sặc/trớ hôm trước & từ 07:00 hôm nay"},
+                {"command": "ghitro", "description": "Ghi nhận nhanh 1 lần bé trớ sữa"},
+                {"command": "oe", "description": "Xem số lần ọ ẹ REM hôm trước & từ 07:00 hôm nay"},
+                {"command": "ngu", "description": "Xem giấc ngủ, nằm nghiêng đầu & Tummy Time"},
+                {"command": "truyen", "description": "Đọc câu chuyện gắn kết & tâm lý đúng tuổi hôm nay"},
+                {"command": "help", "description": "Xem danh sách tất cả lệnh nhanh"},
+            ]
+            requests.post(
+                f"https://api.telegram.org/bot{bot_token}/setMyCommands",
+                json={"commands": cmds},
+                timeout=8,
+            )
+        except Exception as e:
+            print(f"[AlertManager] Lỗi đăng ký menu lệnh Telegram: {e}")
+
+    def _handle_slash_command(self, bot_token: str, contact: dict) -> bool:
+        """
+        Xử lý các lệnh tra cứu nhanh trên Telegram:
+        /ho, /sac, /ghitro, /oe (/o), /ngu, /truyen, /help (/lenh).
+        """
+        try:
+            raw_text = str(contact.get("last_text", "")).strip()
+            parts = raw_text.split(maxsplit=1)
+            cmd = parts[0].lower().split("@")[0]
+            arg = parts[1].strip() if len(parts) > 1 else ""
+            cid = contact["chat_id"]
+            baby_name = self.config.get("baby_name", "Bé")
+            b_date = self.config.get("baby_birth_date", "2026-09-29")
+
+            from datetime import timedelta
+            import baby_profile, clinical_evaluator
+
+            age_prof = baby_profile.calculate_exact_age_profile(b_date)
+            now_t = time.time()
+            today_cycle = self.get_event_cycle_date(now_t)
+            prev_cycle = (datetime.strptime(today_cycle, "%Y-%m-%d").date() - timedelta(days=1)).isoformat()
+            now_hm = datetime.now().strftime("%H:%M")
+
+            today_counts = self.get_daily_event_counts(today_cycle)
+            prev_counts = self.get_daily_event_counts(prev_cycle)
+
+            def _send(msg_html: str):
+                chunks = AlertManager._chunk_telegram_text(msg_html, max_chars=3850)
+                for ch in chunks:
+                    requests.post(
+                        f"https://api.telegram.org/bot{bot_token}/sendMessage",
+                        json={"chat_id": cid, "text": ch, "parse_mode": "HTML", "disable_web_page_preview": True},
+                        timeout=10,
+                    )
+
+            if cmd in ("/ho", "/cough"):
+                c_today = int(today_counts.get("cough_count", 0))
+                c_prev = int(prev_counts.get("cough_count", 0))
+                ev_today = clinical_evaluator.evaluate_cough_count(c_today, age_prof["total_days"])
+                ev_prev = clinical_evaluator.evaluate_cough_count(c_prev, age_prof["total_days"])
+                msg = (
+                    f"🫁 <b>THỐNG KÊ HO — {baby_name.upper()}</b> ({age_prof['age_display']})\n"
+                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"📅 <b>Hôm trước ({prev_cycle}, 07:00→07:00):</b>\n"
+                    f"• <b>{c_prev} lần</b> — {ev_prev['badge_symbol']} {ev_prev['status_vi']}\n\n"
+                    f"⏰ <b>Hôm nay (từ 07:00 → {now_hm}):</b>\n"
+                    f"• <b>{c_today} lần</b> — {ev_today['badge_symbol']} {ev_today['status_vi']}\n\n"
+                    f"📚 <i>Chuẩn tham chiếu (Hội Lồng ngực Anh BTS & CHEST): ≤ 10 lần/24h rải rác là phản xạ sinh lý làm sạch đường thở.</i>\n"
+                    f"👉 <i>{ev_today['clinical_meaning_vi']}</i>"
+                )
+                _send(msg)
+                return True
+
+            if cmd in ("/sac", "/tro", "/choke"):
+                ch_today = int(today_counts.get("choke_risk_count", 0))
+                sp_today = int(today_counts.get("spit_up_count", 0))
+                ch_prev = int(prev_counts.get("choke_risk_count", 0))
+                sp_prev = int(prev_counts.get("spit_up_count", 0))
+                ev_today = clinical_evaluator.evaluate_choke_count(ch_today, spit_up_count=sp_today)
+                msg = (
+                    f"🍼 <b>THỐNG KÊ SẶC & TRỚ SỮA — {baby_name.upper()}</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"📅 <b>Hôm trước ({prev_cycle}, 07:00→07:00):</b>\n"
+                    f"• Sặc (âm thanh): <b>{ch_prev} lần</b> | Trớ sữa: <b>{sp_prev} lần</b>\n\n"
+                    f"⏰ <b>Hôm nay (từ 07:00 → {now_hm}):</b>\n"
+                    f"• Sặc (âm thanh): <b>{ch_today} lần</b> | Trớ sữa: <b>{sp_today} lần</b>\n"
+                    f"• Đánh giá (Chuẩn AHA = 0 sặc): <b>{ev_today['badge_symbol']} {ev_today['status_vi']}</b>\n\n"
+                    f"💡 <i>Lưu ý: Camera tự bắt âm thanh thở hắt/sặc cấp cứu. Với trớ sữa nhẹ im lặng, ba mẹ gõ /ghitro để lưu vào nhật ký giúp báo cáo 07:00 sáng chính xác 100%!</i>"
+                )
+                _send(msg)
+                return True
+
+            if cmd in ("/ghitro", "/logtro"):
+                note_str = f" ({arg})" if arg else ""
+                self.log_event("spit_up", f"Ba mẹ ghi nhận bé trớ sữa qua Telegram{note_str}", {"source": "telegram_cmd", "note": arg})
+                # Đồng bộ vào daily_delta_log.json
+                delta_path = os.path.join(BASE_DIR, "daily_delta_log.json")
+                if os.path.exists(delta_path):
+                    try:
+                        with open(delta_path, "r", encoding="utf-8") as df:
+                            d_data = json.load(df)
+                        if d_data.get("cycle_date") == today_cycle:
+                            tots = d_data.setdefault("daily_totals", {})
+                            tots["spit_up_count"] = int(tots.get("spit_up_count", 0)) + 1
+                            with open(delta_path, "w", encoding="utf-8") as df:
+                                json.dump(d_data, df, ensure_ascii=False, indent=2)
+                    except Exception:
+                        pass
+                new_sp = int(self.get_daily_event_counts(today_cycle).get("spit_up_count", 0))
+                _send(
+                    f"✅ <b>Đã ghi nhận 1 lần trớ sữa cho {baby_name}{note_str}</b> (lúc {now_hm}).\n"
+                    f"• Tổng số lần trớ từ 07:00 hôm nay: <b>{new_sp} lần</b>.\n"
+                    f"💡 <i>Khuyến cáo AAP: Bế vác thẳng đứng vỗ ợ hơi 15-20p sau bú, khi đặt ngủ luôn nằm ngửa đệm phẳng 0 độ.</i>"
+                )
+                return True
+
+            if cmd in ("/oe", "/o", "/whimper"):
+                w_today = int(today_counts.get("whimper_count", 0))
+                w_prev = int(prev_counts.get("whimper_count", 0))
+                ev_today = clinical_evaluator.evaluate_whimper_count(w_today, age_prof["total_days"])
+                ev_prev = clinical_evaluator.evaluate_whimper_count(w_prev, age_prof["total_days"])
+                msg = (
+                    f"😴 <b>THỐNG KÊ Ọ Ẹ / TRỞ MÌNH (REM) — {baby_name.upper()}</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"📅 <b>Hôm trước ({prev_cycle}):</b> <b>{w_prev} lần</b> ({ev_prev['badge_symbol']} {ev_prev['status_vi']})\n"
+                    f"⏰ <b>Hôm nay (07:00 → {now_hm}):</b> <b>{w_today} lần</b> ({ev_today['badge_symbol']} {ev_today['status_vi']})\n\n"
+                    f"📚 <i>Chuẩn tham chiếu (AAP & Nelson Pediatrics): 15 – 35 lần/24h là sinh lý REM lành tính.</i>\n"
+                    f"👉 <i>{ev_today['clinical_meaning_vi']}</i>"
+                )
+                _send(msg)
+                return True
+
+            if cmd in ("/ngu", "/sleep"):
+                sleep_path = os.path.join(BASE_DIR, "sleep_data.json")
+                sdata = {}
+                if os.path.exists(sleep_path):
+                    with open(sleep_path, "r", encoding="utf-8") as sf:
+                        sdata = json.load(sf)
+                cur_sl_h = round(float(sdata.get("total_sleep_today", 0.0)) / 3600.0, 1)
+                cur_aw_h = round(float(sdata.get("total_awake_today", 0.0)) / 3600.0, 1)
+                cur_tt_m = round(float(sdata.get("tummy_time_seconds", 0.0)) / 60.0, 1)
+                ho_sec = sdata.get("head_orientation_seconds") or {}
+                l_s, r_s, c_s = float(ho_sec.get("left", 0)), float(ho_sec.get("right", 0)), float(ho_sec.get("center", 0))
+                tot_ho = l_s + r_s + c_s
+                if tot_ho >= 60:
+                    lp = int(round(l_s / tot_ho * 100))
+                    rp = int(round(r_s / tot_ho * 100))
+                    cp = max(0, 100 - lp - rp)
+                    ho_str = f"<b>{lp}% Trái • {cp}% Giữa • {rp}% Phải</b>"
+                else:
+                    ho_str = "<i>Chưa đủ mẫu (&lt; 1 phút)</i>"
+                prev_hist = (sdata.get("daily_history") or [{}])[0]
+                std = age_prof["clinical_standards"]
+                msg = (
+                    f"🌙 <b>GIẤC NGỦ, NGHIÊNG ĐẦU & TUMMY TIME — {baby_name.upper()}</b>\n"
+                    f"👶 <i>{age_prof['age_display']} | Chuẩn AASM: {std['sleep_label_vi']}</i>\n"
+                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"📅 <b>Hôm trước ({prev_hist.get('date', prev_cycle)}):</b> <b>{prev_hist.get('total_sleep_hours', 0)}h ngủ</b> | <b>{prev_hist.get('total_awake_hours', 0)}h thức</b>\n"
+                    f"⏰ <b>Hôm nay (07:00 → {now_hm}):</b> <b>{cur_sl_h}h ngủ</b> | <b>{cur_aw_h}h thức</b>\n"
+                    f"• <b>Nằm nghiêng đầu hôm nay:</b> {ho_str} (Chuẩn AAP ≤ 70%/bên)\n"
+                    f"• <b>Tummy Time hôm nay:</b> <b>{cur_tt_m} phút</b> (Mục tiêu AAP: {std['tummy_label_vi']})\n"
+                    f"• <b>Cửa sổ thức khuyến nghị:</b> <b>{std['wake_window_label_vi']}</b>"
+                )
+                _send(msg)
+                return True
+
+            if cmd in ("/truyen", "/story"):
+                stories_path = os.path.join(BASE_DIR, "baby_daily_stories.json")
+                story = None
+                if os.path.exists(stories_path):
+                    with open(stories_path, "r", encoding="utf-8") as sf:
+                        st_all = json.load(sf).get("stories", {})
+                    today_iso = datetime.now().strftime("%Y-%m-%d")
+                    story = st_all.get(today_iso)
+                    if not story and st_all:
+                        latest_k = sorted(st_all.keys())[-1]
+                        story = st_all[latest_k]
+                if story:
+                    msg = (
+                        f"📖 <b>CÂU CHUYỆN GẮN KẾT HÔM NAY — {baby_name.upper()}</b>\n"
+                        f"👶 <i>Tâm lý phù hợp: {age_prof['age_display']}</i>\n"
+                        f"━━━━━━━━━━━━━━━━━━━\n\n"
+                        f"✨ <b>{story.get('title', '')}</b> <i>({story.get('source', '')})</i>\n\n"
+                        f"{story.get('content', '')}\n\n"
+                        f"🌱 <b>Tâm lý trẻ & Cách ba mẹ tương tác:</b>\n<i>{story.get('parenting_lesson', '')}</i>\n\n"
+                        f"💬 <b>Thủ thỉ bên nôi cùng con:</b>\n<i>\"{story.get('baby_talk_prompt', '')}\"</i>"
+                    )
+                    _send(msg)
+                else:
+                    _send("📖 Chưa có câu chuyện hôm nay. Ba mẹ mở Web Dashboard để tạo truyện mới nhé!")
+                return True
+
+            if cmd in ("/help", "/lenh", "/menu"):
+                msg = (
+                    f"📋 <b>DANH SÁCH LỆNH TRA CỨU NHANH — {baby_name.upper()}</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━\n"
+                    f"• /ho — Số lần ho hôm trước & từ 07:00 hôm nay (Chuẩn BTS)\n"
+                    f"• /sac — Số lần sặc/trớ hôm trước & từ 07:00 hôm nay (Chuẩn AHA)\n"
+                    f"• /ghitro — Ghi nhận nhanh 1 lần bé trớ sữa (vd: <code>/ghitro sau bú</code>)\n"
+                    f"• /oe — Số lần ọ ẹ/trở mình REM (Chuẩn AAP)\n"
+                    f"• /ngu — Giấc ngủ, nằm nghiêng đầu & Tummy Time\n"
+                    f"• /truyen — Đọc câu chuyện gắn kết & tâm lý đúng tuổi hôm nay\n"
+                    f"• /help — Hiện lại danh sách lệnh này\n\n"
+                    f"💡 <i>Mọi số liệu đều đồng bộ chu kỳ 24h neo 07:00 sáng theo chuẩn AASM/AAP.</i>"
+                )
+                _send(msg)
+                return True
+
+            return False
+        except Exception as e:
+            print(f"[AlertManager] Lỗi xử lý lệnh Telegram {contact.get('last_text')}: {e}")
+            return False
 
     def _record_bot_contact(self, upd: dict):
         msg = upd.get("message") or upd.get("edited_message") or {}
@@ -624,7 +847,14 @@ class AlertManager:
         if not enabled or not bot_token or not recipients:
             return False
 
-        if "👉 Mở Camera" not in text:
+        if pin and "📌 <b>Chú thích" not in text:
+            text += (
+                "\n\n📌 <b>Chú thích tin ghim:</b> "
+                "<i>Ba mẹ có thể gõ nhanh các lệnh tra cứu bất cứ lúc nào: "
+                "/ho • /sac • /ghitro • /oe • /ngu • /truyen • /help</i>"
+            )
+
+        if "👉 Mở Camera" not in text and "BẤM XEM CAMERA" not in text:
             text += self._get_compact_view_link()
 
         def _send():
