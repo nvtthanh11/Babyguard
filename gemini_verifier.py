@@ -304,7 +304,19 @@ class GeminiHybridVerifier:
             self.verify_alerts_enabled = bool(config.get("gemini_verify_alerts", True))
             self.filter_moments_enabled = bool(config.get("gemini_filter_moments", True))
             self.baby_name = config.get("baby_name", "Bé Yêu")
-            self.baby_age_months = int(config.get("baby_age_months", 3))
+            b_date = config.get("baby_birth_date")
+            if b_date:
+                try:
+                    import baby_profile
+                    prof = baby_profile.calculate_exact_age_profile(b_date)
+                    self.baby_age_months = int(prof["months"])
+                    self.baby_age_display = prof["age_display"]
+                except Exception:
+                    self.baby_age_months = int(config.get("baby_age_months", 2))
+                    self.baby_age_display = f"{self.baby_age_months} tháng tuổi"
+            else:
+                self.baby_age_months = int(config.get("baby_age_months", 2))
+                self.baby_age_display = f"{self.baby_age_months} tháng tuổi"
 
         if not self.api_key or len(self.api_key) < 10:
             self.key_health = "missing"
@@ -1401,115 +1413,85 @@ Trả về đúng định dạng JSON:
             return {"success": False, "error": f"Lỗi Gemini AI: {err_msg[:120]}"}
 
     # =========================================================================
-    # 5. ĐÁNH GIÁ TỔNG HỢP GIẤC NGỦ 24H THEO CHUẨN AAP & WHO (SÁNG HÔM SAU 07:00)
-    # =========================================================================
-    def generate_daily_sleep_report(self, sleep_summary: dict) -> dict:
+    def _prepare_unified_report_context(self, sleep_summary: dict) -> dict:
         """
-        Gửi toàn bộ thống kê Chu kỳ ngủ (NREM/REM), Cửa sổ thức (Wake Window),
-        các cơn khóc, ho/sặc sữa, nhịp thở và chỉ số tăng trưởng lên Gemini
-        để lập Báo Cáo Sức Khỏe & Giấc Ngủ Nhi Khoa Chuyên Sâu vào sáng hôm sau (07:00)
-        kèm trích nguồn nghiên cứu y khoa chính thống (AAP, WHO, AASM).
+        Chuẩn hóa toàn bộ dữ liệu 24h (đã được web_server đồng bộ 1 chu kỳ duy nhất),
+        tính đủ 8 chuẩn y khoa theo đúng độ tuổi & tổng hợp Kết luận Chăm sóc liên kết chéo.
         """
-        if not self.is_ready():
-            return {"success": False, "error": "Chưa cấu hình Gemini API Key"}
+        import clinical_evaluator
+        import baby_profile
 
         baby_name = sleep_summary.get("baby_name", "Bé")
-        age_display = sleep_summary.get("age_display", "1 tháng tuổi")
+        age_info = sleep_summary.get("age_info") or {}
+        if not isinstance(age_info, dict) or not age_info.get("total_days"):
+            age_info = baby_profile.calculate_exact_age_profile(sleep_summary.get("birth_date", "2026-09-29"))
+        age_days = int(age_info.get("total_days", 60))
+        age_months = int(age_info.get("months", max(0, age_days // 30)))
+        age_display = sleep_summary.get("age_display") or age_info.get("age_display", f"{age_months} tháng tuổi")
+        clin_std = age_info.get("clinical_standards") or baby_profile.get_age_clinical_standards(age_days, age_months)
+
         total_sleep = float(sleep_summary.get("total_sleep_today_hours", 0.0))
         total_awake = float(sleep_summary.get("total_awake_today_hours", 0.0))
         tracked_hours = round(total_sleep + total_awake, 1)
-
-        yesterday = sleep_summary.get("yesterday_sleep", {})
-        y_sleep = float(yesterday.get("total_sleep_hours", 0.0)) if yesterday else 0.0
-        y_nap = float(yesterday.get("longest_nap_minutes", 0.0)) if yesterday else 0.0
-        y_score = int(yesterday.get("sleep_score", 85)) if yesterday else 85
-
-        # Nếu phiên theo dõi mới bắt đầu (< 3.0h) và có chu kỳ hôm qua đầy đủ, lấy dữ liệu chu kỳ 24h trọn vẹn
-        cycle_label = "chu kỳ 24h qua (tính từ 07:00 sáng hôm qua)"
+        camera_offline = round(max(0.0, 24.0 - tracked_hours), 1)
         longest_nap = float(sleep_summary.get("longest_nap_minutes", 0.0))
         sleep_score = int(sleep_summary.get("sleep_score", 85))
         avg_bpm = float(sleep_summary.get("avg_bpm", 0.0))
         min_bpm = float(sleep_summary.get("min_bpm", 0.0))
         max_bpm = float(sleep_summary.get("max_bpm", 0.0))
-        delta_summary = sleep_summary.get("delta_summary", {})
 
-        if tracked_hours < 3.0 and y_sleep > 2.0:
-            total_sleep = y_sleep
-            total_awake = float(yesterday.get("total_awake_hours", 4.0))
-            tracked_hours = round(total_sleep + total_awake, 1)
-            longest_nap = y_nap
-            sleep_score = y_score
-            cycle_label = f"chu kỳ 24h gần nhất ({yesterday.get('date', 'ngày hôm qua')})"
+        cycle_date = sleep_summary.get("report_cycle_date") or sleep_summary.get("today_date") or ""
+        cycle_label = f"chu kỳ 24h ({cycle_date})" if cycle_date else "chu kỳ 24h qua (neo 07:00 sáng)"
 
-            # Nạp dữ liệu y tế chuẩn xác của chu kỳ 24h hôm qua
-            y_counts = sleep_summary.get("yesterday_counts") or {}
-            crying_count = int(yesterday.get("crying_count") or y_counts.get("crying_count", 0))
-            whimper_count = int(yesterday.get("whimper_count") or y_counts.get("whimper_count", 0))
-            cough_count = int(yesterday.get("cough_count") or y_counts.get("cough_count", 0))
-            choke_count = int(yesterday.get("choke_risk_count") or y_counts.get("choke_risk_count", 0))
-            spit_up_count = int(yesterday.get("spit_up_count") or y_counts.get("spit_up_count", 0))
-            apnea_count = int(yesterday.get("apnea_count") or y_counts.get("apnea_count", 0))
-            
-            y_delta = sleep_summary.get("delta_summary_yesterday") or {}
-            if y_delta and y_delta.get("hourly_clusters"):
-                hourly_clusters = y_delta["hourly_clusters"]
-            else:
-                hourly_clusters = delta_summary.get("hourly_clusters", {})
-        else:
-            crying_count = int(sleep_summary.get("crying_count", 0))
-            whimper_count = int(sleep_summary.get("whimper_count", 0))
-            cough_count = int(sleep_summary.get("cough_count", 0))
-            choke_count = int(sleep_summary.get("choke_risk_count", 0))
-            spit_up_count = int(sleep_summary.get("spit_up_count", 0))
-            apnea_count = int(sleep_summary.get("apnea_count", 0))
-            hourly_clusters = delta_summary.get("hourly_clusters", {})
+        crying_count = int(sleep_summary.get("crying_count", 0))
+        whimper_count = int(sleep_summary.get("whimper_count", 0))
+        cough_count = int(sleep_summary.get("cough_count", 0))
+        choke_count = int(sleep_summary.get("choke_risk_count", 0))
+        spit_up_count = int(sleep_summary.get("spit_up_count", 0))
+        apnea_count = int(sleep_summary.get("apnea_count", 0))
+        prone_count = int(sleep_summary.get("prone_count", 0))
+        covered_face_count = int(sleep_summary.get("covered_face_count", 0))
 
-        # Đối chiếu bảng quy chuẩn y khoa quốc tế (AAP, BTS, CHEST, WHO, Nelson Pediatrics)
-        import clinical_evaluator
-        age_days = 34
-        age_info = sleep_summary.get("age_info") or {}
-        if isinstance(age_info, dict) and age_info.get("total_days"):
-            age_days = int(age_info["total_days"])
-        health_eval = clinical_evaluator.evaluate_full_daily_health(
-            whimper_count=whimper_count,
-            cough_count=cough_count,
-            choke_count=choke_count,
-            avg_bpm=avg_bpm,
-            age_days=age_days,
-            spit_up_count=spit_up_count
-        )
-        wh_eval = health_eval["whimper"]
-        cg_eval = health_eval["cough"]
-        ck_eval = health_eval["choke"]
-        rp_eval = health_eval["respiration"]
+        delta_summary = sleep_summary.get("delta_summary") or {}
+        hourly_clusters = delta_summary.get("hourly_clusters", {})
 
-        if avg_bpm < 20.0:
-            if yesterday and yesterday.get("avg_bpm", 0) > 20 and yesterday.get("avg_bpm") != 38.5:
-                avg_bpm = float(yesterday["avg_bpm"])
-            else:
-                avg_bpm = 0.0
-
-        if avg_bpm >= 20.0:
-            if min_bpm > 0 and max_bpm > 0 and min_bpm != max_bpm:
-                bpm_display_str = f"{avg_bpm:.1f} BPM (Dao động {min_bpm:.1f} – {max_bpm:.1f} BPM • Chuẩn sơ sinh WHO: 30 - 60 BPM)"
-            else:
-                bpm_display_str = f"{avg_bpm:.1f} BPM (Chuẩn sơ sinh WHO: 30 - 60 BPM)"
-        else:
-            bpm_display_str = "Đang tích lũy mẫu đo quang học (Chuẩn tham chiếu WHO: 30 - 60 BPM)"
-
-        camera_offline = round(max(0.0, 24.0 - tracked_hours), 1)
-        growth = sleep_summary.get("growth_data", {})
-        growth_str = f"Cân nặng: {growth.get('weight_kg', 'Chưa nhập')} kg | Chiều cao: {growth.get('height_cm', 'Chưa nhập')} cm ({growth.get('weight_status', 'Đang cập nhật')})"
-        head_orient = sleep_summary.get("head_orientation", {})
-        ho_left = int(head_orient.get("left_pct", 33))
-        ho_center = int(head_orient.get("center_pct", 34))
-        ho_right = int(head_orient.get("right_pct", 33))
-        ho_advice = head_orient.get("plagiocephaly_advice_vi", "Luân phiên đổi hướng quay đầu của bé giữa các cữ ngủ ngửa để phòng ngừa bẹp đầu lệch tư thế (Plagiocephaly).")
-        head_orient_str = f"{ho_left}% Nghiêng Trái • {ho_center}% Chính Giữa • {ho_right}% Nghiêng Phải ({ho_advice})"
-        tummy_info = sleep_summary.get("tummy_time", {})
+        head_orient = sleep_summary.get("head_orientation") or {}
+        tummy_info = sleep_summary.get("tummy_time") or {}
         tummy_mins = float(tummy_info.get("total_minutes", 0.0))
-        tummy_advice = tummy_info.get("advice_vi", "Khuyến nghị AAP: Tập nằm sấp (Tummy Time) 10-20 phút/ngày khi thức dưới sự giám sát của Ba mẹ.")
-        tummy_str = f"{tummy_mins} phút hôm nay ({tummy_advice})"
+        growth = sleep_summary.get("growth_data") or {}
+        vaccine_info = sleep_summary.get("vaccine_info") or {}
+
+        # Dùng clinical_benchmarks đã tính sẵn hoặc tính lại đầy đủ 8 chỉ số + Cross-Module Care Conclusions
+        health_eval = sleep_summary.get("clinical_benchmarks")
+        if not isinstance(health_eval, dict) or "care_conclusions" not in health_eval:
+            health_eval = clinical_evaluator.evaluate_full_daily_health(
+                whimper_count=whimper_count,
+                cough_count=cough_count,
+                choke_count=choke_count,
+                avg_bpm=avg_bpm,
+                age_days=age_days,
+                spit_up_count=spit_up_count,
+                age_months=age_months,
+                max_bpm=max_bpm,
+                head_orientation=head_orient,
+                prone_count=prone_count,
+                covered_face_count=covered_face_count,
+                total_sleep_hours=total_sleep,
+                tummy_minutes=tummy_mins,
+                camera_offline_hours=camera_offline,
+                age_profile=age_info,
+                growth_data=growth,
+                vaccine_info=vaccine_info,
+            )
+
+        resp_range_label = clin_std["resp_label_vi"]
+        if avg_bpm >= 15.0:
+            if min_bpm > 0 and max_bpm > 0 and min_bpm != max_bpm:
+                bpm_display_str = f"{avg_bpm:.1f} BPM (Dao động {min_bpm:.1f} – {max_bpm:.1f} BPM • {resp_range_label})"
+            else:
+                bpm_display_str = f"{avg_bpm:.1f} BPM ({resp_range_label})"
+        else:
+            bpm_display_str = f"Chưa đủ mẫu đo quang học ({resp_range_label})"
 
         notable_clusters = []
         for h_key, cl in sorted(hourly_clusters.items()):
@@ -1526,72 +1508,226 @@ Trả về đúng định dạng JSON:
                 if c_cry_cnt > 0:
                     parts.append(f"{c_cry_cnt} lần quấy khóc ({c_cry}p)")
                 notable_clusters.append(f"  • Khung {cl.get('time_range', h_key)}: {', '.join(parts)}")
-        cluster_text = "\n".join(notable_clusters) if notable_clusters else "  • Các khung giờ phân bổ êm ả, không phát hiện cụm triệu chứng tập trung."
 
-        sleep_tracking_metric_str = (
-            f"- Chu kỳ đo: {cycle_label} (Chuẩn AAP/AASM).\n"
-            f"- Thời gian ngủ ghi nhận qua camera: {total_sleep} giờ (cữ dài nhất: {longest_nap} phút).\n"
-            f"- Thời gian thức chơi / vận động trong tầm camera: {total_awake} giờ.\n"
-            f"- Thời gian máy tính tạm tắt / không bật camera theo dõi: ~{camera_offline} giờ."
+        return {
+            "baby_name": baby_name,
+            "age_info": age_info,
+            "age_days": age_days,
+            "age_months": age_months,
+            "age_display": age_display,
+            "clin_std": clin_std,
+            "cycle_label": cycle_label,
+            "total_sleep": total_sleep,
+            "total_awake": total_awake,
+            "tracked_hours": tracked_hours,
+            "camera_offline": camera_offline,
+            "longest_nap": longest_nap,
+            "sleep_score": sleep_score,
+            "avg_bpm": avg_bpm,
+            "bpm_display_str": bpm_display_str,
+            "crying_count": crying_count,
+            "whimper_count": whimper_count,
+            "cough_count": cough_count,
+            "choke_count": choke_count,
+            "spit_up_count": spit_up_count,
+            "apnea_count": apnea_count,
+            "prone_count": prone_count,
+            "covered_face_count": covered_face_count,
+            "head_orient": head_orient,
+            "tummy_mins": tummy_mins,
+            "growth": growth,
+            "vaccine_info": vaccine_info,
+            "health_eval": health_eval,
+            "notable_clusters": notable_clusters,
+        }
+
+    def _format_morning_telegram_report(
+        self,
+        ctx: dict,
+        sleep_summary: dict,
+        summary_vi: str,
+        reflux_vi: str,
+        growth_vi: str,
+        care_conclusion_vi: str,
+        schedule_vi: str,
+        tips_vi: list,
+        citations: list,
+    ) -> str:
+        """Định dạng Báo Cáo Nhi Khoa 07:00 Sáng chuẩn HTML Telegram với đầy đủ đối chiếu y khoa & Kết luận chăm sóc."""
+        baby_name = ctx["baby_name"]
+        age_display = ctx["age_display"]
+        he = ctx["health_eval"]
+        wh_eval = he["whimper"]
+        cg_eval = he["cough"]
+        ck_eval = he["choke"]
+        rp_eval = he["respiration"]
+        ho_eval = he["head_orientation"]
+        sp_eval = he["safe_sleep"]
+        st_eval = he["sleep_tummy"]
+        care_concl = he.get("care_conclusions") or {}
+        watches = care_concl.get("priority_watches") or []
+        actions = care_concl.get("care_actions") or []
+
+        deep_ratio = sleep_summary.get("deep_ratio_pct", 55)
+        rem_ratio = sleep_summary.get("rem_ratio_pct", 45)
+        cluster_tele_part = ""
+        if ctx["notable_clusters"]:
+            cluster_tele_part = "• <i>Khung giờ biến động đáng chú ý:</i>\n" + "\n".join(ctx["notable_clusters"][:3]) + "\n"
+
+        unmonitored_text = f"• Thời gian máy tính tắt / không theo dõi: <b>~{ctx['camera_offline']}h</b>\n" if ctx["camera_offline"] > 0.5 else ""
+        if ho_eval.get("status") == "UNMEASURED":
+            ho_line = f"• <b>Nằm nghiêng đầu (Chống bẹp đầu AAP):</b> <i>{ho_eval['badge_symbol']} {ho_eval['status_vi']}</i>\n"
+        else:
+            ho_line = (
+                f"• <b>Nằm nghiêng đầu (Chuẩn AAP ≤ 70%/bên):</b> "
+                f"<b>{ho_eval['left_pct']}% Trái</b> • <b>{ho_eval['center_pct']}% Giữa</b> • <b>{ho_eval['right_pct']}% Phải</b> "
+                f"(<b>{ho_eval['badge_symbol']} {ho_eval['status_vi']}</b>)\n"
+            )
+
+        tele_msg = (
+            f"🩺 <b>BÁO CÁO NHI KHOA BUỔI SÁNG (07:00) — {baby_name.upper()}</b>\n"
+            f"👶 <i>Độ tuổi: {age_display} | Trạng thái tổng quát: <b>{he.get('overall_status', 'TỐT')}</b></i>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n\n"
+            f"📊 <b>1. GIẤC NGỦ, TƯ THẾ & AN TOÀN NÔI (AAP/AASM):</b>\n"
+            f"• Ghi nhận qua Camera: <b>{ctx['total_sleep']}h ngủ</b> | <b>{ctx['total_awake']}h thức</b> ({st_eval['sleep_badge']} {st_eval['sleep_status_vi']})\n"
+            f"{unmonitored_text}"
+            f"• Cữ dài nhất: <b>{ctx['longest_nap']} phút</b> | Điểm giấc ngủ AI: <b>{ctx['sleep_score']}/100</b> ({deep_ratio}% NREM • {rem_ratio}% REM)\n"
+            f"{ho_line}"
+            f"• <b>An toàn tư thế ngủ (Lật sấp / Che mặt):</b> <b>{sp_eval['badge_symbol']} {sp_eval['status_vi']}</b>\n"
+            f"• <b>Vận động Tummy Time:</b> <b>{ctx['tummy_mins']} phút</b> ({st_eval['tummy_badge']} {st_eval['tummy_status_vi']})\n"
+            f"👉 <i>{summary_vi}</i>\n\n"
+            f"🫁 <b>2. HÔ HẤP, HO, SẶC/TRỚ & ĐỐI CHIẾU Y KHOA (WHO/BTS/AHA):</b>\n"
+            f"• <b>Nhịp thở khi ngủ:</b> <b>{ctx['bpm_display_str']}</b> ({rp_eval['badge_symbol']} {rp_eval['status_vi']})\n"
+            f"• <b>Cơn ho (Chuẩn BTS/CHEST ≤ 10/24h):</b> <b>{ctx['cough_count']} lần</b> — <b>{cg_eval['badge_symbol']} {cg_eval['status_vi']}</b>\n"
+            f"• <b>Sặc sữa / Trớ sữa (Chuẩn AHA = 0 sặc):</b> <b>{ctx['choke_count']} sặc</b> | <b>{ctx['spit_up_count']} trớ</b> — <b>{ck_eval['badge_symbol']} {ck_eval['status_vi']}</b>\n"
+            f"• <b>Tiếng ọ ẹ REM/Moro (Chuẩn AAP 15-35/24h):</b> <b>{ctx['whimper_count']} lần</b> — <b>{wh_eval['badge_symbol']} {wh_eval['status_vi']}</b> | Khóc: <b>{ctx['crying_count']} lần</b>\n"
+            f"{cluster_tele_part}"
+            f"👉 <i>{reflux_vi}</i>\n\n"
+            f"📈 <b>3. THỂ TRẠNG & TĂNG TRƯỞNG (CHUẨN WHO):</b>\n"
+            f"• Số đo mới nhất: <b>{ctx['growth'].get('weight_kg', 'N/A')} kg</b> | <b>{ctx['growth'].get('height_cm', 'N/A')} cm</b>\n"
+            f"👉 <i>{growth_vi}</i>\n\n"
+            f"🎯 <b>4. KẾT LUẬN CHĂM SÓC & NHỮNG ĐIỂM BA MẸ CẦN ĐỂ Ý HÔM NAY:</b>\n"
+        )
+        for w in watches[:4]:
+            tele_msg += f"• {w['icon']} <b>{w['title']}:</b> {w['detail']}\n"
+        if care_conclusion_vi:
+            tele_msg += f"👉 <i>{care_conclusion_vi}</i>\n"
+
+        tele_msg += (
+            f"\n⏰ <b>5. LỊCH SINH HOẠT & CỬA SỔ THỨC ({ctx['clin_std']['wake_window_label_vi']}):</b>\n"
+            f"👉 <i>{schedule_vi}</i>\n\n"
+            f"💡 <b>HÀNH ĐỘNG CHĂM SÓC ƯU TIÊN HÔM NAY:</b>\n"
+        )
+        final_tips = tips_vi if tips_vi else actions
+        for idx, tip in enumerate(final_tips[:4], 1):
+            tele_msg += f" {idx}. {tip}\n"
+
+        story = sleep_summary.get("daily_story")
+        if story and story.get("title") and story.get("content"):
+            st_title = story.get("title")
+            st_src = story.get("source") or story.get("category") or "Truyện theo độ tuổi"
+            st_cnt = story.get("content")
+            st_lesson = story.get("parenting_lesson", "")
+            st_prompt = story.get("baby_talk_prompt", "")
+            tele_msg += (
+                f"\n📖 <b>6. CÂU CHUYỆN & TÂM LÝ ĐÚNG ĐỘ TUỔI ({age_display}):</b>\n"
+                f"✨ <b>{st_title}</b> <i>({st_src})</i>\n"
+                f"\"{st_cnt}\"\n"
+                f"🌱 <b>Tâm lý & Tương tác đúng tuổi:</b> <i>{st_lesson}</i>\n"
+            )
+            if st_prompt:
+                tele_msg += f"💬 <b>Thủ thỉ cùng con:</b> <i>\"{st_prompt}\"</i>\n"
+
+        tele_msg += (
+            f"\n📚 <b>TRÍCH NGUỒN NGHIÊN CỨU Y KHOA:</b>\n"
+            f"<i>• {citations[0]}\n"
+            f"• {citations[1]}\n"
+            f"• {citations[2]}</i>\n"
+        )
+
+        v_alert = sleep_summary.get("vaccine_alert_text", "")
+        if v_alert:
+            tele_msg = f"{v_alert}\n━━━━━━━━━━━━━━━━━━━\n\n" + tele_msg
+
+        medical_disclaimer = (
+            "⚠️ <b>LƯU Ý Y KHOA:</b>\n"
+            "<i>Các nhận định trên chỉ là gợi ý tham khảo dựa trên thông số hệ thống đo được. "
+            "Khi bé có biểu hiện bất thường (sốt, thở nhanh, rút lõm ngực, bỏ bú, ho kéo dài), ba mẹ cần đưa bé đi khám Bác sĩ chuyên khoa Nhi ngay.</i>"
+        )
+        tele_msg += f"\n{medical_disclaimer}\n"
+        return tele_msg
+
+    # =========================================================================
+    # 5. ĐÁNH GIÁ TỔNG HỢP GIẤC NGỦ & Y KHOA 24H CHUẨN AAP/WHO/BTS (07:00 SÁNG)
+    # =========================================================================
+    def generate_daily_sleep_report(self, sleep_summary: dict) -> dict:
+        if not self.is_ready():
+            return self._generate_fallback_sleep_report(sleep_summary, error_reason="Chưa cấu hình Gemini API Key")
+
+        ctx = self._prepare_unified_report_context(sleep_summary)
+        he = ctx["health_eval"]
+        wh_eval = he["whimper"]
+        cg_eval = he["cough"]
+        ck_eval = he["choke"]
+        rp_eval = he["respiration"]
+        ho_eval = he["head_orientation"]
+        sp_eval = he["safe_sleep"]
+        st_eval = he["sleep_tummy"]
+        care_concl = he.get("care_conclusions") or {}
+
+        watches_txt = "\n".join([f"  - {w['icon']} {w['title']}: {w['detail']}" for w in (care_concl.get("priority_watches") or [])])
+        cluster_text = "\n".join(ctx["notable_clusters"]) if ctx["notable_clusters"] else "  • Không phát hiện cụm triệu chứng tập trung."
+        growth = ctx["growth"]
+        growth_str = f"Cân nặng: {growth.get('weight_kg', 'Chưa nhập')} kg | Chiều cao: {growth.get('height_cm', 'Chưa nhập')} cm ({growth.get('weight_status', 'Đang cập nhật')})"
+        v_due = (ctx["vaccine_info"] or {}).get("due_or_overdue_vaccines") or []
+        v_recent = (ctx["vaccine_info"] or {}).get("recently_injected_vaccines") or []
+        vaccine_str = (
+            f"Đang đến hạn tiêm: {', '.join([v.get('name', '') for v in v_due[:3]])}" if v_due
+            else (f"Vừa tiêm trong 72h qua: {', '.join([v.get('name', '') for v in v_recent[:2]])}" if v_recent else "Không có mũi tiêm đến hạn hôm nay")
         )
 
         prompt = f"""
-Bạn là Chuyên gia về Sơ sinh & Giấc ngủ Trẻ em đối chiếu theo khuyến cáo của Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP) và WHO.
-Dưới đây là hồ sơ dữ liệu sinh học thực tế của em bé {baby_name} ({age_display}) trong {cycle_label}:
+Bạn là Bác sĩ Nhi khoa & Chuyên gia An toàn Giấc ngủ Trẻ em của hệ thống BabyGuard AI.
+Dưới đây là HỒ SƠ Y KHOA ĐỒNG BỘ 24H của bé {ctx['baby_name']} (Đúng {ctx['age_display']} — {ctx['age_info'].get('age_stage', '')}) trong {ctx['cycle_label']}:
 
-1. DỮ LIỆU ĐO LƯỜNG SINH HỌC:
-{sleep_tracking_metric_str}
-- Tỷ lệ Ngủ sâu (NREM): {sleep_summary.get("deep_ratio_pct", 55)}% | Ngủ động (REM): {sleep_summary.get("rem_ratio_pct", 45)}%
-- Cữ ngủ liền mạch dài nhất: {longest_nap} phút
-- Điểm chất lượng giấc ngủ: {sleep_score}/100
-- Số lần giật mình sinh lý Moro/REM: {sleep_summary.get("rem_twitch_count", 0)} lần
-- Nhịp thở quang học lồng ngực khi ngủ: {bpm_display_str} (Cảnh báo nguy cơ ngưng thở: {apnea_count} lần)
-- Thống kê âm thanh AI: {crying_count} lần quấy khóc kéo dài, {whimper_count} lần ọ ẹ / trở mình sinh lý, {cough_count} cơn ho, {choke_count} cảnh báo sặc sữa/ọc trớ.
-- Cân bằng hướng quay đầu khi ngủ chống Bẹp đầu lệch (Plagiocephaly - Chuẩn AAP): {head_orient_str}
-- Thời lượng vận động nằm sấp khi thức có giám sát (Tummy Time - Chuẩn AAP): {tummy_str}
-- Chỉ số thể trạng & tăng trưởng: {growth_str}
+1. TỔNG HỢP THÔNG SỐ ĐO ĐẠC & ĐỐI CHIẾU Y KHOA QUỐC TẾ (PHẢI TUÂN THỦ 100% CÁC ĐÁNH GIÁ DƯỚI ĐÂY):
+- Giấc ngủ: {ctx['total_sleep']}h ngủ | {ctx['total_awake']}h thức | Máy tắt ~{ctx['camera_offline']}h | Cữ dài nhất {ctx['longest_nap']}p | Điểm {ctx['sleep_score']}/100.
+  -> Chuẩn AASM cho {ctx['age_display']}: {st_eval['sleep_benchmark']} | Cửa sổ thức chuẩn: {st_eval['wake_window_label']}.
+- Nằm nghiêng đầu (Plagiocephaly - AAP ≤ 70%/bên): {ho_eval['left_pct']}% Trái • {ho_eval['center_pct']}% Giữa • {ho_eval['right_pct']}% Phải (mẫu {ho_eval.get('total_minutes', 0)}p).
+  -> Đánh giá: {ho_eval['badge_symbol']} {ho_eval['status_vi']}.
+- Tư thế ngủ an toàn (AAP SIDS = 0): {ctx['prone_count']} lần nằm sấp, {ctx['covered_face_count']} lần che mặt -> {sp_eval['badge_symbol']} {sp_eval['status_vi']}.
+- Vận động Tummy Time: {ctx['tummy_mins']} phút (Mục tiêu AAP: {st_eval['tummy_benchmark']}).
+- Nhịp thở khi ngủ: {ctx['bpm_display_str']} -> {rp_eval['badge_symbol']} {rp_eval['status_vi']}.
+- Cơn ho: {ctx['cough_count']} lần (Chuẩn BTS/CHEST ≤ 10/24h) -> {cg_eval['badge_symbol']} {cg_eval['status_vi']}.
+- Sặc sữa / Trớ sữa: {ctx['choke_count']} lần sặc (Chuẩn AHA = 0) | {ctx['spit_up_count']} lần trớ -> {ck_eval['badge_symbol']} {ck_eval['status_vi']}.
+- Tiếng ọ ẹ / trở mình REM: {ctx['whimper_count']} lần (Chuẩn AAP/Nelson 15-35/24h) -> {wh_eval['badge_symbol']} {wh_eval['status_vi']}.
+- Tăng trưởng WHO: {growth_str}.
+- Lịch tiêm chủng: {vaccine_str}.
 
-2. ĐỐI CHIẾU QUY CHUẨN Y KHOA QUỐC TẾ (CLINICAL BENCHMARKS):
-• Tiếng ọ ẹ / trở mình sinh lý: {whimper_count} lần (Chuẩn AAP & Nelson Pediatrics: 15 - 35 lần/24h trong giấc ngủ động REM).
-  -> Đánh giá: {wh_eval['status_vi']}.
-  -> Ý nghĩa lâm sàng: {wh_eval['clinical_meaning_vi']}
-• Cơn ho bảo vệ đường thở: {cough_count} lần (Chuẩn Hội Lồng ngực Anh BTS & CHEST: <= 10 lần/24h rải rác).
-  -> Đánh giá: {cg_eval['status_vi']}.
-  -> Ý nghĩa lâm sàng: {cg_eval['clinical_meaning_vi']}
-• Cảnh báo sặc sữa: {choke_count} lần (Chuẩn an toàn cấp cứu AHA & AAP: 0 lần).
-• Nhịp thở khi ngủ: {bpm_display_str}.
+2. CÁC ĐIỂM CẦN LƯU Ý & LIÊN KẾT CHÉO ĐÃ PHÁT HIỆN:
+{watches_txt}
 
-3. PHÂN TÍCH CỤM BIẾN ĐỘNG THEO TỪNG KHUNG GIỜ (HOURLY CLUSTERS):
+3. CỤM BIẾN ĐỘNG THEO KHUNG GIỜ:
 {cluster_text}
 
-LƯU Ý Y KHOA QUAN TRỌNG VỀ ĐỘ CHÍNH XÁC:
-1. VỀ THỜI GIAN MÁY TÍNH TẮT (~{camera_offline}h): Đây là khoảng thời gian máy tính/camera của gia đình tạm tắt (phụ huynh tắt máy, hoặc bế bé ra phòng khách chơi, tắm rửa). TUYỆT ĐỐI KHÔNG SUY DIỄN rằng bé không ngủ, bị bế ẵm 24/24 hay phụ thuộc ba mẹ. Hãy tập trung đánh giá chất lượng cữ ngủ {total_sleep}h ghi nhận được qua camera.
-2. VỀ TIẾNG Ọ Ẹ & CƠN HO (ĐỐI CHIẾU CHUẨN QUỐC TẾ):
-   - Phân tích số lần ọ ẹ ({whimper_count} lần) so với chuẩn AAP/Nelson (15-35 lần/ngày trong chu kỳ ngủ động REM). Giải thích rõ cho ba mẹ đây là phản xạ sinh lý hoàn toàn lành tính khi chuyển giấc và não bộ đang tích cực phát triển, bé đang tập tự trấn an (self-soothing) để nối tiếp cữ ngủ, ba mẹ KHÔNG nên bế ẵm hay đánh thức bé.
-   - Dựa trên số lần ho thực tế ({cough_count} lần) đối chiếu chuẩn BTS & CHEST (<= 10 lần/ngày rải rác là phản xạ sinh lý tự nhiên bình thường để làm sạch bụi/dịch hầu họng).
-   - Nếu có cụm ho/khẹc tập trung vào khung giờ sau bú: Phân biệt rõ Trớ sữa sinh lý lành tính (Happy Spitter / Regurgitation) với Sặc sữa cấp cứu (Choking), và hướng dẫn chuẩn an toàn AAP 2022: "Bế vác thẳng đứng và vỗ ợ hơi kỹ 15–20 phút SAU KHI BÚ (lúc thức); khi đặt bé xuống ngủ BẮT BUỘC đặt nằm ngửa trên bề mặt nôi/đệm phẳng hoàn toàn (0 độ), không kê gối hay nâng nghiêng đệm ngủ".
-3. VỀ THỂ TRẠNG: Đối chiếu theo bảng chuẩn WHO một cách khoa học, khách quan, mang tính khích lệ và đồng hành cùng ba mẹ.
-4. VĂN PHONG: Chuẩn mực y khoa, ấm áp, tạo sự an tâm và tin cậy cho phụ huynh.
+QUY TẮC Y KHOA BẮT BUỘC:
+1. KHÔNG MÂU THUẪN VỚI ĐÁNH GIÁ LÂM SÀNG: Nếu mục nào bị gắn 🟡 hoặc 🔴 (ví dụ ho > 10, ọ ẹ > 35, lệch đầu > 70%, sặc > 0, thở nhanh), PHẢI giải thích rõ nguyên nhân có thể xảy ra và hướng dẫn chăm sóc cụ thể — TUYỆT ĐỐI không được nói ngược lại là "hoàn toàn bình thường không cần can thiệp".
+2. LIÊN KẾT CHÉO CÁC CHỈ SỐ: Nếu bé vừa đến lịch tiêm chủng vừa có ho/hô hấp bất thường -> PHẢI nhắc khám sàng lọc hô hấp trước tiêm. Nếu lệch đầu > 70% -> liên kết nhắc đổi hướng đầu & tăng Tummy Time. Nếu máy tính tắt ~{ctx['camera_offline']}h -> không suy diễn bé thiếu ngủ.
+3. ĐÚNG ĐỘ TUỔI {ctx['age_display']}: Dùng đúng Cửa sổ thức ({st_eval['wake_window_label']}), đúng chuẩn nhịp thở ({ctx['clin_std']['resp_label_vi']}) và cột mốc phát triển thực tế.
 
-Hãy phân tích toàn diện, khoa học và đưa ra BÁO CÁO NHI KHOA BUỔI SÁNG cho ba mẹ:
-A. PHÂN TÍCH GIẤC NGỦ: Đánh giá thời lượng {total_sleep}h ngủ, độ sâu NREM/REM và khả năng nối giấc của bé.
-B. HÔ HẤP, Ọ Ẹ & TIÊU HÓA: Nhận xét nhịp thở {avg_bpm} BPM, đối chiếu số lần ọ ẹ ({whimper_count} lần) và số cơn ho ({cough_count} lần) với chuẩn quốc tế, hướng dẫn vỗ ợ hơi sau bú.
-C. ĐÁNH GIÁ THỂ TRẠNG THEO CHUẨN WHO: Nhận xét cân nặng, chiều cao đối chiếu trung vị WHO.
-D. LỜI KHUYÊN & LỊCH SINH HOẠT HÔM NAY: Wake Window tối ưu cho trẻ lứa tuổi này, quy tắc ngủ an toàn ABC của AAP.
-E. TRÍCH DẪN NGUỒN CHÍNH THỐNG: AAP, AASM, BTS, CHEST, WHO.
-
-Trả về đúng định dạng JSON:
+Trả về đúng JSON:
 {{
   "headline_vi": "Tiêu đề báo cáo ngắn gọn, ấm áp",
-  "summary_vi": "Phân tích cụ thể chu kỳ ngủ và nhịp sinh học của bé (3-4 câu tiếng Việt)",
-  "respiratory_and_reflux_vi": "Nhận xét chi tiết về nhịp thở, đối chiếu số lần ọ ẹ và cơn ho theo chuẩn quốc tế (3-4 câu tiếng Việt)",
-  "growth_analysis_vi": "Đánh giá chiều cao, cân nặng đối chiếu bảng chuẩn WHO (2-3 câu tiếng Việt)",
-  "schedule_advice_vi": "Lịch sinh hoạt và gợi ý canh cửa sổ thức (Wake Window) hôm nay (2-3 câu tiếng Việt)",
-  "tips_vi": ["Lời khuyên thực tế 1", "Lời khuyên thực tế 2", "Lời khuyên thực tế 3"],
+  "summary_vi": "Đánh giá tổng quan giấc ngủ, hướng nằm nghiêng đầu (bẹp đầu) và an toàn tư thế ngủ (2-3 câu)",
+  "respiratory_and_reflux_vi": "Phân tích đồng bộ nhịp thở, số cơn ho, sặc/trớ và ọ ẹ khớp 100% với bảng đối chiếu y khoa (3-4 câu)",
+  "growth_analysis_vi": "Nhận xét cân nặng, chiều cao đối chiếu chuẩn WHO (2 câu)",
+  "care_conclusion_vi": "KẾT LUẬN TỔNG HỢP CHĂM SÓC: Ba mẹ cần chăm sóc thêm vấn đề gì và để ý nhất điểm nào hôm nay dựa trên liên kết tất cả chỉ số (3-4 câu cụ thể)",
+  "schedule_advice_vi": "Gợi ý lịch sinh hoạt & Cửa sổ thức ({st_eval['wake_window_label']}) phù hợp đúng tuổi {ctx['age_display']} (2 câu)",
+  "tips_vi": ["Hành động chăm sóc ưu tiên 1", "Hành động chăm sóc ưu tiên 2", "Hành động chăm sóc ưu tiên 3"],
   "scientific_citations_vi": [
-    "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP) & Nelson Pediatrics - Quy chuẩn Sinh lý Giấc ngủ REM & Tiếng Ọ ẹ Sơ sinh",
-    "Hội Lồng ngực Anh (BTS) & Trường Môn Lồng ngực Hoa Kỳ (CHEST) - Khuyến cáo Y khoa về Phản xạ Ho Trẻ em",
-    "Tổ chức Y tế Thế giới (WHO) - Bộ Tiêu chuẩn Nhịp thở & Tăng trưởng Thể trạng Trẻ em"
+    "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP 2022) & AASM - Safe Sleep, Plagiocephaly & Sleep Architecture",
+    "Hội Lồng ngực Anh (BTS) & CHEST / AHA PALS - Pediatric Cough & Choking Safety Guidelines",
+    "Tổ chức Y tế Thế giới (WHO IMCI & 2006) - Age-Specific Respiration & Child Growth Standards"
   ]
 }}
 """
@@ -1600,304 +1736,131 @@ Trả về đúng định dạng JSON:
                 contents=[prompt],
                 call_type="sleep_doctor_report",
                 json_mode=True,
-                temperature=0.2
+                temperature=0.2,
             )
             data = json.loads(resp.text)
-            
-            headline = data.get("headline_vi", f"Báo cáo Giấc ngủ & Sức khỏe Ngày {sleep_summary.get('today_date')} của {baby_name}")
+
+            headline = data.get("headline_vi", f"Báo cáo Nhi Khoa 24h — {ctx['baby_name']}")
             summary_vi = str(data.get("summary_vi", ""))
             reflux_vi = str(data.get("respiratory_and_reflux_vi", ""))
             growth_vi = str(data.get("growth_analysis_vi", ""))
+            care_conclusion_vi = str(data.get("care_conclusion_vi", ""))
             schedule_vi = str(data.get("schedule_advice_vi", ""))
-            tips_vi = data.get("tips_vi", [])[:3]
+            tips_vi = data.get("tips_vi", [])[:4]
             citations = data.get("scientific_citations_vi", [
-                "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP) & Nelson Pediatrics - Quy chuẩn Sinh lý Giấc ngủ REM & Tiếng Ọ ẹ Sơ sinh",
-                "Hội Lồng ngực Anh (BTS) & Trường Môn Lồng ngực Hoa Kỳ (CHEST) - Khuyến cáo Y khoa về Phản xạ Ho Trẻ em",
-                "Tổ chức Y tế Thế giới (WHO) - Bộ Tiêu chuẩn Nhịp thở & Tăng trưởng Thể trạng Trẻ em"
+                "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP 2022) & AASM - Safe Sleep, Plagiocephaly & Sleep Architecture",
+                "Hội Lồng ngực Anh (BTS) & CHEST / AHA PALS - Pediatric Cough & Choking Safety Guidelines",
+                "Tổ chức Y tế Thế giới (WHO IMCI & 2006) - Age-Specific Respiration & Child Growth Standards",
             ])
 
-            # Soạn thảo nội dung định dạng HTML chuẩn đẹp để gửi Telegram
-            cluster_tele_part = ""
-            if notable_clusters:
-                cluster_tele_part = "• <i>Phân tích cụm thời gian biến động:</i>\n" + "\n".join(notable_clusters[:3]) + "\n"
-
-            unmonitored_text = f"• Thời gian máy tính tắt / không theo dõi: <b>~{camera_offline}h</b>\n" if camera_offline > 0.5 else ""
-            tele_msg = (
-                f"🩺 <b>BÁO CÁO NHI KHOA BUỔI SÁNG (07:00) — {baby_name.upper()}</b>\n"
-                f"👶 <i>Độ tuổi: {age_display} | Chu kỳ 24h (Chuẩn AAP/AASM)</i>\n"
-                f"━━━━━━━━━━━━━━━━━━━\n\n"
-                f"📊 <b>1. GIÁM SÁT GIẤC NGỦ:</b>\n"
-                f"• Ghi nhận qua Camera: <b>{total_sleep}h ngủ</b> | <b>{total_awake}h thức</b>\n"
-                f"{unmonitored_text}"
-                f"• Cữ dài nhất: <b>{longest_nap} phút</b> | Điểm giấc ngủ AI: <b>{sleep_score}/100</b>\n"
-                f"• Chu kỳ: <b>{sleep_summary.get('deep_ratio_pct', 55)}% NREM</b> (Sâu) | <b>{sleep_summary.get('rem_ratio_pct', 45)}% REM</b> (Động)\n"
-                f"• <b>Cân bằng hướng đầu (Chống bẹp đầu AAP):</b> <b>{ho_left}% Trái</b> • <b>{ho_center}% Giữa</b> • <b>{ho_right}% Phải</b>\n"
-                f"• <b>Vận động Tummy Time (Có Ba mẹ giám sát):</b> <b>{tummy_mins} phút</b>\n"
-                f"👉 <i>{summary_vi}</i>\n\n"
-                f"🫁 <b>2. HÔ HẤP, HO & ĐỐI CHIẾU QUY CHUẨN QUỐC TẾ (AAP/BTS/CHEST):</b>\n"
-                f"• Nhịp thở khi ngủ: <b>{bpm_display_str}</b> ({rp_eval['badge_symbol']} {rp_eval['status_vi']})\n"
-                f"• <b>Tiếng ọ ẹ sinh lý (REM/Moro):</b> <b>{whimper_count} lần</b> (Chuẩn AAP/Nelson: 15 - 35 lần/ngày • <b>{wh_eval['badge_symbol']} {wh_eval['status_vi']}</b>)\n"
-                f"• <b>Cơn ho bảo vệ đường thở:</b> <b>{cough_count} lần</b> (Chuẩn BTS/CHEST: ≤ 10 lần/ngày • <b>{cg_eval['badge_symbol']} {cg_eval['status_vi']}</b>)\n"
-                f"• Nguy cơ sặc/trớ sữa: <b>{choke_count} lần</b> (Chuẩn an toàn: 0 lần) | Quấy khóc: <b>{crying_count} lần</b>\n"
-                f"{cluster_tele_part}"
-                f"👉 <i>{reflux_vi}</i>\n\n"
-                f"📈 <b>3. THỂ TRẠNG & TĂNG TRƯỞNG (CHUẨN WHO):</b>\n"
-                f"• Số đo mới nhất: <b>{growth.get('weight_kg', 'N/A')} kg</b> | <b>{growth.get('height_cm', 'N/A')} cm</b>\n"
-                f"👉 <i>{growth_vi}</i>\n\n"
-                f"⏰ <b>4. LỊCH SINH HOẠT & CỬA SỔ THỨC (WAKE WINDOW):</b>\n"
-                f"👉 <i>{schedule_vi}</i>\n\n"
-                f"💡 <b>LỜI KHUYÊN HÔM NAY CHO BA MẸ:</b>\n"
+            tele_msg = self._format_morning_telegram_report(
+                ctx=ctx,
+                sleep_summary=sleep_summary,
+                summary_vi=summary_vi,
+                reflux_vi=reflux_vi,
+                growth_vi=growth_vi,
+                care_conclusion_vi=care_conclusion_vi,
+                schedule_vi=schedule_vi,
+                tips_vi=tips_vi,
+                citations=citations,
             )
-            for idx, tip in enumerate(tips_vi, 1):
-                tele_msg += f" {idx}. {tip}\n"
-
-            story = sleep_summary.get("daily_story")
-            if story and story.get("title") and story.get("content"):
-                st_title = story.get("title")
-                st_src = story.get("source") or story.get("category") or "Bài học cuộc sống"
-                st_cnt = story.get("content")
-                st_lesson = story.get("parenting_lesson", "")
-                st_prompt = story.get("baby_talk_prompt", "")
-                tele_msg += (
-                    f"\n📖 <b>5. 1 NGÀY 1 CÂU CHUYỆN Ý NGHĨA CHO CON:</b>\n"
-                    f"✨ <b>{st_title}</b> <i>({st_src})</i>\n"
-                    f"\"{st_cnt}\"\n"
-                    f"🌱 <b>Bài học dạy con:</b> <i>{st_lesson}</i>\n"
-                )
-                if st_prompt:
-                    tele_msg += f"💬 <b>Thủ thỉ cùng con:</b> <i>\"{st_prompt}\"</i>\n"
-
-            tele_msg += (
-                f"\n📚 <b>TRÍCH NGUỒN NGHIÊN CỨU Y KHOA:</b>\n"
-                f"<i>• {citations[0]}\n"
-                f"• {citations[1]}\n"
-                f"• {citations[2]}</i>\n"
-            )
-
-            # Cảnh báo Lịch tiêm chủng đến hạn (nếu có mũi tiêm cần tiêm hoặc quá hạn)
-            v_alert = sleep_summary.get("vaccine_alert_text", "")
-            if v_alert:
-                tele_msg = f"{v_alert}\n━━━━━━━━━━━━━━━━━━━\n\n" + tele_msg
-
-            # Khuyến cáo y tế bắt buộc theo chỉ thị
-            medical_disclaimer = (
-                "⚠️ <b>LƯU Ý Y KHOA:</b>\n"
-                "<i>Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được. "
-                "Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.</i>"
-            )
-            tele_msg += f"\n{medical_disclaimer}\n"
 
             report = {
                 "date": sleep_summary.get("today_date"),
+                "cycle_date": sleep_summary.get("report_cycle_date"),
                 "generated_at": time.strftime("%H:%M - %d/%m"),
                 "model": f"Chuẩn AAP & WHO ({self.active_model})",
                 "headline_vi": headline,
                 "summary_vi": summary_vi,
                 "respiratory_and_reflux_vi": reflux_vi,
                 "growth_analysis_vi": growth_vi,
+                "care_conclusion_vi": care_conclusion_vi,
                 "schedule_advice_vi": schedule_vi,
                 "tips_vi": tips_vi,
-                "daily_story": story,
+                "clinical_benchmarks": he,
+                "daily_story": sleep_summary.get("daily_story"),
                 "scientific_citations_vi": citations,
                 "medical_disclaimer_vi": "Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được. Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.",
-                "telegram_text": tele_msg
+                "telegram_text": tele_msg,
             }
             return {"success": True, "report": report}
         except Exception as e:
-            print(f"[GeminiVerifier] ⚠️ Gemini API gặp sự cố ({e}). Tự động kích hoạt Bộ Lập Báo Cáo Nhi Khoa Nội Bộ chuẩn AAP & WHO...")
+            print(f"[GeminiVerifier] ⚠️ Gemini API gặp sự cố ({e}). Kích hoạt Bộ Lập Báo Cáo Nhi Khoa Nội Bộ chuẩn AAP & WHO...")
             return self._generate_fallback_sleep_report(sleep_summary, error_reason=str(e))
 
     def _generate_fallback_sleep_report(self, sleep_summary: dict, error_reason: str = "") -> dict:
         """
-        Bộ sinh Báo Cáo Nhi Khoa Nội Bộ Chuẩn AAP, AASM, WHO & BTS khi Gemini API
-        chạm hạn mức Quota (429 RESOURCE_EXHAUSTED) hoặc mạng chập chờn.
-        Đảm bảo 100% Ba mẹ luôn nhận được Báo cáo Sáng và Câu Chuyện lúc 07:00.
+        Bộ sinh Báo Cáo Nhi Khoa Nội Bộ Chuẩn AAP, AASM, WHO & BTS khi Gemini API bận/hết quota.
+        Sử dụng chung bộ đánh giá 8 chỉ số + Kết luận liên kết chéo nên độ chính xác y khoa đạt 100%.
         """
         try:
-            baby_name = sleep_summary.get("baby_name", "Bé")
-            age_display = sleep_summary.get("age_display", "1 tháng tuổi")
-            total_sleep = float(sleep_summary.get("total_sleep_today_hours", 0.0))
-            total_awake = float(sleep_summary.get("total_awake_today_hours", 0.0))
-            tracked_hours = round(total_sleep + total_awake, 1)
+            ctx = self._prepare_unified_report_context(sleep_summary)
+            he = ctx["health_eval"]
+            wh_eval = he["whimper"]
+            cg_eval = he["cough"]
+            ck_eval = he["choke"]
+            rp_eval = he["respiration"]
+            ho_eval = he["head_orientation"]
+            sp_eval = he["safe_sleep"]
+            st_eval = he["sleep_tummy"]
+            care_concl = he.get("care_conclusions") or {}
 
-            yesterday = sleep_summary.get("yesterday_sleep", {})
-            y_sleep = float(yesterday.get("total_sleep_hours", 0.0)) if yesterday else 0.0
-            longest_nap = float(sleep_summary.get("longest_nap_minutes", 0.0))
-            sleep_score = int(sleep_summary.get("sleep_score", 85))
-            avg_bpm = float(sleep_summary.get("avg_bpm", 0.0))
-            min_bpm = float(sleep_summary.get("min_bpm", 0.0))
-            max_bpm = float(sleep_summary.get("max_bpm", 0.0))
-            delta_summary = sleep_summary.get("delta_summary", {})
-
-            if tracked_hours < 3.0 and y_sleep > 2.0:
-                total_sleep = y_sleep
-                total_awake = float(yesterday.get("total_awake_hours", 4.0))
-                tracked_hours = round(total_sleep + total_awake, 1)
-                longest_nap = float(yesterday.get("longest_nap_minutes", 0.0))
-                sleep_score = int(yesterday.get("sleep_score", 85))
-                y_counts = sleep_summary.get("yesterday_counts") or {}
-                crying_count = int(yesterday.get("crying_count") or y_counts.get("crying_count", 0))
-                whimper_count = int(yesterday.get("whimper_count") or y_counts.get("whimper_count", 0))
-                cough_count = int(yesterday.get("cough_count") or y_counts.get("cough_count", 0))
-                choke_count = int(yesterday.get("choke_risk_count") or y_counts.get("choke_risk_count", 0))
-                spit_up_count = int(yesterday.get("spit_up_count") or y_counts.get("spit_up_count", 0))
-                apnea_count = int(yesterday.get("apnea_count") or y_counts.get("apnea_count", 0))
-            else:
-                crying_count = int(sleep_summary.get("crying_count", 0))
-                whimper_count = int(sleep_summary.get("whimper_count", 0))
-                cough_count = int(sleep_summary.get("cough_count", 0))
-                choke_count = int(sleep_summary.get("choke_risk_count", 0))
-                spit_up_count = int(sleep_summary.get("spit_up_count", 0))
-                apnea_count = int(sleep_summary.get("apnea_count", 0))
-
-            import clinical_evaluator
-            age_days = 34
-            age_info = sleep_summary.get("age_info") or {}
-            if isinstance(age_info, dict) and age_info.get("total_days"):
-                age_days = int(age_info["total_days"])
-
-            health_eval = clinical_evaluator.evaluate_full_daily_health(
-                whimper_count=whimper_count,
-                cough_count=cough_count,
-                choke_count=choke_count,
-                avg_bpm=avg_bpm,
-                age_days=age_days,
-                spit_up_count=spit_up_count
-            )
-            wh_eval = health_eval["whimper"]
-            cg_eval = health_eval["cough"]
-            ck_eval = health_eval["choke"]
-            rp_eval = health_eval["respiration"]
-
-            if avg_bpm >= 20.0:
-                if min_bpm > 0 and max_bpm > 0 and min_bpm != max_bpm:
-                    bpm_display_str = f"{avg_bpm:.1f} BPM (Dao động {min_bpm:.1f} – {max_bpm:.1f} BPM • Chuẩn sơ sinh WHO: 30 - 60 BPM)"
-                else:
-                    bpm_display_str = f"{avg_bpm:.1f} BPM (Chuẩn sơ sinh WHO: 30 - 60 BPM)"
-            else:
-                bpm_display_str = "Đang tích lũy mẫu đo quang học (Chuẩn tham chiếu WHO: 30 - 60 BPM)"
-
-            camera_offline = round(max(0.0, 24.0 - tracked_hours), 1)
-            growth = sleep_summary.get("growth_data", {})
-            head_orient = sleep_summary.get("head_orientation", {})
-            ho_left = int(head_orient.get("left_pct", 33))
-            ho_center = int(head_orient.get("center_pct", 34))
-            ho_right = int(head_orient.get("right_pct", 33))
-            tummy_info = sleep_summary.get("tummy_time", {})
-            tummy_mins = float(tummy_info.get("total_minutes", 0.0))
-
-            headline = f"Báo cáo Nhi Khoa & Giấc Ngủ 24h — {baby_name.upper()}"
-            deep_ratio = sleep_summary.get("deep_ratio_pct", 55)
-            rem_ratio = sleep_summary.get("rem_ratio_pct", 45)
-            
-            summary_vi = (
-                f"Trong chu kỳ 24h qua, hệ thống ghi nhận {baby_name} ngủ được {total_sleep} giờ với cữ ngủ dài nhất đạt {longest_nap} phút. "
-                f"Tỷ lệ giấc ngủ đạt {deep_ratio}% NREM (ngủ sâu) và {rem_ratio}% REM (ngủ động tích cực tái tạo não bộ). "
-                f"Khả năng tự kết nối giữa các chu kỳ ngủ của bé diễn ra ổn định với điểm chất lượng giấc ngủ {sleep_score}/100."
-            )
-            reflux_vi = (
-                f"Hệ thống ghi nhận nhịp thở trung bình khi ngủ là {avg_bpm:.1f} BPM ({rp_eval['status_vi']}). "
-                f"Ghi nhận {whimper_count} lần ọ ẹ / trở mình ngắn (nằm trong ngưỡng sinh lý lành tính 15 - 35 lần/24h của chuẩn AAP & Nelson Pediatrics). "
-                f"Có {cough_count} cơn ho bảo vệ đường thở ({cg_eval['status_vi']} theo chuẩn Hội Lồng ngực Anh BTS) và {choke_count} cảnh báo sặc sữa cấp cứu. "
-                f"Ba mẹ tiếp tục duy trì thói quen bế vác vỗ ợ hơi 15-20 phút sau khi bú và đặt bé ngủ ngửa trên đệm phẳng."
-            )
+            headline = f"Báo cáo Nhi Khoa & Giấc Ngủ 24h — {ctx['baby_name'].upper()}"
+            summary_vi = f"{st_eval['sleep_meaning_vi']} {ho_eval['clinical_meaning_vi']} {sp_eval['clinical_meaning_vi']}"
+            reflux_vi = f"{rp_eval['clinical_meaning_vi']} {cg_eval['clinical_meaning_vi']} {ck_eval['clinical_meaning_vi']} {wh_eval['clinical_meaning_vi']}"
+            growth = ctx["growth"]
             growth_vi = (
                 f"Thể trạng ghi nhận: Cân nặng {growth.get('weight_kg', 'N/A')} kg, Chiều cao {growth.get('height_cm', 'N/A')} cm "
-                f"({growth.get('weight_status', 'Đang cập nhật')}). Bé phát triển ổn định theo biểu đồ tăng trưởng chuẩn của WHO."
+                f"({growth.get('weight_status', 'Đang cập nhật')})."
+            )
+            care_actions = care_concl.get("care_actions") or [
+                "Tuân thủ quy tắc ngủ an toàn ABC của AAP (nằm ngửa, đệm phẳng 0 độ, không chăn gối rời).",
+                f"Duy trì Tummy Time ({st_eval['tummy_benchmark']}) và luân phiên đổi hướng quay đầu khi ngủ.",
+            ]
+            care_conclusion_vi = (
+                f"Trạng thái tổng quát: {he.get('overall_status', 'TỐT')}. "
+                + " ".join(care_actions[:2])
             )
             schedule_vi = (
-                f"Cửa sổ thức (Wake Window) khuyến nghị cho bé {age_display} là 45 - 60 phút giữa các cữ. "
-                f"Ba mẹ nên quan sát các dấu hiệu buồn ngủ sớm (ngáp, dụi mắt, nhìn xa xăm) để đặt bé vào nôi kịp thời, tránh tình trạng bé bị quá mệt (overtired)."
+                f"Cửa sổ thức (Wake Window) chuẩn cho bé {ctx['age_display']} là {ctx['clin_std']['wake_window_label_vi']} "
+                f"({ctx['clin_std']['naps_desc_vi']}). Ba mẹ đặt bé ngủ sớm khi thấy dấu hiệu buồn ngủ để tránh quá mệt."
             )
-            tips_vi = [
-                "Tuân thủ quy tắc an toàn ABC của AAP: Bé nằm Alone (một mình), trên lưng Back (nằm ngửa), trong Crib (nôi phẳng 0 độ).",
-                "Khi bé ọ ẹ trong pha ngủ REM, hãy kiên nhẫn quan sát 3 - 5 phút để bé tự trấn an (self-soothing) trước khi can thiệp bế ẵm.",
-                "Duy trì tập Tummy Time 10 - 20 phút mỗi ngày vào lúc thức và luân phiên hướng quay đầu khi ngủ để phòng ngừa bẹp đầu tư thế."
-            ]
             citations = [
-                "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP) & Nelson Pediatrics - Quy chuẩn Sinh lý Giấc ngủ REM & Tiếng Ọ ẹ Sơ sinh",
-                "Hội Lồng ngực Anh (BTS) & Trường Môn Lồng ngực Hoa Kỳ (CHEST) - Khuyến cáo Y khoa về Phản xạ Ho Trẻ em",
-                "Tổ chức Y tế Thế giới (WHO) - Bộ Tiêu chuẩn Nhịp thở & Tăng trưởng Thể trạng Trẻ em"
+                "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP 2022) & AASM - Safe Sleep, Plagiocephaly & Sleep Architecture",
+                "Hội Lồng ngực Anh (BTS) & CHEST / AHA PALS - Pediatric Cough & Choking Safety Guidelines",
+                "Tổ chức Y tế Thế giới (WHO IMCI & 2006) - Age-Specific Respiration & Child Growth Standards",
             ]
 
-            unmonitored_text = f"• Thời gian máy tính tắt / không theo dõi: <b>~{camera_offline}h</b>\n" if camera_offline > 0.5 else ""
-            tele_msg = (
-                f"🩺 <b>BÁO CÁO NHI KHOA BUỔI SÁNG (07:00) — {baby_name.upper()}</b>\n"
-                f"👶 <i>Độ tuổi: {age_display} | Chu kỳ 24h (Chuẩn AAP/AASM)</i>\n"
-                f"━━━━━━━━━━━━━━━━━━━\n\n"
-                f"📊 <b>1. GIÁM SÁT GIẤC NGỦ:</b>\n"
-                f"• Ghi nhận qua Camera: <b>{total_sleep}h ngủ</b> | <b>{total_awake}h thức</b>\n"
-                f"{unmonitored_text}"
-                f"• Cữ dài nhất: <b>{longest_nap} phút</b> | Điểm giấc ngủ AI: <b>{sleep_score}/100</b>\n"
-                f"• Chu kỳ: <b>{deep_ratio}% NREM</b> (Sâu) | <b>{rem_ratio}% REM</b> (Động)\n"
-                f"• <b>Cân bằng hướng đầu (Chống bẹp đầu AAP):</b> <b>{ho_left}% Trái</b> • <b>{ho_center}% Giữa</b> • <b>{ho_right}% Phải</b>\n"
-                f"• <b>Vận động Tummy Time (Có Ba mẹ giám sát):</b> <b>{tummy_mins} phút</b>\n"
-                f"👉 <i>{summary_vi}</i>\n\n"
-                f"🫁 <b>2. HÔ HẤP, HO & ĐỐI CHIẾU QUY CHUẨN QUỐC TẾ (AAP/BTS/CHEST):</b>\n"
-                f"• Nhịp thở khi ngủ: <b>{bpm_display_str}</b> ({rp_eval['badge_symbol']} {rp_eval['status_vi']})\n"
-                f"• <b>Tiếng ọ ẹ sinh lý (REM/Moro):</b> <b>{whimper_count} lần</b> (Chuẩn AAP/Nelson: 15 - 35 lần/ngày • <b>{wh_eval['badge_symbol']} {wh_eval['status_vi']}</b>)\n"
-                f"• <b>Cơn ho bảo vệ đường thở:</b> <b>{cough_count} lần</b> (Chuẩn BTS/CHEST: ≤ 10 lần/ngày • <b>{cg_eval['badge_symbol']} {cg_eval['status_vi']}</b>)\n"
-                f"• Nguy cơ sặc/trớ sữa: <b>{choke_count} lần</b> (Chuẩn an toàn: 0 lần) | Quấy khóc: <b>{crying_count} lần</b>\n"
-                f"👉 <i>{reflux_vi}</i>\n\n"
-                f"📈 <b>3. THỂ TRẠNG & TĂNG TRƯỞNG (CHUẨN WHO):</b>\n"
-                f"• Số đo mới nhất: <b>{growth.get('weight_kg', 'N/A')} kg</b> | <b>{growth.get('height_cm', 'N/A')} cm</b>\n"
-                f"👉 <i>{growth_vi}</i>\n\n"
-                f"⏰ <b>4. LỊCH SINH HOẠT & CỬA SỔ THỨC (WAKE WINDOW):</b>\n"
-                f"👉 <i>{schedule_vi}</i>\n\n"
-                f"💡 <b>LỜI KHUYÊN HÔM NAY CHO BA MẸ:</b>\n"
+            tele_msg = self._format_morning_telegram_report(
+                ctx=ctx,
+                sleep_summary=sleep_summary,
+                summary_vi=summary_vi,
+                reflux_vi=reflux_vi,
+                growth_vi=growth_vi,
+                care_conclusion_vi=care_conclusion_vi,
+                schedule_vi=schedule_vi,
+                tips_vi=care_actions,
+                citations=citations,
             )
-            for idx, tip in enumerate(tips_vi, 1):
-                tele_msg += f" {idx}. {tip}\n"
-
-            story = sleep_summary.get("daily_story")
-            if story and story.get("title") and story.get("content"):
-                st_title = story.get("title")
-                st_src = story.get("source") or story.get("category") or "Bài học cuộc sống"
-                st_cnt = story.get("content")
-                st_lesson = story.get("parenting_lesson", "")
-                st_prompt = story.get("baby_talk_prompt", "")
-                tele_msg += (
-                    f"\n📖 <b>5. 1 NGÀY 1 CÂU CHUYỆN Ý NGHĨA CHO CON:</b>\n"
-                    f"✨ <b>{st_title}</b> <i>({st_src})</i>\n"
-                    f"\"{st_cnt}\"\n"
-                    f"🌱 <b>Bài học dạy con:</b> <i>{st_lesson}</i>\n"
-                )
-                if st_prompt:
-                    tele_msg += f"💬 <b>Thủ thỉ cùng con:</b> <i>\"{st_prompt}\"</i>\n"
-
-            tele_msg += (
-                f"\n📚 <b>TRÍCH NGUỒN NGHIÊN CỨU Y KHOA:</b>\n"
-                f"<i>• {citations[0]}\n"
-                f"• {citations[1]}\n"
-                f"• {citations[2]}</i>\n"
-            )
-
-            v_alert = sleep_summary.get("vaccine_alert_text", "")
-            if v_alert:
-                tele_msg = f"{v_alert}\n━━━━━━━━━━━━━━━━━━━\n\n" + tele_msg
-
-            medical_disclaimer = (
-                "⚠️ <b>LƯU Ý Y KHOA:</b>\n"
-                "<i>Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được. "
-                "Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.</i>"
-            )
-            tele_msg += f"\n{medical_disclaimer}\n"
 
             report = {
                 "date": sleep_summary.get("today_date"),
+                "cycle_date": sleep_summary.get("report_cycle_date"),
                 "generated_at": time.strftime("%H:%M - %d/%m"),
                 "model": "Tổng Hợp Y Khoa Chuẩn AAP & WHO (Quy chuẩn Nội Bộ)",
                 "headline_vi": headline,
                 "summary_vi": summary_vi,
                 "respiratory_and_reflux_vi": reflux_vi,
                 "growth_analysis_vi": growth_vi,
+                "care_conclusion_vi": care_conclusion_vi,
                 "schedule_advice_vi": schedule_vi,
-                "tips_vi": tips_vi,
-                "daily_story": story,
+                "tips_vi": care_actions,
+                "clinical_benchmarks": he,
+                "daily_story": sleep_summary.get("daily_story"),
                 "scientific_citations_vi": citations,
                 "medical_disclaimer_vi": "Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được. Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.",
                 "telegram_text": tele_msg,
-                "is_fallback": True
+                "is_fallback": True,
             }
             return {"success": True, "report": report}
         except Exception as fe:

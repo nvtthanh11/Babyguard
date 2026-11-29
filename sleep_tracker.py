@@ -557,6 +557,7 @@ class SleepTracker:
                 "left_pct": 33,
                 "right_pct": 33,
                 "center_pct": 34,
+                "total_seconds": round(total_sec, 1),
                 "total_minutes": 0.0,
                 "has_data": False,
                 "is_imbalanced": False,
@@ -593,6 +594,7 @@ class SleepTracker:
             "left_pct": l_pct,
             "right_pct": r_pct,
             "center_pct": c_pct,
+            "total_seconds": round(total_sec, 1),
             "total_minutes": round(total_sec / 60.0, 1),
             "has_data": True,
             "is_imbalanced": is_imb,
@@ -738,6 +740,8 @@ class SleepTracker:
                 longest_m = max([float(s.get("duration_minutes", 0)) for s in self.sessions], default=0.0)
                 prev_delta = self.delta_tracker.get_cluster_summary(self.today_date)
                 prev_totals = prev_delta.get("daily_totals", {})
+                prev_ho_stats = self.get_head_orientation_stats()
+                prev_tummy_mins = round(float(getattr(self, "tummy_time_seconds", 0.0)) / 60.0, 1)
                 self.daily_history.insert(0, {
                     "date": self.today_date,
                     "total_sleep_hours": prev_sleep_h,
@@ -745,13 +749,19 @@ class SleepTracker:
                     "wake_count": self.wake_count_today,
                     "longest_nap_minutes": round(longest_m, 1),
                     "sleep_score": 92 if prev_sleep_h >= 10 else 85,
+                    "whimper_count": prev_totals.get("whimper_count", 0),
                     "cough_count": prev_totals.get("cough_count", 0),
                     "choke_risk_count": prev_totals.get("choke_risk_count", 0),
+                    "spit_up_count": prev_totals.get("spit_up_count", 0),
                     "crying_count": prev_totals.get("crying_count", 0),
                     "crying_minutes": prev_totals.get("crying_minutes", 0.0),
                     "apnea_count": prev_totals.get("apnea_count", 0),
+                    "prone_count": prev_totals.get("prone_count", 0),
                     "covered_face_count": prev_totals.get("covered_face_count", 0),
-                    "avg_bpm": 0.0
+                    "head_orientation": prev_ho_stats,
+                    "tummy_time_minutes": prev_tummy_mins,
+                    "periodic_breathing_count": int(getattr(self, "periodic_breathing_count", 0)),
+                    "avg_bpm": round(float(getattr(self, "last_valid_bpm", 0.0)), 1)
                 })
                 self.daily_history = self.daily_history[:14]
                 self.today_date = cur_cycle_date

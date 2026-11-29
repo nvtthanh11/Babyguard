@@ -150,7 +150,7 @@ Hoàng Tử tha thiết nhờ chim Én cạy viên hồng ngọc trên chuôi ki
 Chú chim Én vì thương Hoàng Tử cô độc nên quyết định không bay về phương nam ấm áp nữa, ở lại bầu bạn và sưởi ấm cho chàng cho đến khi kiệt sức vì giá lạnh rồi trút hơi thở cuối cùng dưới chân tượng. Đúng lúc ấy, trái tim bằng chì của Hoàng Tử vỡ đôi ra trong một tiếng nấc nghẹn ngào. Khi Thượng Đế bảo thiên thần hãy mang về thiên đàng hai vật quý giá nhất của thành phố, thiên thần đã mang về trái tim bằng chì vỡ vụn và chú chim Én nhỏ. Tình yêu thương vị tha và lòng nhân ái trao đi trọn vẹn chính là viên ngọc quý giá nhất, bất tử trước mọi thời gian.""",
         "parenting_lesson": """1. Về mặt tâm lý phát triển: Trí tuệ cảm xúc (EQ) và lòng trắc ẩn của trẻ nhỏ được bồi đắp sâu sắc nhất thông qua các câu chuyện văn học giàu tính biểu tượng. Trẻ hiểu rằng giá trị của một con người không nằm ở vẻ ngoài lộng lẫy hay của cải vật chất mà ở khả năng thấu cảm và san sẻ nỗi đau với người xung quanh.
 2. Phương pháp nuôi dạy của ba mẹ: Hãy cùng con thực hành những nghĩa cử tử tế giản dị: Chia sẻ đồ chơi với bạn, nhẹ nhàng vỗ về khi thấy ai đó buồn bã, và dạy con biết trân trọng những tấm lòng chân thành hơn là những hào nhoáng bề ngoài.""",
-        "baby_talk_prompt": """Bé A Siu yêu thương của ba mẹ ơi, thế giới này có thể rộng lớn và đôi khi lạnh giá, nhưng chỉ cần trong tim con luôn rực sáng một ngọn lửa nhân ái và dịu dàng, con sẽ sưởi ấm cho chính mình và mang lại bình an cho những người xung quanh. Ba mẹ chúc con có một giấc ngủ thật êm đềm, luôn là thiên thần mang lại niềm vui cho cuộc đời này con nhé."""
+        "baby_talk_prompt": """{baby_name} yêu thương của ba mẹ ơi, thế giới này có thể rộng lớn và đôi khi lạnh giá, nhưng chỉ cần trong tim con luôn rực sáng một ngọn lửa nhân ái và dịu dàng, con sẽ sưởi ấm cho chính mình và mang lại bình an cho những người xung quanh. Ba mẹ chúc con có một giấc ngủ thật êm đềm, luôn là thiên thần mang lại niềm vui cho cuộc đời này con nhé."""
     },
     {
         "weekday": 2,
@@ -414,36 +414,164 @@ class DailyStoryTracker:
 
         return default_theme
 
-    def get_today_story(self, gemini_verifier=None, baby_name: str = "Bé A Siu",
-                        age_display: str = "1 tháng 19 ngày", force_refresh: bool = False) -> dict:
+    def _get_infant_curated_fallback(self, weekday: int, baby_name: str, age_display: str, stage_info: dict, daily_context: dict = None) -> dict:
         """
-        Lấy câu chuyện ý nghĩa của ngày hôm nay.
-        Đảm bảo độ dài sâu sắc (350-550 từ), không trùng lặp chủ đề trong 7 ngày qua.
+        Kho truyện ru dịu dàng, giàu nhạc điệu, đúng tâm lý phát triển cho bé 0–6 tháng tuổi
+        (Gắn kết an toàn Secure Attachment & Giao tiếp giác quan Parentese).
         """
+        infant_stories = [
+            {
+                "id": "infant_sunbeam",
+                "title": "Giọt Nắng Mai Và Chiếc Nôi Êm",
+                "category": "Truyện Ru Giác Quan & Gắn Kết An Toàn",
+                "source": "BabyGuard AI • Tuyển tập Giấc Ngủ Sơ Sinh",
+                "quote": "Giọng nói trầm ấm của ba mẹ là bản nhạc đẹp nhất giúp thế giới đầu đời của con luôn bình an.",
+                "content": (
+                    "Sáng sớm tinh mơ, một giọt nắng vàng nhạt khẽ trượt qua khe rèm, rơi nhẹ lên chiếc chăn mềm như bông. "
+                    "Giọt nắng không đi vội, giọt nắng chỉ khẽ đu đưa theo làn gió mát: rì rào... rì rào... như lời hát ru dịu êm.\n\n"
+                    "Ngoài ô cửa sổ, một chú chim sẻ nhỏ đang cuộn tròn trong chiếc tổ ấm áp. Chim mẹ khẽ cúi xuống, chạm chiếc mỏ xinh lên cánh chim con và thì thầm: "
+                    "'Ngủ ngoan nào bé ơi, mẹ ở ngay đây, gió có thổi ngoài kia thì tổ mình vẫn thật ấm áp'. "
+                    "Chim con nghe tiếng mẹ quen thuộc, khẽ chớp đôi mắt tròn xoe, nhoẻn một nụ cười nho nhỏ rồi thở đều nhè nhẹ.\n\n"
+                    "Trong căn phòng yên bình này, tiếng nhịp tim ấm áp và hơi thở dịu dàng của ba mẹ cũng đang bao bọc lấy con từng giây từng phút. "
+                    "Mỗi cái vuốt ve trên bàn tay bé xíu, mỗi ánh mắt hiền từ đều nói với con rằng: Thế giới này thật hiền hòa, và con luôn được yêu thương trọn vẹn."
+                ),
+            },
+            {
+                "id": "infant_cloud",
+                "title": "Đám Mây Bông Nhỏ Đi Tìm Giấc Ngủ",
+                "category": "Truyện Ru Giác Quan & Gắn Kết An Toàn",
+                "source": "BabyGuard AI • Tuyển tập Giấc Ngủ Sơ Sinh",
+                "quote": "Mỗi lần ba mẹ đáp lại tiếng gù nho nhỏ của con là một kết nối diệu kỳ trong não bộ bé thơ.",
+                "content": (
+                    "Trên bầu trời chiều xanh dịu, có một đám mây bông nhỏ xíu màu trắng muốt đang trôi bồng bềnh thật chậm. "
+                    "Gió nhẹ thổi qua, mây nhỏ khẽ rung rinh, nghe tiếng lá cây xào xạc hát lời ru êm ái: xào xạc... xào xạc...\n\n"
+                    "Mây nhỏ gặp chị Trăng non vừa thức dậy. Chị Trăng mỉm cười hiền hậu, rải một dải ánh sáng bạc thật mềm lên chiếc nôi mây. "
+                    "Mây mẹ liền vòng tay ôm mây nhỏ vào lòng, vỗ về từng nhịp chậm rãi: nhịp một, nhịp hai, nhịp ba... thật đều, thật êm.\n\n"
+                    "Trong vòng tay ấm áp ấy, mây nhỏ cảm thấy đôi mắt mình dịu lại, hơi thở trở nên khoan thai và nhẹ nhõm. "
+                    "Cả bầu trời đêm khẽ lắng xuống để giữ cho giấc mơ đầu đời của mây nhỏ thật tròn đầy và bình yên."
+                ),
+            },
+            {
+                "id": "infant_raindrop",
+                "title": "Hạt Mưa Tí Tách Hát Ru Đêm Êm",
+                "category": "Truyện Ru Giác Quan & Gắn Kết An Toàn",
+                "source": "BabyGuard AI • Tuyển tập Giấc Ngủ Sơ Sinh",
+                "quote": "Sự hiện diện bình tĩnh và dịu dàng của ba mẹ xây dựng nền móng an toàn cho cả cuộc đời con.",
+                "content": (
+                    "Khi hoàng hôn buông xuống, những hạt mưa nhỏ xíu nhẹ nhàng gõ nhịp trên tán lá xanh: tí tách... tí tách... "
+                    "Âm thanh đều đặn ấy giống hệt tiếng ru quen thuộc vỗ về từng chiếc lá non sau một ngày dài đón nắng.\n\n"
+                    "Dưới tán lá rộng, chú bướm nhỏ khẽ khép đôi cánh mềm, lắng nghe tiếng mưa rơi nhịp nhàng. "
+                    "Mưa không làm lá ướt lạnh, mưa chỉ rửa trôi mọi mệt mỏi để không khí trở nên trong lành và mát dịu. "
+                    "Chiếc lá lớn khẽ nghiêng mình che chở, giữ cho bạn bướm nhỏ một khoảng không thật khô ráo và ấm áp.\n\n"
+                    "Cũng như chiếc lá che chở cho bạn bướm, vòng tay ba mẹ luôn là bến đỗ an toàn nhất của con. "
+                    "Con cứ thả lỏng đôi vai bé nhỏ, lắng nghe giọng ba mẹ đều đều bên tai và chìm vào giấc ngủ thật sâu con nhé."
+                ),
+            },
+        ]
+        chosen = infant_stories[weekday % len(infant_stories)].copy()
+        ctx_note = self._build_whisper_context_sentence(daily_context)
+        chosen["parenting_lesson"] = (
+            f"1. Tâm lý phát triển đúng độ tuổi ({age_display}): {stage_info.get('psychology_focus_vi', '')}\n"
+            f"2. Tương tác thực tế ba mẹ nên làm hôm nay: {stage_info.get('parenting_actions_vi', '')}"
+        )
+        chosen["baby_talk_prompt"] = (
+            f"{baby_name} bé bỏng của ba mẹ ơi, ba mẹ ở ngay bên cạnh con đây rồi. {ctx_note}"
+            f"Con cứ lắng nghe giọng ba mẹ thật chậm, thả lỏng đôi tay bé xíu và ngủ một giấc thật sâu, thật bình an con nhé. Ba mẹ yêu con rất nhiều!"
+        )
+        return chosen
+
+    @staticmethod
+    def _build_whisper_context_sentence(daily_context: dict = None) -> str:
+        """Tạo câu nối tự nhiên cho lời thủ thỉ dựa trên tình hình thực tế 24h qua của bé."""
+        if not daily_context or not isinstance(daily_context, dict):
+            return ""
+        parts = []
+        if daily_context.get("has_urgent_vaccine"):
+            parts.append("Sắp tới con có lịch tiêm chủng để thêm khỏe mạnh, ba mẹ sẽ luôn ôm con thật chặt nhé. ")
+        elif daily_context.get("recently_vaccinated"):
+            parts.append("Hôm qua con vừa tiêm vắc-xin thật dũng cảm, nếu hơi mệt thì cứ tựa vào ba mẹ nghỉ ngơi nhé. ")
+
+        cough_c = int(daily_context.get("cough_count", 0) or 0)
+        if cough_c > 10:
+            parts.append("Hôm qua con hơi ho một chút, ba mẹ sẽ chăm sóc đường thở cho con thật ấm áp để con mau dễ chịu nhé. ")
+        elif float(daily_context.get("total_sleep_hours", 0) or 0) >= 10:
+            parts.append("Hôm qua con đã ngủ thật ngoan, hôm nay mình tiếp tục ngoan hơn nữa nha. ")
+        return "".join(parts[:2])
+
+    def get_today_story(
+        self,
+        gemini_verifier=None,
+        baby_name: str = "Bé",
+        age_display: str = "2 tháng tuổi",
+        force_refresh: bool = False,
+        age_days: int = None,
+        age_profile: dict = None,
+        daily_context: dict = None,
+    ) -> dict:
+        """
+        Lấy câu chuyện ý nghĩa của ngày hôm nay — ĐỒNG BỘ 100% với độ tuổi, tâm lý phát triển
+        và bối cảnh sức khỏe/giấc ngủ/tiêm chủng 24h qua của bé.
+        """
+        import baby_profile as bp
+
+        if age_profile is None:
+            if age_days is not None:
+                m = max(0, int(age_days) // 30)
+                age_profile = {
+                    "total_days": int(age_days),
+                    "months": m,
+                    "age_display": age_display,
+                    "stage_id": bp.get_developmental_stage(int(age_days), m)["stage_id"],
+                    "developmental_stage": bp.get_developmental_stage(int(age_days), m),
+                }
+            else:
+                age_profile = {
+                    "total_days": 60,
+                    "months": 2,
+                    "age_display": age_display,
+                    "stage_id": bp.get_developmental_stage(60, 2)["stage_id"],
+                    "developmental_stage": bp.get_developmental_stage(60, 2),
+                }
+
+        stage_info = age_profile.get("developmental_stage") or bp.get_developmental_stage(
+            age_profile.get("total_days", 60), age_profile.get("months", 2)
+        )
+        stage_id = stage_info.get("stage_id", "newborn_0_3m")
+
         today_str = date.today().strftime("%Y-%m-%d")
         existing = self.data.get("stories", {}).get(today_str)
 
-        # Nếu đã có câu chuyện hôm nay và không yêu cầu refresh, trả về ngay
-        # TUY NHIÊN: Nếu câu chuyện cũ quá ngắn (dưới 150 từ - tàn dư câu chuyện cũ), tự động refresh để nâng cấp!
+        # Nếu đã có truyện hôm nay VÀ đã khớp stage_id đúng độ tuổi thì dùng lại; ngược lại nâng cấp ngay!
         if existing and not force_refresh:
             content_text = existing.get("content", "")
-            if len(content_text.split()) >= 150:
+            existing_stage = existing.get("age_stage_id")
+            if len(content_text.split()) >= 120 and existing_stage == stage_id:
                 return existing
-            print(f"[DailyStoryTracker] Câu chuyện {today_str} quá ngắn ({len(content_text.split())} từ). Đang tự động nâng cấp...")
+            print(f"[DailyStoryTracker] Nâng cấp câu chuyện {today_str} cho đúng giai đoạn độ tuổi ({stage_id})...")
             force_refresh = True
 
         target_pillar = self.get_target_pillar_for_today(force_refresh=force_refresh)
         recent_history = self.get_recent_history(days=7)
 
-        # 1. Nếu có Gemini AI hoạt động, gọi tạo câu chuyện độc bản chuyên nghiệp dài 350-550 từ
+        # 1. Nếu có Gemini AI hoạt động, tạo câu chuyện ĐÚNG ĐỘ TUỔI & LIÊN KẾT BỐI CẢNH NGÀY
         if gemini_verifier and gemini_verifier.is_ready():
             try:
-                story = self._generate_with_gemini(gemini_verifier, baby_name, age_display, target_pillar, recent_history)
-                if story and story.get("content") and len(story.get("content", "").split()) >= 120:
+                story = self._generate_with_gemini(
+                    gemini_verifier,
+                    baby_name,
+                    age_display,
+                    target_pillar,
+                    recent_history,
+                    stage_info=stage_info,
+                    daily_context=daily_context,
+                )
+                if story and story.get("content") and len(story.get("content", "").split()) >= 100:
                     story["date"] = today_str
                     story["created_at"] = datetime.now().strftime("%H:%M - %d/%m/%Y")
                     story["theme_id"] = target_pillar["id"]
                     story["theme_name"] = f"{target_pillar['day_name']}: {target_pillar['theme_name']}"
+                    story["age_stage_id"] = stage_id
+                    story["age_stage_name"] = stage_info.get("stage_name_vi", "")
                     story["source_type"] = "Gemini AI"
 
                     self._record_story(today_str, story, target_pillar)
@@ -451,47 +579,45 @@ class DailyStoryTracker:
             except Exception as e:
                 print(f"[DailyStoryTracker] Lỗi gọi Gemini tạo truyện: {e}")
 
-        # 2. Dự phòng bằng Hồ Đệm Truyện (Story Buffer Pool - 100+ truyện phân bổ 7 trụ cột)
+        # 2. Dự phòng theo đúng độ tuổi! (Bé 0-6 tháng dùng kho truyện ru giác quan dịu nhẹ, không dùng ngụ ngôn phức tạp)
         weekday = target_pillar["weekday"]
-        matched_fallback = None
+        if stage_id in ("newborn_0_3m", "sensory_4_6m"):
+            matched_fallback = self._get_infant_curated_fallback(weekday, baby_name, age_display, stage_info, daily_context)
+        else:
+            matched_fallback = None
+            buffer_file = os.path.join(BASE_DIR, "story_buffer.json")
+            if os.path.exists(buffer_file):
+                try:
+                    with open(buffer_file, "r", encoding="utf-8") as bf:
+                        buf_list = json.load(bf)
+                    for idx, b_item in enumerate(buf_list):
+                        if b_item.get("weekday") == weekday:
+                            matched_fallback = b_item.copy()
+                            buf_list.pop(idx)
+                            break
+                    if matched_fallback:
+                        with open(buffer_file, "w", encoding="utf-8") as bf:
+                            json.dump(buf_list, bf, ensure_ascii=False, indent=2)
+                except Exception as be:
+                    print(f"[DailyStoryTracker] Lỗi đọc story_buffer.json: {be}")
 
-        buffer_file = os.path.join(BASE_DIR, "story_buffer.json")
-        if os.path.exists(buffer_file):
-            try:
-                with open(buffer_file, "r", encoding="utf-8") as bf:
-                    buf_list = json.load(bf)
-                
-                # Tìm truyện phù hợp theo thứ trong tuần
-                for idx, b_item in enumerate(buf_list):
-                    if b_item.get("weekday") == weekday:
-                        matched_fallback = b_item.copy()
-                        # Xóa truyện đã kể khỏi kho đệm để nhẹ máy
-                        buf_list.pop(idx)
+            if not matched_fallback:
+                for fb in CURATED_FALLBACK_STORIES:
+                    if fb.get("weekday") == weekday:
+                        matched_fallback = fb.copy()
                         break
+            if not matched_fallback:
+                matched_fallback = CURATED_FALLBACK_STORIES[0].copy()
 
-                if matched_fallback:
-                    with open(buffer_file, "w", encoding="utf-8") as bf:
-                        json.dump(buf_list, bf, ensure_ascii=False, indent=2)
-                    print(f"[DailyStoryTracker] 📚 Đã bốc 1 truyện từ Hồ đệm ({matched_fallback['title']}). Còn lại trong kho: {len(buf_list)} truyện.")
-
-                    # Nếu kho truyện còn ít (<= 10 câu), ghi log nhắc nhở nạp bù
-                    if len(buf_list) <= 10:
-                        print(f"[DailyStoryTracker] ⚠️ Kho truyện dự phòng sắp hết (còn {len(buf_list)} câu). Sẽ tự động nạp bù vào giờ rảnh ban ngày.")
-            except Exception as be:
-                print(f"[DailyStoryTracker] Lỗi đọc story_buffer.json: {be}")
-
-        if not matched_fallback:
-            for fb in CURATED_FALLBACK_STORIES:
-                if fb.get("weekday") == weekday:
-                    matched_fallback = fb.copy()
-                    break
-        if not matched_fallback:
-            matched_fallback = CURATED_FALLBACK_STORIES[0].copy()
+            if "{baby_name}" in matched_fallback.get("baby_talk_prompt", ""):
+                matched_fallback["baby_talk_prompt"] = matched_fallback["baby_talk_prompt"].replace("{baby_name}", baby_name)
 
         matched_fallback["date"] = today_str
         matched_fallback["created_at"] = datetime.now().strftime("%H:%M - %d/%m/%Y")
-        matched_fallback["source_type"] = "Curated Library"
+        matched_fallback["source_type"] = "Curated Library (Age-Matched)"
         matched_fallback["theme_name"] = f"{target_pillar['day_name']}: {target_pillar['theme_name']}"
+        matched_fallback["age_stage_id"] = stage_id
+        matched_fallback["age_stage_name"] = stage_info.get("stage_name_vi", "")
 
         self._record_story(today_str, matched_fallback, target_pillar)
         return matched_fallback
@@ -526,9 +652,17 @@ class DailyStoryTracker:
         self._save_data()
         self.log_story_history(story, context="Hệ thống lưu câu chuyện mới", telegram_pinned=False)
 
-    def _generate_with_gemini(self, gemini_verifier, baby_name: str, age_display: str,
-                              target_pillar: dict, recent_history: list) -> dict:
-        """Gọi Gemini sinh câu chuyện dài, giàu cảm xúc, loại trừ nghiêm ngặt các tác phẩm đã kể trong 7 ngày"""
+    def _generate_with_gemini(
+        self,
+        gemini_verifier,
+        baby_name: str,
+        age_display: str,
+        target_pillar: dict,
+        recent_history: list,
+        stage_info: dict = None,
+        daily_context: dict = None,
+    ) -> dict:
+        """Gọi Gemini sinh câu chuyện + tâm lý + lời dạy + thủ thỉ CHÍNH XÁC THEO ĐỘ TUỔI & BỐI CẢNH 24H CỦA BÉ."""
         excluded_titles_str = ""
         if recent_history:
             lines = []
@@ -538,55 +672,73 @@ class DailyStoryTracker:
                 thm = h.get("theme_name", "")
                 if t:
                     lines.append(f"- Tác phẩm: \"{t}\" ({src}) - Chủ đề: {thm}")
-            if lines:
-                excluded_titles_str = "\n".join(lines)
-            else:
-                excluded_titles_str = "(Chưa có câu chuyện nào trong tuần)"
+            excluded_titles_str = "\n".join(lines) if lines else "(Chưa có câu chuyện nào trong tuần)"
         else:
             excluded_titles_str = "(Chưa có câu chuyện nào trong tuần)"
 
+        stage_info = stage_info or {}
+        stage_name = stage_info.get("stage_name_vi", f"Độ tuổi {age_display}")
+        milestones = stage_info.get("milestones_vi", "")
+        psych_focus = stage_info.get("psychology_focus_vi", "")
+        story_style = stage_info.get("story_style_vi", "")
+        parenting_actions = stage_info.get("parenting_actions_vi", "")
+
+        # Tóm tắt bối cảnh 24h thực tế để lời thủ thỉ & lời dạy liên kết mật thiết với ngày của bé
+        ctx_lines = []
+        if daily_context and isinstance(daily_context, dict):
+            if daily_context.get("total_sleep_hours") is not None:
+                ctx_lines.append(f"- Giấc ngủ 24h qua: {daily_context.get('total_sleep_hours')}h ngủ")
+            if int(daily_context.get("cough_count", 0) or 0) > 10:
+                ctx_lines.append(f"- Sức khỏe hô hấp: Bé có {daily_context.get('cough_count')} lần ho (cần ba mẹ vỗ về, giữ ấm)")
+            if int(daily_context.get("choke_count", 0) or 0) > 0:
+                ctx_lines.append(f"- Lưu ý tiêu hóa: Có {daily_context.get('choke_count')} lần sặc/trớ cần bú chậm, vỗ ợ hơi kỹ")
+            if daily_context.get("head_bias_side"):
+                ctx_lines.append(f"- Tư thế đầu: Bé đang thích nghiêng đầu sang {daily_context.get('head_bias_side')} (nhắc ba mẹ tương tác nhẹ phía đối diện)")
+            if daily_context.get("has_urgent_vaccine"):
+                ctx_lines.append(f"- Tiêm chủng: Bé đang đến hạn tiêm vắc-xin ({daily_context.get('vaccine_names', '')})")
+            elif daily_context.get("recently_vaccinated"):
+                ctx_lines.append("- Tiêm chủng: Bé vừa tiêm vắc-xin gần đây, có thể hơi mệt/nhõng nhẽo nhẹ")
+        daily_ctx_str = "\n".join(ctx_lines) if ctx_lines else "- Thể trạng và giấc ngủ hôm qua của bé nhìn chung êm đềm, ổn định."
+
         prompt = f"""
-Bạn là Chuyên gia Giáo Dục Nhân Cách & Kể Chuyện Thiếu Nhi Hàng Đầu của Hệ thống BabyGuard AI.
-Nhiệm vụ của bạn là sáng tác hoặc chuyển thể "1 NGÀY 1 CÂU CHUYỆN Ý NGHĨA & PHƯƠNG PHÁP NUÔI DẠY CON THÔNG MINH" dành cho ba mẹ của bé {baby_name} ({age_display}).
+Bạn là Chuyên gia Tâm Lý Phát Triển Nhi Khoa & Kể Chuyện Theo Đúng Độ Tuổi của Hệ thống BabyGuard AI.
+Nhiệm vụ của bạn là sáng tác "1 NGÀY 1 CÂU CHUYỆN & ĐỒNG HÀNH NUÔI DẠY CON" dành riêng cho bé {baby_name}, hiện tại ĐÚNG {age_display}.
 
 ================================================================================
-1. CHỦ ĐỀ BẮT BUỘC HÔM NAY ({target_pillar['day_name']}):
-Trụ cột: {target_pillar['theme_name']}
-Ý nghĩa cốt lõi: {target_pillar['description']}
+1. HỒ SƠ ĐỘ TUỔI & TÂM LÝ PHÁT TRIỂN BẮT BUỘC (PHẢI TUÂN THỦ 100%):
+- Giai đoạn phát triển: {stage_name}
+- Cột mốc tự nhiên của bé ở tuổi này: {milestones}
+- Trọng tâm tâm lý học đúng tuổi: {psych_focus}
+- Phong cách & độ dài truyện PHÙ HỢP ĐỘ TUỔI: {story_style}
+- Hành động tương tác thực tế của ba mẹ ở tuổi này: {parenting_actions}
+
+QUY TẮC VÀNG CHỐNG "LẠC QUẺ ĐỘ TUỔI":
+- Mọi chi tiết trong Truyện, Bài học Tâm lý, Hành động dạy con và Lời thủ thỉ PHẢI khớp hoàn toàn với một em bé {age_display}!
+- Nếu bé dưới 6 tháng tuổi: TUYỆT ĐỐI KHÔNG kể truyện vĩ nhân (Newton, Edison...), không kể truyện có xung đột bi kịch/chết chóc, không khuyên ba mẹ "dạy con chia sẻ đồ chơi", không nói "hôm nay con đã dạo chơi khám phá khu vườn/vũ trụ" nếu bé còn nằm nôi! Thay vào đó hãy viết truyện ru êm ái, giàu âm điệu Parentese, xoay quanh hơi ấm, ánh nắng, làn gió, tổ chim, nhịp tim ba mẹ.
+
+================================================================================
+2. BỐI CẢNH THỰC TẾ 24H QUA CỦA BÉ {baby_name.upper()} (ĐỂ LIÊN KẾT HỆ SINH THÁI):
+{daily_ctx_str}
+(Hãy khéo léo lồng ghép sự thấu hiểu bối cảnh này vào phần Lời thủ thỉ bên nôi hoặc Gợi ý tương tác của ba mẹ!)
+
+================================================================================
+3. CHỦ ĐỀ CẢM HỨNG HÔM NAY ({target_pillar['day_name']}):
+Trụ cột: {target_pillar['theme_name']} (chuyển hóa nhẹ nhàng sao cho phù hợp 100% với độ tuổi {age_display})
 Từ khóa định hướng: {', '.join(target_pillar['keywords'])}
 
-================================================================================
-2. DANH SÁCH BẮT BUỘC LOẠI TRỪ (TUYỆT ĐỐI KHÔNG ĐƯỢC LẶP LẠI TRONG 7 NGÀY QUA):
-Trong 7 ngày vừa qua, hệ thống ĐÃ KỂ các câu chuyện sau:
+4. DANH SÁCH TRUYỆN ĐÃ KỂ 7 NGÀY QUA (KHÔNG LẶP LẠI):
 {excluded_titles_str}
-
-LƯU Ý NGHIÊM NGẶT:
-- TUYỆT ĐỐI KHÔNG CHỌN LẠI bất kỳ câu chuyện nào đã nêu ở danh sách trên!
-- ĐẶC BIỆT: Không được dùng lại truyện "Sư Tử Và Chuột Nhỏ" hay các câu chuyện vừa kể.
-- Hãy chọn một câu chuyện kinh điển HOÀN TOÀN MỚI phù hợp với chủ đề {target_pillar['theme_name']}.
-- Gợi ý kho tàng văn học phong phú: Ngụ ngôn Aesop, truyện cổ Andersen, truyện Lev Tolstoy, ngụ ngôn La Fontaine, Thần thoại Hy Lạp, Hạt giống tâm hồn, truyện cổ tích Việt Nam, giai thoại vĩ nhân thế giới (Edison, Newton, Marie Curie, Gandhi...).
-
-================================================================================
-3. YÊU CẦU ĐỘ DÀI & ĐẲNG CẤP VĂN HỌC BẮT BUỘC:
-- ĐỘ DÀI: Phần kể chuyện (content) phải đạt từ 350 ĐẾN 550 TỪ (tuyệt đối không được viết tóm tắt 3-5 câu hời hợt!).
-- BỐ CỤC NARRATIVE (content): Chia làm 3 ĐẾN 4 ĐOẠN VĂN RÕ RÀNG bằng ký tự xuống dòng (\\n\\n):
-  + Đoạn 1 (Bối cảnh): Giới thiệu không gian, thời gian nên thơ, nhân vật và tình huống ban đầu.
-  + Đoạn 2 (Xung đột & Thử thách): Cao trào kịch tính nơi nhân vật phải đối mặt với khó khăn hoặc thử thách đạo đức.
-  + Đoạn 3 (Hành động & Khúc quanh): Nhân vật đưa ra lựa chọn can đảm/tử tế/kiên định dẫn đến kết quả bất ngờ giàu tính nhân văn.
-  + Đoạn 4 (Đúc kết triết lý): Thông điệp ngân vang như một nốt nhạc êm đềm đọng lại trong tâm trí.
-- BÀI HỌC DẠY CON (parenting_lesson): 120 - 180 từ, chia làm 2 ý rõ ràng (1. Cơ sở tâm lý học phát triển EQ; 2. Hành động thực tế ba mẹ nêu gương hàng ngày).
-- LỜI THỦ THỈ BÊN NÔI (baby_talk_prompt): 60 - 90 từ, êm ái, thơ mộng như một bài hát ru thì thầm bên tai bé {baby_name}.
 
 ================================================================================
 Yêu cầu định dạng JSON bắt buộc (không chứa markdown backticks thừa ngoài JSON):
 {{
-  "title": "Tiêu đề câu chuyện kinh điển đầy đủ, lôi cuốn (dưới 15 chữ)",
+  "title": "Tiêu đề ấm áp, phù hợp độ tuổi {age_display} (dưới 14 chữ)",
   "category": "{target_pillar['category']}",
-  "source": "Tên nguồn kinh điển cụ thể (ví dụ: 'Truyện ngụ ngôn Aesop', 'Truyện cổ Andersen', 'Lev Tolstoy')",
-  "quote": "Một câu đúc kết nhân cách sâu sắc, giàu hình ảnh (dưới 25 chữ)",
-  "content": "Lời kể câu chuyện đầy đủ 3-4 đoạn văn (350-550 từ, dùng \\n\\n phân đoạn). Văn phong trong sáng, giàu cảm xúc, chuẩn mực văn học.",
-  "parenting_lesson": "Phân tích 2 ý cụ thể: 1. Tâm lý học trẻ nhỏ; 2. Phương pháp ba mẹ làm gương và tương tác thực tế.",
-  "baby_talk_prompt": "Lời thủ thỉ dịu dàng ba mẹ nói bên nôi trước giờ ngủ, gọi tên {baby_name}..."
+  "source": "Nguồn phù hợp (với bé 0-6 tháng ghi 'BabyGuard AI • Truyện Ru Giác Quan')",
+  "quote": "Một câu đúc kết ngắn gọn, sâu sắc về nuôi dạy con ở độ tuổi {age_display} (dưới 25 chữ)",
+  "content": "Nội dung câu chuyện chia 3 đoạn rõ ràng bằng \\n\\n, độ dài và văn phong tuân thủ tuyệt đối mục 1.",
+  "parenting_lesson": "Chia 2 ý rõ ràng: 1. Tâm lý phát triển đúng độ tuổi {age_display}; 2. Việc thực tế ba mẹ tương tác với bé hôm nay.",
+  "baby_talk_prompt": "Lời thủ thỉ dịu dàng 60-85 từ ba mẹ thì thầm bên nôi, gọi tên {baby_name}, gắn với bối cảnh thực tế 24h qua của bé."
 }}
 """
         resp = gemini_verifier._call_gemini_resilient(
@@ -597,7 +749,6 @@ Yêu cầu định dạng JSON bắt buộc (không chứa markdown backticks th
         )
         if resp and resp.text:
             text = resp.text.strip()
-            # Xử lý trường hợp Gemini bọc markdown codeblock
             if text.startswith("```json"):
                 text = text[7:]
             if text.startswith("```"):
@@ -608,7 +759,7 @@ Yêu cầu định dạng JSON bắt buộc (không chứa markdown backticks th
 
             data = json.loads(text)
             if is_banned_story(data.get("title", ""), data.get("content", "")):
-                print(f"[DailyStoryTracker] ⚠️ Phát hiện câu chuyện bị cấm lặp ({data.get('title')}). Hủy bỏ và chọn tác phẩm kinh điển khác.")
+                print(f"[DailyStoryTracker] ⚠️ Phát hiện câu chuyện bị cấm lặp ({data.get('title')}).")
                 return None
             data["source_type"] = "Gemini AI"
             return data

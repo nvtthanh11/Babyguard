@@ -1370,14 +1370,44 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     # --- SLEEP ANALYTICS & MORNING 07:00 PEDIATRIC AI REPORT APIS ---
     _ai_sleep_State = {"generating": False, "last_auto_date": ""}
 
-    def _enrich_summary_with_health_metrics(summary_dict: dict) -> dict:
+    def _extract_vaccine_context(b_date: str) -> dict:
+        """Trích xuất trạng thái tiêm chủng có cấu trúc (mũi đến hạn/quá hạn & mũi vừa tiêm trong 72h)."""
+        if not vaccine_tracker:
+            return {"due_or_overdue_vaccines": [], "has_urgent_due": False, "recently_injected_vaccines": []}
+        try:
+            sched = vaccine_tracker.get_schedule(b_date)
+            recent = []
+            today_d = date.today()
+            for ms in sched.get("milestones", []):
+                for v in ms.get("vaccines", []):
+                    if v.get("completed") and v.get("injected_date"):
+                        try:
+                            inj_d = datetime.strptime(str(v["injected_date"])[:10], "%Y-%m-%d").date()
+                            if 0 <= (today_d - inj_d).days <= 3:
+                                recent.append(v)
+                        except Exception:
+                            pass
+            return {
+                "due_or_overdue_vaccines": sched.get("due_or_overdue_vaccines", []),
+                "has_urgent_due": bool(sched.get("has_urgent_due", False)),
+                "recently_injected_vaccines": recent,
+                "next_due_milestone": sched.get("next_due_milestone"),
+            }
+        except Exception as ve:
+            print(f"[WebServer] Lỗi trích xuất vaccine_context: {ve}")
+            return {"due_or_overdue_vaccines": [], "has_urgent_due": False, "recently_injected_vaccines": []}
+
+    def _enrich_summary_with_health_metrics(summary_dict: dict, use_completed_cycle: bool = False) -> dict:
+        import baby_profile
         cfg = load_config()
-        b_date = cfg.get("baby_birth_date", "2026-09-05")
+        b_date = cfg.get("baby_birth_date", "2026-09-29")
         gender = cfg.get("baby_gender", "boy")
-        age_info = calculate_exact_age(b_date)
+        age_profile = baby_profile.calculate_exact_age_profile(b_date)
+
         summary_dict["baby_name"] = cfg.get("baby_name", "Bé")
-        summary_dict["age_display"] = age_info["age_display"]
-        summary_dict["age_stage"] = age_info["age_stage"]
+        summary_dict["age_display"] = age_profile["age_display"]
+        summary_dict["age_stage"] = age_profile["age_stage"]
+        summary_dict["age_info"] = age_profile
 
         growth_eval = growth_tracker.evaluate_growth(b_date, gender)
         if growth_eval.get("has_data") and growth_eval.get("latest_record"):
@@ -1386,23 +1416,54 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 "height_cm": growth_eval["latest_record"].get("height_cm"),
                 "weight_status": growth_eval.get("weight_status"),
                 "length_status": growth_eval.get("length_status"),
-                "growth_velocity": growth_eval.get("growth_velocity")
+                "growth_velocity": growth_eval.get("growth_velocity"),
             }
 
-        daily_counts = alert_manager.get_daily_event_counts() if alert_manager else {}
-        # Bổ sung Cụm Biến Động Ban Ngày (Hourly Cluster Delta Summary)
+        # Xác định chu kỳ 24h đồng nhất (khi chạy lúc 07:00 sáng hoặc vừa lật ngày mới -> dùng trọn vẹn chu kỳ hôm qua)
+        hist = summary_dict.get("daily_history", [])
+        cur_tracked = float(summary_dict.get("total_sleep_today_hours", 0.0)) + float(summary_dict.get("total_awake_today_hours", 0.0))
+        prev_day = hist[0] if (hist and len(hist) > 0) else None
+        should_use_prev = (
+            prev_day is not None
+            and (use_completed_cycle or (cur_tracked < 2.5 and float(prev_day.get("total_sleep_hours", 0.0)) > 1.0))
+        )
+
+        if should_use_prev:
+            target_cycle_date = prev_day.get("date")
+            summary_dict["is_completed_24h_cycle"] = True
+            summary_dict["report_cycle_date"] = target_cycle_date
+            summary_dict["total_sleep_today_hours"] = float(prev_day.get("total_sleep_hours", summary_dict.get("total_sleep_today_hours", 0.0)))
+            summary_dict["total_awake_today_hours"] = float(prev_day.get("total_awake_hours", summary_dict.get("total_awake_today_hours", 0.0)))
+            summary_dict["longest_nap_minutes"] = float(prev_day.get("longest_nap_minutes", summary_dict.get("longest_nap_minutes", 0.0)))
+            summary_dict["sleep_score"] = int(prev_day.get("sleep_score", summary_dict.get("sleep_score", 85)))
+            if prev_day.get("head_orientation") and prev_day["head_orientation"].get("has_data"):
+                summary_dict["head_orientation"] = prev_day["head_orientation"]
+            if prev_day.get("tummy_time_minutes") is not None:
+                tt = dict(summary_dict.get("tummy_time") or {})
+                tt["total_minutes"] = float(prev_day.get("tummy_time_minutes", 0.0))
+                summary_dict["tummy_time"] = tt
+        else:
+            target_cycle_date = summary_dict.get("today_date")
+            summary_dict["is_completed_24h_cycle"] = False
+            summary_dict["report_cycle_date"] = target_cycle_date
+
+        # Lấy thống kê sự kiện đồng nhất 100% theo đúng target_cycle_date
+        daily_counts = alert_manager.get_daily_event_counts(target_cycle_date) if alert_manager else {}
         delta_summary = {}
         if hasattr(sleep_tracker, "get_health_cluster_summary"):
-            delta_summary = sleep_tracker.get_health_cluster_summary()
+            delta_summary = sleep_tracker.get_health_cluster_summary(target_cycle_date)
             summary_dict["delta_summary"] = delta_summary
 
         delta_tots = delta_summary.get("daily_totals", {}) if delta_summary else {}
-        summary_dict["whimper_count"] = max(int(daily_counts.get("whimper_count", 0)), int(delta_tots.get("whimper_count", 0)))
-        summary_dict["crying_count"] = max(int(daily_counts.get("crying_count", 0)), int(delta_tots.get("crying_count", 0)))
-        summary_dict["cough_count"] = max(int(daily_counts.get("cough_count", 0)), int(delta_tots.get("cough_count", 0)))
-        summary_dict["choke_risk_count"] = max(int(daily_counts.get("choke_risk_count", 0)), int(delta_tots.get("choke_risk_count", 0)))
-        summary_dict["spit_up_count"] = max(int(daily_counts.get("spit_up_count", 0)), int(delta_tots.get("spit_up_count", 0)))
-        summary_dict["apnea_count"] = max(int(daily_counts.get("apnea_count", 0)), int(delta_tots.get("apnea_count", 0)))
+        prev_src = prev_day if should_use_prev else {}
+        summary_dict["whimper_count"] = max(int(daily_counts.get("whimper_count", 0)), int(delta_tots.get("whimper_count", 0)), int(prev_src.get("whimper_count", 0)))
+        summary_dict["crying_count"] = max(int(daily_counts.get("crying_count", 0)), int(delta_tots.get("crying_count", 0)), int(prev_src.get("crying_count", 0)))
+        summary_dict["cough_count"] = max(int(daily_counts.get("cough_count", 0)), int(delta_tots.get("cough_count", 0)), int(prev_src.get("cough_count", 0)))
+        summary_dict["choke_risk_count"] = max(int(daily_counts.get("choke_risk_count", 0)), int(delta_tots.get("choke_risk_count", 0)), int(prev_src.get("choke_risk_count", 0)))
+        summary_dict["spit_up_count"] = max(int(daily_counts.get("spit_up_count", 0)), int(delta_tots.get("spit_up_count", 0)), int(prev_src.get("spit_up_count", 0)))
+        summary_dict["apnea_count"] = max(int(daily_counts.get("apnea_count", 0)), int(delta_tots.get("apnea_count", 0)), int(prev_src.get("apnea_count", 0)))
+        summary_dict["prone_count"] = max(int(daily_counts.get("prone_count", 0)), int(delta_tots.get("prone_count", 0)), int(prev_src.get("prone_count", 0)))
+        summary_dict["covered_face_count"] = max(int(daily_counts.get("covered_face_count", 0)), int(delta_tots.get("covered_face_count", 0)), int(prev_src.get("covered_face_count", 0)))
 
         # Nhịp thở lâm sàng đo khi ngủ (loại bỏ lúc thức / cử động / ngoài nôi)
         vis_bpm = 0.0
@@ -1414,21 +1475,30 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             vis_bpm = vision_tracker.get_sleep_breathing_bpm()
         elif vision_tracker:
             vis_bpm = vision_tracker.breathing_bpm
-        if vis_bpm < 20.0:
-            hist = summary_dict.get("daily_history", [])
-            if hist and hist[0].get("avg_bpm", 0) > 20 and hist[0].get("avg_bpm") != 38.5:
-                vis_bpm = float(hist[0]["avg_bpm"])
+        if vis_bpm < 15.0:
+            if prev_day and float(prev_day.get("avg_bpm", 0)) >= 15.0 and prev_day.get("avg_bpm") != 38.5:
+                vis_bpm = float(prev_day["avg_bpm"])
             else:
                 vis_bpm = 0.0
         summary_dict["avg_bpm"] = round(vis_bpm, 1)
         summary_dict["min_bpm"] = breath_stats.get("min_bpm", 0.0)
         summary_dict["max_bpm"] = breath_stats.get("max_bpm", 0.0)
-        summary_dict["breathing_display_vi"] = breath_stats.get(
-            "display_vi",
-            f"{vis_bpm:.1f} BPM (Chuẩn WHO: 30 – 60 BPM)" if vis_bpm >= 20.0 else "Đang tích lũy mẫu đo quang học (Chuẩn tham chiếu WHO: 30 – 60 BPM)"
+        resp_label = age_profile["clinical_standards"]["resp_label_vi"]
+        summary_dict["breathing_display_vi"] = (
+            f"{vis_bpm:.1f} BPM ({resp_label})" if vis_bpm >= 15.0 else f"Đang tích lũy mẫu đo quang học ({resp_label})"
         )
 
-        # Đối chiếu Quy chuẩn Y khoa Quốc tế (AAP, AASM, BTS, CHEST, WHO, Nelson Pediatrics)
+        # Trích xuất thông tin Tiêm chủng có cấu trúc để liên kết chéo với Hô hấp & Câu chuyện
+        vaccine_info = _extract_vaccine_context(b_date)
+        summary_dict["vaccine_info"] = vaccine_info
+        if vaccine_tracker:
+            v_alert = vaccine_tracker.format_telegram_alert(b_date, cfg.get("baby_name", "Bé"))
+            if v_alert:
+                summary_dict["vaccine_alert_text"] = v_alert
+
+        # Đối chiếu Quy chuẩn Y khoa Quốc tế TOÀN DIỆN (8 chỉ số + Tổng hợp liên kết chéo)
+        tracked_h = round(float(summary_dict.get("total_sleep_today_hours", 0.0)) + float(summary_dict.get("total_awake_today_hours", 0.0)), 1)
+        cam_offline_h = round(max(0.0, 24.0 - tracked_h), 1)
         try:
             import clinical_evaluator
             summary_dict["clinical_benchmarks"] = clinical_evaluator.evaluate_full_daily_health(
@@ -1436,47 +1506,48 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 cough_count=summary_dict["cough_count"],
                 choke_count=summary_dict["choke_risk_count"],
                 avg_bpm=summary_dict["avg_bpm"],
-                age_days=age_info.get("total_days", 34),
-                spit_up_count=summary_dict.get("spit_up_count", 0)
+                age_days=age_profile["total_days"],
+                spit_up_count=summary_dict["spit_up_count"],
+                age_months=age_profile["months"],
+                max_bpm=summary_dict["max_bpm"],
+                head_orientation=summary_dict.get("head_orientation"),
+                prone_count=summary_dict["prone_count"],
+                covered_face_count=summary_dict["covered_face_count"],
+                total_sleep_hours=float(summary_dict.get("total_sleep_today_hours", 0.0)),
+                tummy_minutes=float((summary_dict.get("tummy_time") or {}).get("total_minutes", 0.0)),
+                camera_offline_hours=cam_offline_h,
+                age_profile=age_profile,
+                growth_data=summary_dict.get("growth_data"),
+                vaccine_info=vaccine_info,
             )
         except Exception as c_err:
             print(f"[WebServer] Lỗi tính clinical_benchmarks: {c_err}")
             summary_dict["clinical_benchmarks"] = {}
 
-        hist = summary_dict.get("daily_history", [])
-        if hist and len(hist) > 0:
-            summary_dict["yesterday_sleep"] = hist[0]
-            y_date = hist[0].get("date")
-            y_counts = {}
-            if y_date and alert_manager:
-                y_counts = alert_manager.get_daily_event_counts(y_date)
-            y_delta = {}
-            if y_date and hasattr(sleep_tracker, "get_health_cluster_summary"):
-                y_delta = sleep_tracker.get_health_cluster_summary(y_date)
-                summary_dict["delta_summary_yesterday"] = y_delta
-            y_tots = y_delta.get("daily_totals", {}) if y_delta else {}
-            summary_dict["yesterday_counts"] = {
-                "whimper_count": max(int(y_counts.get("whimper_count", 0)), int(y_tots.get("whimper_count", 0))),
-                "crying_count": max(int(y_counts.get("crying_count", 0)), int(y_tots.get("crying_count", 0))),
-                "cough_count": max(int(y_counts.get("cough_count", 0)), int(y_tots.get("cough_count", 0))),
-                "choke_risk_count": max(int(y_counts.get("choke_risk_count", 0)), int(y_tots.get("choke_risk_count", 0))),
-                "spit_up_count": max(int(y_counts.get("spit_up_count", 0)), int(y_tots.get("spit_up_count", 0))),
-                "apnea_count": max(int(y_counts.get("apnea_count", 0)), int(y_tots.get("apnea_count", 0)))
-            }
+        if prev_day:
+            summary_dict["yesterday_sleep"] = prev_day
 
-        # Bổ sung cảnh báo Lịch Tiêm Chủng Quốc Gia & Dịch Vụ
-        if vaccine_tracker:
-            v_alert = vaccine_tracker.format_telegram_alert(b_date, cfg.get("baby_name", "Bé"))
-            if v_alert:
-                summary_dict["vaccine_alert_text"] = v_alert
-
-        # Bổ sung 1 Ngày 1 Câu Chuyện Ý Nghĩa & Dạy Con
+        # Bổ sung 1 Ngày 1 Câu Chuyện Ý Nghĩa — LIÊN KẾT ĐỘ TUỔI + BỐI CẢNH SỨC KHỎE 24H
         if daily_story_tracker:
             try:
+                ho_eval = (summary_dict.get("clinical_benchmarks") or {}).get("head_orientation", {})
+                due_v = vaccine_info.get("due_or_overdue_vaccines") or []
+                daily_context = {
+                    "total_sleep_hours": summary_dict.get("total_sleep_today_hours", 0.0),
+                    "cough_count": summary_dict.get("cough_count", 0),
+                    "choke_count": summary_dict.get("choke_risk_count", 0),
+                    "head_bias_side": ho_eval.get("dominant_side"),
+                    "has_urgent_vaccine": vaccine_info.get("has_urgent_due", False),
+                    "vaccine_names": ", ".join([v.get("name", "") for v in due_v[:2]]),
+                    "recently_vaccinated": len(vaccine_info.get("recently_injected_vaccines") or []) > 0,
+                }
                 story = daily_story_tracker.get_today_story(
                     gemini_verifier=gemini_verifier,
                     baby_name=cfg.get("baby_name", "Bé"),
-                    age_display=age_info.get("age_display", "")
+                    age_display=age_profile["age_display"],
+                    age_days=age_profile["total_days"],
+                    age_profile=age_profile,
+                    daily_context=daily_context,
                 )
                 if story:
                     summary_dict["daily_story"] = story
@@ -1492,9 +1563,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
         def _bg():
             try:
+                import baby_profile
                 cfg = load_config()
-                b_name = cfg.get("baby_name", "Bé A Siu")
-                enriched = _enrich_summary_with_health_metrics(summary_snapshot.copy())
+                b_name = cfg.get("baby_name", "Bé")
+                enriched = _enrich_summary_with_health_metrics(summary_snapshot.copy(), use_completed_cycle=True)
                 
                 # 1. Gọi bộ sinh báo cáo (Tự động kích hoạt Fallback Rule-based nếu Gemini API hết quota / bận)
                 res = None
@@ -1514,11 +1586,16 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                         print("[WebServer] 📌 Đã gửi và ghim Báo cáo Sức khỏe Buổi sáng lên Telegram!")
                         sent_report_ok = True
 
-                # 2. Gửi và ghim Câu Chuyện Ý Nghĩa Của Ngày (ĐỘC LẬP HOÀN TOÀN với trạng thái của Gemini)
+                # 2. Gửi và ghim Câu Chuyện Ý Nghĩa Của Ngày (Đã đồng bộ độ tuổi & bối cảnh)
                 story = enriched.get("daily_story")
                 if not story and daily_story_tracker:
-                    age_info = calculate_exact_age(cfg.get("baby_birth_date", "2026-09-05"))
-                    story = daily_story_tracker.get_today_story(baby_name=b_name, age_display=age_info.get("age_display", ""))
+                    age_prof = baby_profile.calculate_exact_age_profile(cfg.get("baby_birth_date", "2026-09-29"))
+                    story = daily_story_tracker.get_today_story(
+                        baby_name=b_name,
+                        age_display=age_prof["age_display"],
+                        age_days=age_prof["total_days"],
+                        age_profile=age_prof,
+                    )
 
                 if story and alert_manager is not None and daily_story_tracker:
                     time.sleep(2.0)
@@ -1551,7 +1628,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 if hasattr(sleep_tracker, "check_cycle_rollover"):
                     sleep_tracker.check_cycle_rollover(now_t)
 
-                # 1. Kể từ 07:00 sáng trở đi: Thu thập dữ liệu 24h & kích hoạt Gemini/Fallback chấm điểm gửi ghim Telegram
+                # 1. Kể từ 07:00 sáng trở đi: Thu thập dữ liệu 24h đồng nhất & gửi ghim Telegram
                 if now_dt.hour >= 7:
                     cur_cycle = getattr(sleep_tracker, "today_date", "")
                     rep = getattr(sleep_tracker, "daily_ai_report", None)
@@ -1570,7 +1647,8 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                             _ai_sleep_State["last_auto_date"] = cur_cycle
                             continue
 
-                        age_m = int(cfg.get("baby_age_months", 1))
+                        import baby_profile
+                        age_m = baby_profile.calculate_exact_age_profile(cfg.get("baby_birth_date", "2026-09-29"))["months"]
                         vis_st = vision_tracker.get_status() if vision_tracker else {}
                         aud_st = audio_detector.get_status() if audio_detector else {}
                         snap = sleep_tracker.get_summary(
@@ -1578,14 +1656,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                             is_crying=aud_st.get("is_crying", False),
                             age_months=age_m
                         )
-                        # Nếu vừa lật ngày mới mà thời gian ngủ < 2h và có dữ liệu 24h ngày hôm qua, dùng ngày hôm qua làm dữ liệu trọn vẹn
-                        if snap.get("total_sleep_today_hours", 0) < 2.0 and getattr(sleep_tracker, "daily_history", None) and len(sleep_tracker.daily_history) > 0:
-                            prev_day = sleep_tracker.daily_history[0]
-                            snap["total_sleep_today_hours"] = prev_day.get("total_sleep_hours", snap.get("total_sleep_today_hours", 0))
-                            snap["total_awake_today_hours"] = prev_day.get("total_awake_hours", snap.get("total_awake_today_hours", 0))
-                            snap["longest_nap_minutes"] = prev_day.get("longest_nap_minutes", snap.get("longest_nap_minutes", 0))
-                            snap["sleep_score"] = prev_day.get("sleep_score", snap.get("sleep_score", 85))
-                        print(f"[WebServer] ⏰ ĐÃ QUA 07:00 SÁNG (Hiện tại {now_dt.strftime('%H:%M')}): Tự động tổng hợp giấc ngủ 24h theo chuẩn AAP & gửi ghim Telegram...")
+                        print(f"[WebServer] ⏰ ĐÃ QUA 07:00 SÁNG (Hiện tại {now_dt.strftime('%H:%M')}): Tự động tổng hợp giấc ngủ & y khoa 24h đồng nhất gửi ghim Telegram...")
                         _trigger_morning_ai_sleep_report(snap)
 
                 # 2. Giám sát Cụm Biến Động Khẩn Cấp trong ngày (Micro-Triage)
@@ -1717,7 +1788,17 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         # 2. Đồng thời ghim Câu Chuyện Ý Nghĩa Của Ngày Hôm Đó (ghim song song)
         story = report.get("daily_story") if report else None
         if not story and daily_story_tracker:
-            story = daily_story_tracker.get_today_story(gemini_verifier=gemini_verifier, baby_name=b_name)
+            import baby_profile
+            b_date = cfg.get("baby_birth_date", "2026-09-29")
+            age_prof = baby_profile.calculate_exact_age_profile(b_date)
+            story = daily_story_tracker.get_today_story(
+                gemini_verifier=gemini_verifier,
+                baby_name=b_name,
+                age_display=age_prof["age_display"],
+                age_days=age_prof["total_days"],
+                age_profile=age_prof,
+                daily_context=_build_story_daily_context(b_date),
+            )
 
         if story and daily_story_tracker:
             def _async_pin_story():
@@ -1737,9 +1818,19 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             return {"success": False, "error": "Chưa khởi tạo Alert Manager"}
         if not daily_story_tracker:
             return {"success": False, "error": "Chưa khởi tạo DailyStoryTracker"}
+        import baby_profile
         cfg = load_config()
-        b_name = cfg.get("baby_name", "Bé A Siu")
-        story = daily_story_tracker.get_today_story(gemini_verifier=gemini_verifier, baby_name=b_name)
+        b_name = cfg.get("baby_name", "Bé")
+        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        age_prof = baby_profile.calculate_exact_age_profile(b_date)
+        story = daily_story_tracker.get_today_story(
+            gemini_verifier=gemini_verifier,
+            baby_name=b_name,
+            age_display=age_prof["age_display"],
+            age_days=age_prof["total_days"],
+            age_profile=age_prof,
+            daily_context=_build_story_daily_context(b_date),
+        )
         if story:
             st_text = daily_story_tracker.format_telegram_story(story, baby_name=b_name)
             alert_manager.send_telegram_text(st_text, pin=True, tag_recipients=True, unpin_old=False)
@@ -2857,28 +2948,53 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     # =========================================================================
     # DAILY STORY REST APIS (1 NGÀY 1 CÂU CHUYỆN Ý NGHĨA & DẠY CON)
     # =========================================================================
+    def _build_story_daily_context(b_date: str) -> dict:
+        v_info = _extract_vaccine_context(b_date)
+        due_v = v_info.get("due_or_overdue_vaccines") or []
+        counts = alert_manager.get_daily_event_counts() if alert_manager else {}
+        ho = sleep_tracker.get_head_orientation_stats() if sleep_tracker else {}
+        dom = ho.get("dominant_side")
+        dom_vi = "Trái" if dom == "left" else ("Phải" if dom == "right" else None)
+        return {
+            "total_sleep_hours": round(float(getattr(sleep_tracker, "total_sleep_today", 0.0)) / 3600.0, 1) if sleep_tracker else 0.0,
+            "cough_count": int(counts.get("cough_count", 0)),
+            "choke_count": int(counts.get("choke_risk_count", 0)),
+            "head_bias_side": dom_vi if ho.get("is_imbalanced") else None,
+            "has_urgent_vaccine": v_info.get("has_urgent_due", False),
+            "vaccine_names": ", ".join([v.get("name", "") for v in due_v[:2]]),
+            "recently_vaccinated": len(v_info.get("recently_injected_vaccines") or []) > 0,
+        }
+
     @app.get("/api/daily-story")
     def get_daily_story():
+        import baby_profile
         cfg = load_config()
-        b_date = cfg.get("baby_birth_date", "2026-09-05")
-        age_info = calculate_exact_age(b_date)
+        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        age_prof = baby_profile.calculate_exact_age_profile(b_date)
         story = daily_story_tracker.get_today_story(
             gemini_verifier=gemini_verifier,
             baby_name=cfg.get("baby_name", "Bé"),
-            age_display=age_info.get("age_display", "")
+            age_display=age_prof["age_display"],
+            age_days=age_prof["total_days"],
+            age_profile=age_prof,
+            daily_context=_build_story_daily_context(b_date),
         )
         return {"success": True, "story": story}
 
     @app.post("/api/daily-story/refresh")
     def refresh_daily_story():
+        import baby_profile
         cfg = load_config()
-        b_date = cfg.get("baby_birth_date", "2026-09-05")
-        age_info = calculate_exact_age(b_date)
+        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        age_prof = baby_profile.calculate_exact_age_profile(b_date)
         story = daily_story_tracker.get_today_story(
             gemini_verifier=gemini_verifier,
             baby_name=cfg.get("baby_name", "Bé"),
-            age_display=age_info.get("age_display", ""),
-            force_refresh=True
+            age_display=age_prof["age_display"],
+            force_refresh=True,
+            age_days=age_prof["total_days"],
+            age_profile=age_prof,
+            daily_context=_build_story_daily_context(b_date),
         )
         return {"success": True, "story": story}
 

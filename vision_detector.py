@@ -2225,8 +2225,15 @@ class VisionTracker:
             self.last_head_track_time = now_head_t
             self.head_orientation = self._detect_head_orientation(kpts_xy=kpts_xy, kpts_conf=kpts_conf, baby_face_info=baby_face_info)
             self.head_orientation_vi = "Nghiêng Trái" if self.head_orientation == "left" else ("Nghiêng Phải" if self.head_orientation == "right" else "Chính giữa")
-            if self.sleep_tracker is not None and self.sleep_tracker.current_state == "ASLEEP":
+            if (
+                self.sleep_tracker is not None
+                and self.sleep_tracker.current_state in ("ASLEEP", "AWAKE")
+                and not self.adult_holding
+                and not getattr(self, "tummy_time_active", False)
+            ):
                 self.sleep_tracker.update_head_orientation(self.head_orientation, dt_head)
+            if self.sleep_tracker is not None and self.breathing_bpm >= 20.0 and self.sleep_tracker.current_state == "ASLEEP":
+                self.sleep_tracker.last_valid_bpm = float(self.breathing_bpm)
 
             visible_limbs = int(np.sum(kpts_conf[[7, 8, 9, 10, 13, 14, 15, 16]] > 0.25))
             torso_y1 = int(box_xyxy[1] + (box_xyxy[3] - box_xyxy[1]) * 0.32)
@@ -2483,8 +2490,15 @@ class VisionTracker:
             self.last_head_track_time = now_head_t
             self.head_orientation = self._detect_head_orientation(baby_face_info=baby_face_info)
             self.head_orientation_vi = "Nghiêng Trái" if self.head_orientation == "left" else ("Nghiêng Phải" if self.head_orientation == "right" else "Chính giữa")
-            if self.sleep_tracker is not None and self.sleep_tracker.current_state == "ASLEEP":
+            if (
+                self.sleep_tracker is not None
+                and self.sleep_tracker.current_state in ("ASLEEP", "AWAKE")
+                and not self.adult_holding
+                and not getattr(self, "tummy_time_active", False)
+            ):
                 self.sleep_tracker.update_head_orientation(self.head_orientation, dt_head)
+            if self.sleep_tracker is not None and self.breathing_bpm >= 20.0 and self.sleep_tracker.current_state == "ASLEEP":
+                self.sleep_tracker.last_valid_bpm = float(self.breathing_bpm)
 
             # 2. KIỂM TRA ĐƯỜNG THỞ MŨI - MIỆNG (KHÔNG QUÉT NHẦM GỐI ÔM BÊN CẠNH)
             is_obstructed, foreign_ratio = self._check_body_obstruction(
