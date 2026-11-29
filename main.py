@@ -511,13 +511,9 @@ def main():
         print(f"[BabyGuard AI] 🌐 Link xem từ xa (4G/5G) đã sẵn sàng: {clean_url}")
         if _last_notified_tunnel_url[0] != clean_url:
             _last_notified_tunnel_url[0] = clean_url
-            acc_key = alert_manager.config.get("access_key") or alert_manager._load_access_key()
-            direct_cam_url = f"{clean_url}/cam/{acc_key}" if acc_key else clean_url
             msg = (
-                "🍼 <b>BABYGUARD AI — KẾT NỐI TỪ XA ĐÃ SẴN SÀNG!</b>\n\n"
-                f"📱 <b>Link xem camera từ xa trên 4G/5G:</b>\n👉 <a href='{direct_cam_url}'>{direct_cam_url}</a>\n\n"
-                f"🏠 <b>Link xem tại nhà (WiFi):</b>\n👉 http://localhost:{port}\n\n"
-                "<i>Ba mẹ có thể bấm trực tiếp vào link trên điện thoại khi ở ngoài để xem bé mọi lúc mọi nơi!</i>"
+                "🍼 <b>BabyGuard AI đã kết nối & sẵn sàng bảo vệ bé 24/7!</b>\n"
+                "<i>Ba mẹ bấm link bên dưới để xem camera mọi lúc mọi nơi (WiFi / 4G / 5G):</i>"
             )
             alert_manager.send_telegram_text(msg)
 
