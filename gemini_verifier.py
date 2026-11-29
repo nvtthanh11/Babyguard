@@ -1588,61 +1588,40 @@ Trả về đúng định dạng JSON:
             f"📋 <b>TỔNG HỢP SỨC KHỎE & GIẤC NGỦ BUỔI SÁNG (07:00) — {baby_name.upper()}</b>\n"
             f"👶 <i>Độ tuổi: {age_display} | Tổng quan đối chiếu WHO/AAP: <b>{he.get('overall_status', 'TỐT')}</b></i>\n"
             f"━━━━━━━━━━━━━━━━━━━\n\n"
-            f"📊 <b>1. GIẤC NGỦ, TƯ THẾ & AN TOÀN NÔI (AAP/AASM):</b>\n"
-            f"• Ghi nhận qua Camera: <b>{ctx['total_sleep']}h ngủ</b> | <b>{ctx['total_awake']}h thức</b> ({st_eval['sleep_badge']} {st_eval['sleep_status_vi']})\n"
-            f"{unmonitored_text}"
-            f"• Cữ dài nhất: <b>{ctx['longest_nap']} phút</b> | Điểm giấc ngủ AI: <b>{ctx['sleep_score']}/100</b> ({deep_ratio}% NREM • {rem_ratio}% REM)\n"
+            f"📊 <b>1. GIẤC NGỦ, NGHIÊNG ĐẦU & AN TOÀN NÔI (AAP/AASM):</b>\n"
+            f"• Camera ghi nhận: <b>{ctx['total_sleep']}h ngủ</b> | <b>{ctx['total_awake']}h thức</b>"
+            + (f" (Máy tắt ~{ctx['camera_offline']}h)" if ctx["camera_offline"] > 0.5 else "") + "\n"
+            f"• Cữ dài nhất: <b>{ctx['longest_nap']}p</b> | Điểm AI: <b>{ctx['sleep_score']}/100</b> ({deep_ratio}% NREM • {rem_ratio}% REM)\n"
             f"{ho_line}"
-            f"• <b>An toàn tư thế ngủ (Lật sấp / Che mặt):</b> <b>{sp_eval['badge_symbol']} {sp_eval['status_vi']}</b>\n"
-            f"• <b>Vận động Tummy Time:</b> <b>{ctx['tummy_mins']} phút</b> ({st_eval['tummy_badge']} {st_eval['tummy_status_vi']})\n"
+            f"• <b>An toàn tư thế ngủ (AAP SIDS):</b> <b>{sp_eval['badge_symbol']} {sp_eval['status_vi']}</b>\n"
+            f"• <b>Tummy Time:</b> <b>{ctx['tummy_mins']}p</b> ({st_eval['tummy_badge']} {st_eval['tummy_status_vi']})\n"
             f"👉 <i>{summary_vi}</i>\n\n"
             f"🫁 <b>2. HÔ HẤP, HO, SẶC/TRỚ & ĐỐI CHIẾU Y KHOA (WHO/BTS/AHA):</b>\n"
             f"• <b>Nhịp thở khi ngủ:</b> <b>{ctx['bpm_display_str']}</b> ({rp_eval['badge_symbol']} {rp_eval['status_vi']})\n"
-            f"• <b>Cơn ho (Chuẩn BTS/CHEST ≤ 10/24h):</b> <b>{ctx['cough_count']} lần</b> — <b>{cg_eval['badge_symbol']} {cg_eval['status_vi']}</b>\n"
-            f"• <b>Sặc sữa / Trớ sữa (Chuẩn AHA = 0 sặc):</b> <b>{ctx['choke_count']} sặc</b> | <b>{ctx['spit_up_count']} trớ</b> — <b>{ck_eval['badge_symbol']} {ck_eval['status_vi']}</b>\n"
-            f"• <b>Tiếng ọ ẹ REM/Moro (Chuẩn AAP 15-35/24h):</b> <b>{ctx['whimper_count']} lần</b> — <b>{wh_eval['badge_symbol']} {wh_eval['status_vi']}</b> | Khóc: <b>{ctx['crying_count']} lần</b>\n"
+            f"• <b>Cơn ho (Chuẩn BTS ≤ 10/24h):</b> <b>{ctx['cough_count']} lần</b> — <b>{cg_eval['badge_symbol']} {cg_eval['status_vi']}</b>\n"
+            f"• <b>Sặc / Trớ (Chuẩn AHA = 0 sặc):</b> <b>{ctx['choke_count']} sặc</b> | <b>{ctx['spit_up_count']} trớ</b> — <b>{ck_eval['badge_symbol']} {ck_eval['status_vi']}</b>\n"
+            f"• <b>Ọ ẹ REM (Chuẩn AAP 15-35):</b> <b>{ctx['whimper_count']} lần</b> ({wh_eval['badge_symbol']}) | Khóc: <b>{ctx['crying_count']} lần</b>\n"
             f"{cluster_tele_part}"
             f"👉 <i>{reflux_vi}</i>\n\n"
-            f"📈 <b>3. THỂ TRẠNG & TĂNG TRƯỞNG (CHUẨN WHO):</b>\n"
-            f"• Số đo mới nhất: <b>{ctx['growth'].get('weight_kg', 'N/A')} kg</b> | <b>{ctx['growth'].get('height_cm', 'N/A')} cm</b>\n"
+            f"📈 <b>3. THỂ TRẠNG & TĂNG TRƯỞNG (WHO):</b> <b>{ctx['growth'].get('weight_kg', 'N/A')} kg</b> | <b>{ctx['growth'].get('height_cm', 'N/A')} cm</b>\n"
             f"👉 <i>{growth_vi}</i>\n\n"
-            f"🎯 <b>4. KẾT LUẬN CHĂM SÓC & NHỮNG ĐIỂM BA MẸ CẦN ĐỂ Ý HÔM NAY:</b>\n"
+            f"🎯 <b>4. KẾT LUẬN CHĂM SÓC & ĐIỂM CẦN ĐỂ Ý HÔM NAY:</b>\n"
         )
-        for w in watches[:4]:
-            tele_msg += f"• {w['icon']} <b>{w['title']}:</b> {w['detail']}\n"
+        for w in watches[:3]:
+            tele_msg += f"• {w['icon']} <b>{w['title']}</b>\n"
         if care_conclusion_vi:
             tele_msg += f"👉 <i>{care_conclusion_vi}</i>\n"
 
         tele_msg += (
-            f"\n⏰ <b>5. LỊCH SINH HOẠT & CỬA SỔ THỨC ({ctx['clin_std']['wake_window_label_vi']}):</b>\n"
-            f"👉 <i>{schedule_vi}</i>\n\n"
-            f"💡 <b>HÀNH ĐỘNG CHĂM SÓC ƯU TIÊN HÔM NAY:</b>\n"
+            f"\n⏰ <b>5. LỊCH SINH HOẠT ({ctx['clin_std']['wake_window_label_vi']}):</b> <i>{schedule_vi}</i>\n\n"
+            f"💡 <b>VIỆC BA MẸ ƯU TIÊN HÔM NAY:</b>\n"
         )
         final_tips = tips_vi if tips_vi else actions
-        for idx, tip in enumerate(final_tips[:4], 1):
+        for idx, tip in enumerate(final_tips[:3], 1):
             tele_msg += f" {idx}. {tip}\n"
 
-        story = sleep_summary.get("daily_story")
-        if story and story.get("title") and story.get("content"):
-            st_title = story.get("title")
-            st_src = story.get("source") or story.get("category") or "Truyện theo độ tuổi"
-            st_cnt = story.get("content")
-            st_lesson = story.get("parenting_lesson", "")
-            st_prompt = story.get("baby_talk_prompt", "")
-            tele_msg += (
-                f"\n📖 <b>6. CÂU CHUYỆN & TÂM LÝ ĐÚNG ĐỘ TUỔI ({age_display}):</b>\n"
-                f"✨ <b>{st_title}</b> <i>({st_src})</i>\n"
-                f"\"{st_cnt}\"\n"
-                f"🌱 <b>Tâm lý & Tương tác đúng tuổi:</b> <i>{st_lesson}</i>\n"
-            )
-            if st_prompt:
-                tele_msg += f"💬 <b>Thủ thỉ cùng con:</b> <i>\"{st_prompt}\"</i>\n"
-
         tele_msg += (
-            f"\n📚 <b>TRÍCH NGUỒN NGHIÊN CỨU Y KHOA:</b>\n"
-            f"<i>• {citations[0]}\n"
-            f"• {citations[1]}\n"
-            f"• {citations[2]}</i>\n"
+            f"\n📚 <b>Nguồn đối chiếu:</b> <i>WHO IMCI/2006, AAP 2022, AASM, BTS, CHEST, AHA PALS.</i>\n"
         )
 
         v_alert = sleep_summary.get("vaccine_alert_text", "")
@@ -1650,10 +1629,8 @@ Trả về đúng định dạng JSON:
             tele_msg = f"{v_alert}\n━━━━━━━━━━━━━━━━━━━\n\n" + tele_msg
 
         medical_disclaimer = (
-            "⚠️ <b>LƯU Ý THAM KHẢO Y KHOA:</b>\n"
-            "<i>BabyGuard AI không phải là bác sĩ. Các phân tích trên được tổng hợp hoàn toàn dựa trên thông số hệ thống đo được "
-            "đối chiếu với tài liệu công bố của WHO, AAP, AASM, BTS, CHEST và AHA chỉ mang tính tham khảo hỗ trợ ba mẹ. "
-            "Khi bé có biểu hiện bất thường (sốt, thở nhanh, rút lõm ngực, bỏ bú, ho kéo dài), ba mẹ cần đưa bé đi khám trực tiếp Bác sĩ chuyên khoa Nhi hoặc cơ sở y tế gần nhất.</i>"
+            "⚠️ <i>BabyGuard AI không phải bác sĩ; nội dung chỉ mang tính tham khảo dựa trên tài liệu WHO/AAP/BTS/AHA. "
+            "Nếu bé sốt, thở nhanh, rút lõm ngực hoặc ho kéo dài, ba mẹ hãy đưa bé khám Bác sĩ Nhi ngay.</i>"
         )
         tele_msg += f"\n{medical_disclaimer}\n"
         return tele_msg
