@@ -78,46 +78,118 @@
         ::-webkit-scrollbar-thumb:hover { background: #334155; }
 
         /* =========================================================================
-           APPLE HEALTH PRO / STUDIO DARK PALETTE & ELEVATION
+           BETTER-COLORS + COLOR-THEORY: 60-30-10 MONOCHROME STUDIO DARK SYSTEM
+           - 60% Neutral Canvas:   #0B0D12
+           - 30% Neutral Surfaces: #14171F (hover #1B1F2A) + 1px hairline border
+           - 10% Semantic Only:    Safe (#34D399) / Warning (#FBBF24) / Danger (#FB7185) / Accent (#38BDF8)
+           - Zero Rainbow Gradients, Zero Neon Borders, Zero Layout Changes
            ========================================================================= */
         html.dark body {
-            background-color: #0B0D14;
-            color: #F8FAFC;
+            background-color: #0B0D12 !important;
+            color: #E2E8F0 !important;
         }
         html.dark .bg-obsidian {
-            background-color: #0B0D14 !important;
+            background-color: #0B0D12 !important;
         }
-        html.dark .bg-cardbg {
-            background-color: #131722 !important;
+        html.dark .bg-cardbg,
+        html.dark .bg-slate-900\/80,
+        html.dark .bg-slate-900\/90,
+        html.dark .bg-slate-900\/60,
+        html.dark .bg-slate-900\/50 {
+            background-color: #14171F !important;
             border-color: rgba(255, 255, 255, 0.08) !important;
         }
-        html.dark .border-bordercol {
-            border-color: rgba(255, 255, 255, 0.08) !important;
-        }
-        html.dark .border-purple-500\/25,
-        html.dark .border-purple-500\/30 {
-            border-color: rgba(167, 139, 250, 0.22) !important;
-        }
-        html.dark .border-cyan-500\/30 {
-            border-color: rgba(56, 189, 248, 0.20) !important;
-        }
-        html.dark .border-emerald-500\/30,
-        html.dark .border-emerald-500\/40 {
-            border-color: rgba(52, 211, 153, 0.22) !important;
-        }
-        html.dark .border-amber-500\/30 {
-            border-color: rgba(251, 191, 36, 0.22) !important;
-        }
-        html.dark .border-indigo-500\/30 {
-            border-color: rgba(129, 140, 248, 0.22) !important;
+        html.dark .bg-cardhover {
+            background-color: #1B1F2A !important;
         }
 
-        /* Apple Specular Edge & Ambient Glow Softening */
+        /* Tame Rainbow Card Gradients -> Calm Monochrome Studio Surface */
+        html.dark div[class*="bg-gradient-to-"],
+        html.dark section[class*="bg-gradient-to-"],
+        html.dark aside[class*="bg-gradient-to-"] {
+            background-image: none !important;
+            background-color: #14171F !important;
+        }
+        /* Keep primary CTA buttons clean Apple Ceramic / single muted accent */
+        html.dark button[class*="bg-gradient-to-"],
+        html.dark a[class*="bg-gradient-to-"] {
+            background-image: none !important;
+            background-color: #F1F5F9 !important;
+            color: #0B0D12 !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+        }
+        html.dark button[class*="bg-gradient-to-"]:hover,
+        html.dark a[class*="bg-gradient-to-"]:hover {
+            background-color: #FFFFFF !important;
+        }
+
+        /* Tame Decorative Rainbow Backgrounds (Purple, Indigo, Pink, Fuchsia, Cyan, Teal, Violet, Blue washes) */
+        html.dark [class*="bg-purple-"],
+        html.dark [class*="bg-indigo-"],
+        html.dark [class*="bg-violet-"],
+        html.dark [class*="bg-pink-"],
+        html.dark [class*="bg-fuchsia-"],
+        html.dark [class*="bg-cyan-"],
+        html.dark [class*="bg-teal-"],
+        html.dark [class*="bg-blue-950"],
+        html.dark [class*="bg-emerald-950"] {
+            background-color: rgba(255, 255, 255, 0.04) !important;
+        }
+
+        /* Uniform Crisp 1px Hairline Borders (No Neon Multi-Color Borders) */
+        html.dark .border-bordercol,
+        html.dark [class*="border-purple-"],
+        html.dark [class*="border-indigo-"],
+        html.dark [class*="border-violet-"],
+        html.dark [class*="border-pink-"],
+        html.dark [class*="border-fuchsia-"],
+        html.dark [class*="border-cyan-"],
+        html.dark [class*="border-teal-"],
+        html.dark [class*="border-blue-"] {
+            border-color: rgba(255, 255, 255, 0.09) !important;
+        }
+        /* Keep subtle semantic borders ONLY for true status (emerald/amber/rose) */
+        html.dark [class*="border-emerald-"] {
+            border-color: rgba(52, 211, 153, 0.20) !important;
+        }
+        html.dark [class*="border-amber-"] {
+            border-color: rgba(251, 191, 36, 0.22) !important;
+        }
+        html.dark [class*="border-rose-"],
+        html.dark [class*="border-red-"] {
+            border-color: rgba(251, 113, 133, 0.25) !important;
+        }
+
+        /* Tame Neon Rainbow Text -> High-Contrast Neutral Hierarchy (WCAG AA >= 7:1) */
+        html.dark .text-purple-300, html.dark .text-purple-400,
+        html.dark .text-indigo-300, html.dark .text-indigo-400,
+        html.dark .text-violet-300, html.dark .text-violet-400,
+        html.dark .text-pink-300, html.dark .text-pink-400,
+        html.dark .text-fuchsia-300, html.dark .text-fuchsia-400,
+        html.dark .text-teal-300, html.dark .text-teal-400 {
+            color: #CBD5E1 !important;
+        }
+        html.dark .text-cyan-300, html.dark .text-cyan-400,
+        html.dark .text-sky-300, html.dark .text-sky-400 {
+            color: #7DD3FC !important;
+        }
+        html.dark .text-emerald-300, html.dark .text-emerald-400 {
+            color: #6EE7B7 !important;
+        }
+        html.dark .text-amber-300, html.dark .text-amber-400 {
+            color: #FCD34D !important;
+        }
+        html.dark .text-rose-300, html.dark .text-rose-400 {
+            color: #FDA4AF !important;
+        }
+
+        /* Remove Flashy Colored Glows & Specular Noise */
         .pro-card-glow::before {
-            background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.01) 45%, rgba(255, 255, 255, 0.08) 100%) !important;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.10) 0%, transparent 45%, rgba(255, 255, 255, 0.04) 100%) !important;
         }
         .ambient-glow-stage {
-            background: radial-gradient(circle, rgba(56, 189, 248, 0.04) 0%, rgba(167, 139, 250, 0.02) 45%, transparent 70%) !important;
+            background: none !important;
         }
         
         /* iOS-Style Toggle Switch */
