@@ -1392,9 +1392,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         if not vaccine_tracker:
             return {"due_or_overdue_vaccines": [], "has_urgent_due": False, "recently_injected_vaccines": []}
         try:
+            from datetime import date as _date
             sched = vaccine_tracker.get_schedule(b_date)
             recent = []
-            today_d = date.today()
+            today_d = _date.today()
             for ms in sched.get("milestones", []):
                 for v in ms.get("vaccines", []):
                     if v.get("completed") and v.get("injected_date"):
