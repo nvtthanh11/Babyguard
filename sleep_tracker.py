@@ -408,6 +408,10 @@ class SleepTracker:
         self.head_orientation_seconds = {"left": 0.0, "right": 0.0, "center": 0.0}
         self.tummy_time_seconds = 0.0
         self.periodic_breathing_count = 0
+        self.yawn_total = 0
+        self.pain_peak = 0.0
+        self.noise_loud_seconds = 0.0
+        self._last_yawn_record_ts = 0.0
         self.sessions = []
         self.daily_history = []  # Lịch sử tổng kết các ngày trước
         self.daily_ai_report = None  # Báo cáo phân tích chuyên sâu cuối ngày của Gemini AI
@@ -468,6 +472,9 @@ class SleepTracker:
                         }
                     self.tummy_time_seconds = float(data.get("tummy_time_seconds", 0.0))
                     self.periodic_breathing_count = int(data.get("periodic_breathing_count", 0))
+                    self.yawn_total = int(data.get("yawn_total", 0))
+                    self.pain_peak = float(data.get("pain_peak", 0.0))
+                    self.noise_loud_seconds = float(data.get("noise_loud_seconds", 0.0))
                     raw_sessions = data.get("sessions", [])
                     clean_sessions = [s for s in raw_sessions if float(s.get("duration_minutes", 0)) >= 3.0]
                     self.sessions = clean_sessions
@@ -496,7 +503,12 @@ class SleepTracker:
                         "total_awake_hours": prev_awake_h,
                         "wake_count": len(prev_sessions),
                         "longest_nap_minutes": round(longest_m, 1),
-                        "sleep_score": 92 if prev_sleep_h >= 10 else 85
+                        "sleep_score": 92 if prev_sleep_h >= 10 else 85,
+                        "tummy_time_minutes": round(float(data.get("tummy_time_seconds", 0.0)) / 60.0, 1),
+                        "periodic_breathing_count": int(data.get("periodic_breathing_count", 0)),
+                        "yawn_total": int(data.get("yawn_total", 0)),
+                        "pain_peak": round(float(data.get("pain_peak", 0.0)), 3),
+                        "noise_loud_minutes": round(float(data.get("noise_loud_seconds", 0.0)) / 60.0, 1),
                     })
                     self.daily_history = self.daily_history[:14]
             except Exception as e:
@@ -515,6 +527,10 @@ class SleepTracker:
             },
             "tummy_time_seconds": round(float(self.tummy_time_seconds), 1),
             "periodic_breathing_count": int(self.periodic_breathing_count),
+            "yawn_total": int(getattr(self, "yawn_total", 0)),
+            "pain_peak": round(float(getattr(self, "pain_peak", 0.0)), 3),
+            "noise_loud_seconds": round(float(getattr(self, "noise_loud_seconds", 0.0)), 1),
+            "noise_loud_minutes": round(float(getattr(self, "noise_loud_seconds", 0.0)) / 60.0, 1),
             "current_state": self.current_state,
             "state_since": self.state_since,
             "rem_twitch_count": self.rem_twitch_count,
@@ -644,6 +660,24 @@ class SleepTracker:
             "advice_vi": advice_vi
         }
 
+    def update_v3_telemetry(
+        self,
+        yawn_detected: bool = False,
+        pain_score: float = 0.0,
+        noise_too_loud: bool = False,
+        dt: float = 0.0,
+    ):
+        """Tích lũy thống kê v3.0 trong chu kỳ 24h (số lần ngáp, đỉnh điểm nhăn đau PIPP, số phút phòng ồn > 55 dB)."""
+        now = time.time()
+        with self.lock:
+            if yawn_detected and (now - getattr(self, "_last_yawn_record_ts", 0.0)) >= 8.0:
+                self._last_yawn_record_ts = now
+                self.yawn_total = int(getattr(self, "yawn_total", 0)) + 1
+            if pain_score and float(pain_score) > float(getattr(self, "pain_peak", 0.0)):
+                self.pain_peak = round(float(pain_score), 3)
+            if noise_too_loud and 0.0 < dt <= 5.0:
+                self.noise_loud_seconds = float(getattr(self, "noise_loud_seconds", 0.0)) + float(dt)
+
     def record_periodic_breathing(self, pause_seconds: float = 6.0):
         """
         Ghi nhận hiện tượng 'Thở chu kỳ sơ sinh lành tính (Periodic Breathing)':
@@ -761,6 +795,9 @@ class SleepTracker:
                     "head_orientation": prev_ho_stats,
                     "tummy_time_minutes": prev_tummy_mins,
                     "periodic_breathing_count": int(getattr(self, "periodic_breathing_count", 0)),
+                    "yawn_total": int(getattr(self, "yawn_total", 0)),
+                    "pain_peak": round(float(getattr(self, "pain_peak", 0.0)), 3),
+                    "noise_loud_minutes": round(float(getattr(self, "noise_loud_seconds", 0.0)) / 60.0, 1),
                     "avg_bpm": round(float(getattr(self, "last_valid_bpm", 0.0)), 1)
                 })
                 self.daily_history = self.daily_history[:14]
@@ -771,6 +808,9 @@ class SleepTracker:
                 self.head_orientation_seconds = {"left": 0.0, "right": 0.0, "center": 0.0}
                 self.tummy_time_seconds = 0.0
                 self.periodic_breathing_count = 0
+                self.yawn_total = 0
+                self.pain_peak = 0.0
+                self.noise_loud_seconds = 0.0
                 self.sessions = []
                 self.daily_ai_report = None
                 self.delta_tracker.check_rollover(cur_cycle_date)
@@ -882,13 +922,13 @@ class SleepTracker:
                 else:
                     pending_dur = now - self.pending_since
                     if self.current_state == "ASLEEP" and raw_target == "AWAKE":
-                        # Chuyển tức thì sang THỨC:
-                        # - Nếu phát hiện Mắt mở: chỉ cần 0.5s (1-2 khung hình) là báo thức ngay!
-                        # - Nếu bé cười / khóc / Gemini xác nhận: 2.0s
-                        # - Nếu bé ọ ẹ / có âm thanh: 4.0s
-                        # - Nếu từ vận động cơ thể (vung tay chân): 8.0s - 10.0s
+                        # Chống nhiễu chuyển thức giả ban đêm (IR noise / single-frame glitch):
+                        # - Mắt mở liên tục: bắt buộc giữ >= 2.0s thay vì 0.5s để loại bỏ nhiễu 1 frame ban đêm
+                        # - Bé cười / khóc / Gemini xác nhận: 2.0s
+                        # - Bé ọ ẹ / có âm thanh: 4.0s
+                        # - Vận động cơ thể (vung tay chân): 8.0s - 10.0s
                         if is_awake_face:
-                            required_wait = 0.5
+                            required_wait = 2.0
                         elif is_smiling or is_crying or gemini_confirms_awake:
                             required_wait = 2.0
                         elif is_vocalizing:
@@ -1301,6 +1341,9 @@ class SleepTracker:
                 "head_orientation": self.get_head_orientation_stats(),
                 "tummy_time": self.get_tummy_time_stats(age_months),
                 "periodic_breathing_count": int(getattr(self, "periodic_breathing_count", 0)),
+                "yawn_total": int(getattr(self, "yawn_total", 0)),
+                "pain_peak": round(float(getattr(self, "pain_peak", 0.0)), 3),
+                "noise_loud_minutes": round(float(getattr(self, "noise_loud_seconds", 0.0)) / 60.0, 1),
                 "delta_summary": self.delta_tracker.get_cluster_summary(),
                 "wake_window": {
                     "optimal_minutes": wake_window_optimal,

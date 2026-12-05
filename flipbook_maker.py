@@ -334,8 +334,41 @@ def _build_audio(n_flips, first_flip_frame, total_frames, music_file=None, seed=
 
 
 # ---------------------------------------------------------------- Main
-def make_flipbook_video(image_paths, out_mp4, title="Bé A Siu - Hành Trình Khôn Lớn",
-                        subtitle=None, music_file=None, thumb_path=None):
+def _filter_privacy_approved_images(image_paths):
+    """Lọc lớp bảo vệ thứ 2: chỉ cho phép ảnh đã qua kiểm duyệt (approved, privacy_safe, score >= 8)."""
+    meta_map = {}
+    try:
+        from gemini_verifier import GeminiHybridVerifier
+        meta_map = GeminiHybridVerifier.load_moments_metadata() or {}
+    except Exception:
+        meta_map = {}
+
+    if not meta_map:
+        return []
+
+    approved_paths = []
+    for p in image_paths:
+        if not p or not os.path.exists(p) or "rejected_backup" in p:
+            continue
+        base = os.path.basename(p)
+        parent = os.path.basename(os.path.dirname(p))
+        rel = f"{parent}/{base}"
+        m_info = meta_map.get(base) or meta_map.get(rel)
+        if not isinstance(m_info, dict):
+            continue
+        try:
+            score = int(m_info.get("aesthetic_score", 0) or 0)
+        except Exception:
+            score = 0
+        if bool(m_info.get("approved", False)) and bool(m_info.get("privacy_safe", False)) and score >= 8:
+            approved_paths.append(p)
+    return approved_paths
+
+
+def make_flipbook_video(image_paths, out_mp4, title="Hành Trình Khôn Lớn Của Bé",
+                        subtitle=None, music_file=None, thumb_path=None, enforce_privacy_gate=True):
+    if enforce_privacy_gate:
+        image_paths = _filter_privacy_approved_images(image_paths)
     pages = []
     for p in image_paths:
         try:
@@ -346,7 +379,7 @@ def make_flipbook_video(image_paths, out_mp4, title="Bé A Siu - Hành Trình Kh
         if pg is not None:
             pages.append(pg)
     if len(pages) < 2:
-        raise ValueError("Không đủ ảnh hợp lệ để tạo video lật sách.")
+        raise ValueError("Không đủ ảnh đạt chuẩn riêng tư & thẩm mỹ (>= 8/10) để tạo video lật sách.")
 
     subtitle = subtitle or datetime.now().strftime("Tháng %m/%Y")
     cover = _make_cover_page(title, subtitle)

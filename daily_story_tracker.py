@@ -278,8 +278,16 @@ class DailyStoryTracker:
         except Exception as e:
             print(f"[DailyStoryTracker] Lỗi ghi {self.data_file}: {e}")
 
-    def format_telegram_story(self, story: dict, baby_name: str = "Bé A Siu") -> str:
-        """Định dạng câu chuyện thành một tin nhắn độc lập chuẩn đẹp, trang nhã để gửi & ghim Telegram."""
+    def format_telegram_story(
+        self,
+        story: dict,
+        baby_name: str = "Bé Yêu",
+        include_pin_footer: bool = True,
+    ) -> str:
+        """
+        Định dạng Tin 3 (07:00 Sáng) — Câu chuyện gắn kết (350-550 từ) + Tâm lý phát triển đúng tuổi
+        + Lời thủ thỉ bên nôi + Chú thích tin ghim kèm lệnh `/`, đảm bảo gọn dưới 3,850 ký tự Telegram.
+        """
         title = story.get("title", "1 Ngày 1 Câu Chuyện").strip()
         cat = story.get("category", "Nhân Cách & Đạo Đức").strip()
         src = story.get("source", "Kho tàng Văn học").strip()
@@ -289,27 +297,38 @@ class DailyStoryTracker:
         prompt = story.get("baby_talk_prompt", "").strip()
         date_str = story.get("date", datetime.now().strftime("%Y-%m-%d"))
         theme_name = story.get("theme_name", cat).strip()
+        age_stage_name = story.get("age_stage_name", "").strip()
 
-        msg = (
-            f"📖 <b>1 NGÀY 1 CÂU CHUYỆN Ý NGHĨA CHO CON — {baby_name.upper()}</b>\n"
+        header = (
+            f"📖 <b>[3/3] CÂU CHUYỆN GẮN KẾT &amp; TÂM LÝ TRẺ — {baby_name.upper()}</b>\n"
             f"📅 <i>Ngày: {date_str} | Trụ cột: {theme_name}</i>\n"
-            f"━━━━━━━━━━━━━━━━━━━\n\n"
+            + (f"🧠 <i>Đồng bộ: {age_stage_name}</i>\n" if age_stage_name else "")
+            + f"━━━━━━━━━━━━━━━━━━━\n\n"
             f"✨ <b>{title.upper()}</b>\n"
             f"🏛 <i>Nguồn: {src}</i>\n"
+            + (f"💬 <i>\"{quote}\"</i>\n\n" if quote else "\n")
         )
-        if quote:
-            msg += f"💬 <i>\"{quote}\"</i>\n\n"
-        else:
-            msg += "\n"
 
-        msg += f"{content}\n\n"
-        msg += f"━━━━━━━━━━━━━━━━━━━\n"
+        tail = "\n\n━━━━━━━━━━━━━━━━━━━\n"
         if lesson:
-            msg += f"🌱 <b>BÀI HỌC NUÔI DẠY CON DÀNH CHO BA MẸ:</b>\n{lesson}\n\n"
+            tail += f"🧠 <b>TÂM LÝ PHÁT TRIỂN ĐÚNG LỨA TUỔI:</b>\n{lesson}\n\n"
         if prompt:
-            msg += f"🤱 <b>LỜI THỦ THỈ BÊN NÔI CHO {baby_name.upper()}:</b>\n<i>\"{prompt}\"</i>\n"
+            tail += f"🤱 <b>LỜI THỦ THỈ BÊN NÔI CHO {baby_name.upper()}:</b>\n<i>\"{prompt}\"</i>\n"
+        if include_pin_footer:
+            tail += (
+                "\n📌 <b>Chú thích tin ghim:</b> "
+                "<i>Gõ nhanh trên Telegram để tra cứu &amp; ghi sổ tay 1 chạm: "
+                "/ho • /sac • /oe • /ngu • /truyen • /bu • /ta • /sot • /ghitro • /help</i>"
+            )
 
-        return msg
+        # Tính ngân sách động cho nội dung truyện để KHÔNG BAO GIỜ bị cắt mất Tâm lý / Thủ thỉ / Chú thích tin ghim
+        max_content_chars = max(800, 3780 - len(header) - len(tail))
+        if len(content) > max_content_chars:
+            cut = content[:max_content_chars]
+            last_dot = max(cut.rfind("."), cut.rfind("!"), cut.rfind("?"))
+            content = (cut[: last_dot + 1] if last_dot > int(max_content_chars * 0.65) else cut.rstrip()) + "…"
+
+        return header + content + tail
 
     def log_story_history(self, story: dict, context: str = "System", telegram_pinned: bool = False):
         """Ghi nhận lịch sử câu chuyện vào tệp logs/daily_stories_history.log."""
@@ -418,7 +437,20 @@ class DailyStoryTracker:
         """
         Kho truyện ru dịu dàng, giàu nhạc điệu, đúng tâm lý phát triển cho bé 0–6 tháng tuổi
         (Gắn kết an toàn Secure Attachment & Giao tiếp giác quan Parentese).
+        Tuyệt đối không áp dụng cho trẻ >= 7 tháng tuổi.
         """
+        if stage_info and stage_info.get("stage_id") not in ("newborn_0_3m", "sensory_4_6m"):
+            fb = CURATED_FALLBACK_STORIES[weekday % len(CURATED_FALLBACK_STORIES)].copy()
+            ctx_note = self._build_whisper_context_sentence(daily_context)
+            fb["parenting_lesson"] = (
+                f"Tâm lý phát triển đúng lứa tuổi ({age_display}): {stage_info.get('psychology_focus_vi', '')}"
+            )
+            fb["baby_talk_prompt"] = (
+                f"{baby_name} yêu thương của ba mẹ ơi, {ctx_note}"
+                f"ba mẹ luôn đồng hành lắng nghe và kể cho con nghe những câu chuyện đẹp mỗi ngày."
+            )
+            return fb
+
         infant_stories = [
             {
                 "id": "infant_sunbeam",
@@ -584,11 +616,15 @@ class DailyStoryTracker:
         weekday = target_pillar["weekday"]
         matched_fallback = None
         buffer_file = os.path.join(BASE_DIR, "story_buffer.json")
+        age_months_num = int(age_profile.get("months", 2))
         if os.path.exists(buffer_file):
             try:
                 with open(buffer_file, "r", encoding="utf-8") as bf:
                     buf_list = json.load(bf)
                 for idx, b_item in enumerate(buf_list):
+                    # Không bao giờ gán nhầm truyện sơ sinh (infant_*) cho trẻ >= 7 tháng tuổi
+                    if age_months_num >= 7 and str(b_item.get("id", "")).startswith("infant_"):
+                        continue
                     if b_item.get("weekday") == weekday:
                         matched_fallback = b_item.copy()
                         buf_list.pop(idx)

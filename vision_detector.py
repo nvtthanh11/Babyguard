@@ -10,7 +10,48 @@ import numpy as np
 import torch
 from scipy.signal import butter, filtfilt
 from PIL import Image, ImageDraw, ImageFont
-from ultralytics import YOLO
+try:
+    from ultralytics import YOLO
+except ImportError:
+    YOLO = None
+
+
+class _OnnxArrayWrapper:
+    """Bộ bọc nhẹ tương thích .cpu().numpy() của Ultralytics cho đầu ra ONNX Runtime."""
+    def __init__(self, arr: np.ndarray):
+        self._arr = np.asarray(arr, dtype=np.float32)
+
+    def cpu(self):
+        return self
+
+    def numpy(self):
+        return self._arr
+
+
+class _OnnxBoxItem:
+    def __init__(self, xyxy: np.ndarray, conf: float = 0.85):
+        self.xyxy = [_OnnxArrayWrapper(xyxy)]
+        self.conf = [float(conf)]
+
+
+class _OnnxKeypointsWrapper:
+    def __init__(self, kpts_xy: np.ndarray, kpts_conf: np.ndarray):
+        if len(kpts_xy) > 0:
+            merged = np.concatenate([kpts_xy, kpts_conf[:, :, None]], axis=2).astype(np.float32)
+            self.data = [_OnnxArrayWrapper(merged[i]) for i in range(len(merged))]
+        else:
+            self.data = []
+
+
+class _OnnxPoseResult:
+    """Chuyển đổi kết quả (boxes_xyxy, kpts_xy, kpts_conf) của RTMPose-s ONNX sang giao diện tương thích YOLO."""
+    def __init__(self, boxes_xyxy: np.ndarray, kpts_xy: np.ndarray, kpts_conf: np.ndarray):
+        n = min(len(boxes_xyxy), len(kpts_xy))
+        self.boxes = []
+        for i in range(n):
+            c = float(np.mean(kpts_conf[i])) if len(kpts_conf[i]) > 0 else 0.75
+            self.boxes.append(_OnnxBoxItem(boxes_xyxy[i], conf=max(0.35, min(0.99, c))))
+        self.keypoints = _OnnxKeypointsWrapper(kpts_xy[:n], kpts_conf[:n])
 
 
 if getattr(sys, 'frozen', False):
@@ -203,25 +244,41 @@ class VisionTracker:
         self.room_brightness = 128.0
         self.room_light_status_vi = "Ánh sáng bình thường"
         self.night_enhance_active = False
+        self.is_ir_monochrome = False
         self.is_yawning_face = False
         self.yawn_count_15m = 0
         self.is_in_pain_face = False
         self.pain_score_face = 0.0
         self.head_yaw_3d = "center"
         self.latest_milestones = []
-        
+
+        # Per-home Camera Calibration & Dynamic Age Resp Bounds Cache
+        self.crib_spine_angle_deg = 0.0
+        self.neutral_yaw_deg = 0.0
+        self.baseline_shoulder_w_px = 0.0
+        self.homography_matrix = None
+        self.mount_preset = "angled_side_45"
+        self.camera_calibrated = False
+        self._resp_bounds_cache = (30.0, 60.0, "30 - 60 BPM")
+        self._resp_bounds_ts = 0.0
+        self._load_calibration_from_config()
+
         # Select device (Apple Silicon Metal MPS or CPU)
         self.device = "mps" if torch.backends.mps.is_available() else "cpu"
-        if not model_path:
-            model_path = os.path.join(BASE_DIR, "models", "yolov8n-pose.pt")
-            if not os.path.exists(model_path):
-                model_path = os.path.join(BASE_DIR, "yolov8n-pose.pt")
-        elif not os.path.isabs(model_path) and not os.path.exists(model_path):
-            alt_path = os.path.join(BASE_DIR, "models", model_path)
-            if os.path.exists(alt_path):
-                model_path = alt_path
-        print(f"[VisionTracker] Loading YOLOv8-pose from {model_path} on {self.device.upper()}...")
-        self.model = YOLO(model_path)
+        self.model = None
+        if self.onnx_pose is not None and self.onnx_pose.is_ready():
+            print("[VisionTracker] 🚀 Sử dụng CommercialOnnxPoseEngine (YOLOX-Tiny + RTMPose-s ONNX, Apache 2.0, 72.2% AP) làm lõi Pose chính!")
+        elif YOLO is not None:
+            if not model_path:
+                model_path = os.path.join(BASE_DIR, "models", "yolov8n-pose.pt")
+                if not os.path.exists(model_path):
+                    model_path = os.path.join(BASE_DIR, "yolov8n-pose.pt")
+            elif not os.path.isabs(model_path) and not os.path.exists(model_path):
+                alt_path = os.path.join(BASE_DIR, "models", model_path)
+                if os.path.exists(alt_path):
+                    model_path = alt_path
+            print(f"[VisionTracker] Loading YOLOv8-pose fallback from {model_path} on {self.device.upper()}...")
+            self.model = YOLO(model_path)
         
         # Load Vietnamese TrueType Font
         font_path = "/System/Library/Fonts/Supplemental/Arial.ttf"
@@ -291,6 +348,81 @@ class VisionTracker:
         self.tachypnea_sustained_seconds = 0.0
         self.last_tachypnea_check_time = time.time()
         self.worker_thread = None
+
+    def _load_calibration_from_config(self):
+        """Nạp cấu hình hiệu chuẩn góc camera & vị trí nằm của bé từ config.json nếu đã lưu."""
+        try:
+            cfg_path = os.path.join(BASE_DIR, "config.json")
+            if os.path.exists(cfg_path):
+                with open(cfg_path, "r", encoding="utf-8") as f:
+                    cfg = json.load(f)
+                cal_cfg = cfg.get("camera_calibration")
+                if isinstance(cal_cfg, dict) and cal_cfg:
+                    self.apply_calibration(cal_cfg)
+        except Exception as e:
+            print(f"[VisionTracker] ⚠️ Không thể nạp camera_calibration từ config.json: {e}")
+
+    def apply_calibration(self, cal_cfg: dict):
+        """
+        Áp dụng thông số hiệu chuẩn góc đặt camera & vị trí nằm của bé theo từng gia đình:
+        - crib_spine_angle_deg: góc xoay để trục đầu->chân bé thẳng đứng trước khi chạy MediaPipe
+        - neutral_yaw_deg: độ lệch Yaw 3D trung tính theo góc nghiêng camera
+        - baseline_shoulder_w_px: độ rộng vai tham chiếu của bé
+        - homography_matrix: ma trận 3x3 chiếu tọa độ ảnh -> không gian nôi chuẩn hóa [0..1, 0..1]
+        - mount_preset: overhead_topdown | angled_side_45 | head_of_crib | foot_of_crib
+        """
+        if not isinstance(cal_cfg, dict):
+            return
+        try:
+            self.crib_spine_angle_deg = float(cal_cfg.get("crib_spine_angle_deg", 0.0) or 0.0)
+            self.neutral_yaw_deg = float(cal_cfg.get("neutral_yaw_deg", 0.0) or 0.0)
+            self.baseline_shoulder_w_px = float(cal_cfg.get("baseline_shoulder_w_px", 0.0) or 0.0)
+            self.mount_preset = str(cal_cfg.get("mount_preset", "angled_side_45") or "angled_side_45")
+            self.camera_calibrated = bool(cal_cfg.get("calibrated", True))
+
+            h_mat = cal_cfg.get("homography_matrix")
+            if h_mat is not None:
+                arr = np.asarray(h_mat, dtype=np.float64)
+                if arr.shape == (3, 3):
+                    self.homography_matrix = arr
+            elif isinstance(cal_cfg.get("crib_corners_norm"), list) and len(cal_cfg["crib_corners_norm"]) == 4:
+                src = np.asarray(cal_cfg["crib_corners_norm"], dtype=np.float32)
+                dst = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]], dtype=np.float32)
+                self.homography_matrix = cv2.getPerspectiveTransform(src, dst)
+
+            if getattr(self, "local_face", None) is not None and hasattr(self.local_face, "set_calibration"):
+                self.local_face.set_calibration(
+                    crib_spine_angle_deg=self.crib_spine_angle_deg,
+                    neutral_yaw_deg=self.neutral_yaw_deg,
+                )
+        except Exception as e:
+            print(f"[VisionTracker] ⚠️ Lỗi apply_calibration: {e}")
+
+    def _get_age_resp_bounds(self):
+        """Lấy ngưỡng nhịp thở sinh học động theo đúng tuổi của bé từ baby_profile.py (WHO IMCI)."""
+        now_t = time.time()
+        if (now_t - getattr(self, "_resp_bounds_ts", 0.0)) < 300.0 and getattr(self, "_resp_bounds_cache", None):
+            return self._resp_bounds_cache
+        try:
+            import baby_profile
+            cfg_path = os.path.join(BASE_DIR, "config.json")
+            b_date = None
+            if os.path.exists(cfg_path):
+                with open(cfg_path, "r", encoding="utf-8") as f:
+                    cfg = json.load(f)
+                b_date = cfg.get("baby_birth_date")
+            if hasattr(baby_profile, "get_birth_date"):
+                b_date = baby_profile.get_birth_date({"baby_birth_date": b_date} if b_date else {})
+            prof = baby_profile.calculate_exact_age_profile(b_date or "2026-09-29")
+            std = prof.get("clinical_standards", {})
+            r_min = float(std.get("resp_min_bpm", 30.0))
+            r_max = float(std.get("resp_max_bpm", 60.0))
+            r_label = str(std.get("resp_label_vi", f"{int(r_min)} - {int(r_max)} BPM"))
+            self._resp_bounds_cache = (r_min, r_max, r_label)
+            self._resp_bounds_ts = now_t
+            return self._resp_bounds_cache
+        except Exception:
+            return getattr(self, "_resp_bounds_cache", (30.0, 60.0, "30 - 60 BPM"))
 
     def _detect_head_orientation(self, kpts_xy=None, kpts_conf=None, baby_face_info=None) -> str:
         """
@@ -849,9 +981,9 @@ class VisionTracker:
             # Kiểm tra tâm mặt với đa giác Safe Zone bằng cv2.pointPolygonTest
             in_crib = self._is_point_in_safe_zone(fcx, fcy, w, h, margin_px=25.0)
 
-            # Lọc bỏ mặt giả từ thú bông/đồ chơi/nếp gấp chăn gối
+            # Lọc bỏ mặt giả từ thú bông/đồ chơi/nếp gấp chăn gối (bỏ qua lọc màu da HSV khi camera chạy hồng ngoại IR đơn sắc ban đêm)
             skin_ratio = self._check_skin_in_roi(frame, fx, fy, fx + fw, fy + fh)
-            if skin_ratio < 0.055:
+            if (not getattr(self, "is_ir_monochrome", False)) and skin_ratio < 0.055:
                 continue
 
             # Kiểm tra độ tin cậy theo góc xoay (góc xoay 90° cần ngưỡng cao hơn để không bắt nhầm nếp chăn/gối nằm ngang)
@@ -932,6 +1064,17 @@ class VisionTracker:
 
         if ax2 <= ax1 or ay2 <= ay1:
             return False, 0.0
+
+        # Ban đêm chế độ hồng ngoại IR đơn sắc (HSV saturation thấp): kiểm tra độ phẳng bất thường thay vì màu da HSV
+        if getattr(self, "is_ir_monochrome", False):
+            airway_crop = frame[ay1:ay2, ax1:ax2]
+            if airway_crop.size == 0:
+                return False, 0.0
+            gray_aw = cv2.cvtColor(airway_crop, cv2.COLOR_BGR2GRAY)
+            lap_v = float(cv2.Laplacian(gray_aw, cv2.CV_64F).var())
+            std_v = float(np.std(gray_aw))
+            is_obstructed_ir = (lap_v < 16.0) and (std_v < 12.0)
+            return is_obstructed_ir, round(max(0.0, 1.0 - lap_v / 30.0), 3)
 
         # Kiểm tra tỷ lệ da vùng mặt + vùng mũi miệng
         face_skin = self._check_skin_in_roi(frame, fx, fy, fx + fw, fy + fh)
@@ -1278,11 +1421,14 @@ class VisionTracker:
                     peak_val = float(search_region[best_offset])
 
                     if peak_val >= 0.22:
+                        resp_min, resp_max, resp_label = self._get_age_resp_bounds()
+                        clamp_low = max(14.0, resp_min - 6.0)
+                        clamp_high = min(75.0, resp_max + 15.0)
                         pause_before_resume = now_t - getattr(self, "last_breath_peak_time", now_t)
                         best_lag = min_lag + best_offset
                         period_s = best_lag / fps_est
                         instant_bpm = 60.0 / period_s
-                        instant_bpm = max(28.0, min(75.0, instant_bpm))
+                        instant_bpm = max(clamp_low, min(clamp_high, instant_bpm))
                         if self.breathing_bpm <= 5.0:
                             self.breathing_bpm = round(instant_bpm, 1)
                         else:
@@ -1297,16 +1443,16 @@ class VisionTracker:
                         else:
                             self.breathing_status = "Thở đều (Bình thường)"
 
-                        # Kiểm tra thở nhanh kéo dài (Tachypnea > 60 BPM chuẩn WHO)
+                        # Kiểm tra thở nhanh kéo dài theo đúng ngưỡng WHO IMCI theo tháng tuổi của bé
                         dt_tach = max(0.0, min(1.0, now_t - getattr(self, "last_tachypnea_check_time", now_t)))
                         self.last_tachypnea_check_time = now_t
-                        if self.breathing_bpm > 60.0:
+                        if self.breathing_bpm > resp_max:
                             self.tachypnea_sustained_seconds = getattr(self, "tachypnea_sustained_seconds", 0.0) + dt_tach
                             if self.tachypnea_sustained_seconds >= 30.0:
                                 self._trigger_high_risk_double_check(
                                     frame,
                                     "apnea",
-                                    f"Nhịp thở nhanh kéo dài ({self.breathing_bpm:.1f} BPM > 60 BPM chuẩn WHO)",
+                                    f"Nhịp thở nhanh kéo dài ({self.breathing_bpm:.1f} BPM > ngưỡng {resp_max:.0f} BPM chuẩn WHO)",
                                     dispatch_callback=self.on_apnea_callback
                                 )
                                 self.tachypnea_sustained_seconds = 0.0
@@ -1314,7 +1460,7 @@ class VisionTracker:
                             self.tachypnea_sustained_seconds = max(0.0, getattr(self, "tachypnea_sustained_seconds", 0.0) - dt_tach)
 
                         self.last_breath_peak_time = now_t
-                        if 25.0 <= self.breathing_bpm <= 68.0:
+                        if clamp_low <= self.breathing_bpm <= clamp_high:
                             self.sleep_breathing_samples.append(self.breathing_bpm)
                         return True
                     else:
@@ -1361,8 +1507,11 @@ class VisionTracker:
         return (now_t - getattr(self, "last_breath_peak_time", 0.0)) < 4.0 and self.breathing_bpm > 0
 
     def get_sleep_breathing_stats(self) -> dict:
-        """Trả về thống kê nhịp thở thực tế khi ngủ gồm median_bpm, min_bpm, max_bpm và sample_count."""
-        samples = [float(x) for x in getattr(self, "sleep_breathing_samples", []) if 25.0 <= float(x) <= 68.0]
+        """Trả về thống kê nhịp thở thực tế khi ngủ gồm median_bpm, min_bpm, max_bpm và sample_count (theo ngưỡng tuổi WHO)."""
+        resp_min, resp_max, resp_label = self._get_age_resp_bounds()
+        valid_lo = max(14.0, resp_min - 8.0)
+        valid_hi = min(75.0, resp_max + 15.0)
+        samples = [float(x) for x in getattr(self, "sleep_breathing_samples", []) if valid_lo <= float(x) <= valid_hi]
         if len(samples) >= 3:
             import statistics
             med = round(float(statistics.median(samples)), 1)
@@ -1372,7 +1521,7 @@ class VisionTracker:
                 "max_bpm": round(max(samples), 1),
                 "sample_count": len(samples),
                 "has_samples": True,
-                "display_vi": f"{med:.1f} BPM (Min {min(samples):.1f} – Max {max(samples):.1f} BPM • Chuẩn WHO: 30 – 60 BPM)"
+                "display_vi": f"{med:.1f} BPM (Min {min(samples):.1f} – Max {max(samples):.1f} BPM • Chuẩn WHO: {resp_label})"
             }
         return {
             "median_bpm": 0.0,
@@ -1380,7 +1529,7 @@ class VisionTracker:
             "max_bpm": 0.0,
             "sample_count": len(samples),
             "has_samples": False,
-            "display_vi": "Đang tích lũy mẫu đo quang học (Chuẩn tham chiếu WHO: 30 – 60 BPM)"
+            "display_vi": f"Đang tích lũy mẫu đo quang học (Chuẩn tham chiếu WHO: {resp_label})"
         }
 
     def get_sleep_breathing_bpm(self) -> float:
@@ -1548,18 +1697,30 @@ class VisionTracker:
             cb = self.on_apnea_callback
         self._trigger_high_risk_double_check(frame, alert_type, local_reason, dispatch_callback=cb)
 
-    def _trigger_cute_moment_capture(self, frame, baby_face_info=None):
+    def _trigger_cute_moment_capture(self, frame, baby_face_info=None, raw_frame=None, has_adult: bool = False):
         """
-        Kiểm duyệt & Chụp chân dung em bé (Baby Portrait Capture):
-        BẮT BUỘC ĐIỀU KIỆN TIÊN QUYẾT:
-        1. Phải tracking được ĐẦY ĐỦ KHUÔN MẶT EM BÉ (YuNet Face Detector conf >= 0.65).
-        2. Khuôn mặt em bé BẮT BUỘC phải nằm 100% bên trong vùng Safe Zone của bé.
-        3. Không bị chăn/gối che mặt (đủ 5 điểm mốc giải phẫu khuôn mặt).
-        4. Tự động cắt (Portrait Crop) tập trung riêng vào em bé dựa trên tọa độ mặt thật của YuNet,
-           hoàn toàn loại bỏ người lớn hoặc đồ vật xung quanh!
+        Kiểm duyệt & Chụp chân dung em bé (3-Layer Privacy & Quality Gatekeeper):
+        - Layer 0: Chặn tuyệt đối khi có người lớn (has_adult / adult_holding_baby), bé đang khóc/ho/sặc,
+          hoặc bé đang cử động mạnh (smoothed_motion >= 4.0). Giữ bố cục vừa phải toàn thân bé trong nôi (không zoom gắt).
+        - Layer 1 (Local < 5ms): Kiểm định độ nét trên ảnh thô trước CLAHE (laplacian >= 65, brightness >= 32)
+          và chặn nguy cơ lộ da/thay tã (tỷ lệ da vùng thân/hạ vị > 45% ở chế độ ảnh màu).
+        - Layer 2 (Fail-Closed): Bắt buộc Gemini xác nhận approved==True, privacy_safe==True, aesthetic_score >= 8.
         """
         if not baby_face_info or not isinstance(baby_face_info, dict):
             return
+
+        # LAYER 0: Chặn ngữ cảnh nhạy cảm / không an toàn
+        if has_adult or getattr(self, "adult_holding_baby", False):
+            return
+        if getattr(self, "smoothed_motion", 0.0) >= 4.0:
+            return
+        if getattr(self, "audio_detector", None) is not None:
+            try:
+                aud_st = self.audio_detector.get_status()
+                if aud_st.get("is_crying") or aud_st.get("is_coughing") or aud_st.get("is_choking"):
+                    return
+            except Exception:
+                pass
 
         conf = float(baby_face_info.get("conf", 0.0))
         if conf < 0.65:
@@ -1567,11 +1728,6 @@ class VisionTracker:
 
         bbox = baby_face_info.get("bbox")
         if bbox is None or len(bbox) != 4:
-            return
-
-        # Kiểm tra độ tin cậy khuôn mặt: tối thiểu 60% để loại bỏ nếp chăn / gối
-        conf = float(baby_face_info.get("conf", 0.0))
-        if conf < 0.60:
             return
 
         h, w = frame.shape[:2]
@@ -1619,21 +1775,36 @@ class VisionTracker:
             return
 
         # =====================================================================
-        # KIỂM TRA ĐỘ NÉT & ĐỘ SÁNG ĐỂ ĐẢM BẢO CHẤT LƯỢNG ẢNH ĐẸP
+        # LAYER 1 (LOCAL < 5ms): ĐỘ NÉT ẢNH THÔ PRE-CLAHE & CHẶN LỘ DA / THAY TÃ
         # =====================================================================
         try:
+            src_for_sharpness = raw_frame if raw_frame is not None else frame
+            raw_crop = src_for_sharpness[crop_y1:crop_y2, crop_x1:crop_x2]
+            gray_raw = cv2.cvtColor(raw_crop, cv2.COLOR_BGR2GRAY) if raw_crop.size > 0 else cv2.cvtColor(portrait_crop, cv2.COLOR_BGR2GRAY)
+            raw_brightness = float(np.mean(gray_raw))
+            raw_laplacian = float(cv2.Laplacian(gray_raw, cv2.CV_64F).var())
+            # Bỏ qua nếu ảnh thô quá tối (< 32) hoặc mờ nhòe (< 65)
+            if raw_brightness < 32.0 or raw_laplacian < 65.0:
+                return
+
+            # Chặn cục bộ nguy cơ lộ da/thay tã vùng thân & hạ vị (bỏ qua nếu camera IR đơn sắc)
+            if not getattr(self, "is_ir_monochrome", False):
+                lb = getattr(self, "last_baby_box", None)
+                if lb is not None and len(lb) == 4:
+                    tb_y1 = int(lb[1] + (lb[3] - lb[1]) * 0.30)
+                    torso_skin_ratio = self._check_skin_in_roi(src_for_sharpness, int(lb[0]), tb_y1, int(lb[2]), int(lb[3]))
+                else:
+                    torso_skin_ratio = self._check_skin_in_roi(src_for_sharpness, crop_x1, min(h, fy + fh), crop_x2, crop_y2)
+                if torso_skin_ratio > 0.45:
+                    print(f"[VisionTracker] 🛡️ Layer 1 Privacy Guard: Chặn chụp ảnh vì tỷ lệ da vùng thân/hạ vị cao ({torso_skin_ratio*100:.0f}% > 45%).")
+                    return
+
             gray_crop = cv2.cvtColor(portrait_crop, cv2.COLOR_BGR2GRAY)
             mean_brightness = float(np.mean(gray_crop))
-            # Tự động bù sáng ban đêm (Night Sight Enhancement) nếu phòng tối
+            # Tự động bù sáng nhẹ ban đêm nếu cần
             if mean_brightness < 95.0:
                 portrait_crop = self.get_enhanced_low_light_frame([portrait_crop])
                 gray_crop = cv2.cvtColor(portrait_crop, cv2.COLOR_BGR2GRAY)
-                mean_brightness = float(np.mean(gray_crop))
-
-            laplacian_var = float(cv2.Laplacian(gray_crop, cv2.CV_64F).var())
-            # Bỏ qua nếu sau khi bù sáng vẫn quá tối (< 25) hoặc bị mờ nhòe do rung lắc (< 30)
-            if mean_brightness < 25.0 or laplacian_var < 30.0:
-                return
             thumb_gray = cv2.resize(gray_crop, (64, 64))
         except Exception:
             thumb_gray = None
@@ -1702,7 +1873,7 @@ class VisionTracker:
                         res.get("checked_by_gemini", False)
                         and res.get("approved", False)
                         and res.get("privacy_safe", False)
-                        and score >= 7
+                        and score >= 8
                     )
                     if not is_approved:
                         print(f"[VisionTracker] 🚫 Bỏ qua ảnh tự động: Gemini từ chối ({res.get('reason_vi')}, điểm {score}/10). Hủy bỏ để giữ album chất lượng cao.")
@@ -2093,9 +2264,17 @@ class VisionTracker:
 
         self.raw_frame_burst.append(frame.copy())
 
-        # 0.0 Đo độ sáng phòng ngủ & Nhìn đêm thông minh Adaptive CLAHE (~1ms)
+        # Lưu bản sao frame thô TRƯỚC CLAHE để đo nhịp thở DSP & đo độ nét ảnh không bị nhiễu flicker
+        raw_frame_for_dsp = frame.copy()
+
+        # 0.0 Đo độ sáng phòng ngủ, nhận diện hồng ngoại IR đơn sắc & Nhìn đêm thông minh Adaptive CLAHE (~1ms)
         try:
-            small_gray = cv2.cvtColor(cv2.resize(frame, (160, 90)), cv2.COLOR_BGR2GRAY)
+            small_bgr = cv2.resize(frame, (160, 90))
+            small_gray = cv2.cvtColor(small_bgr, cv2.COLOR_BGR2GRAY)
+            small_hsv = cv2.cvtColor(small_bgr, cv2.COLOR_BGR2HSV)
+            mean_sat = float(np.mean(small_hsv[:, :, 1]))
+            self.is_ir_monochrome = (mean_sat < 18.0)
+
             luma = float(np.mean(small_gray))
             self.room_brightness = round(luma, 1)
             cur_hr = time.localtime().tm_hour
@@ -2146,7 +2325,10 @@ class VisionTracker:
                     frame,
                     bbox=baby_face_info.get("bbox"),
                     landmarks=baby_face_info.get("landmarks"),
-                    conf=float(baby_face_info.get("conf", 0.8))
+                    conf=float(baby_face_info.get("conf", 0.8)),
+                    orient=baby_face_info.get("orient"),
+                    crib_spine_angle_deg=getattr(self, "crib_spine_angle_deg", 0.0),
+                    neutral_yaw_deg=getattr(self, "neutral_yaw_deg", 0.0),
                 )
                 if face_ana.get("is_awake"):
                     self.is_awake_face = True
@@ -2163,9 +2345,15 @@ class VisionTracker:
             except Exception:
                 pass
 
-        # 2. Run YOLO inference với conf=0.22 chuẩn xác để loại bỏ nhiễu chăn gối, tối ưu imgsz=480 tăng tốc gấp đôi
-        results = self.model(frame, device=self.device, verbose=False, conf=0.22, imgsz=480)
-        r = results[0]
+        # 2. Chạy suy luận khung xương Pose: ưu tiên lõi thương mại RTMPose-s ONNX (72.2% COCO AP), YOLOv8 chỉ làm dự phòng
+        if getattr(self, "onnx_pose", None) is not None and self.onnx_pose.is_ready():
+            o_boxes, o_kpts_xy, o_kpts_conf = self.onnx_pose.detect_pose(frame)
+            r = _OnnxPoseResult(o_boxes, o_kpts_xy, o_kpts_conf)
+        elif self.model is not None:
+            results = self.model(frame, device=self.device, verbose=False, conf=0.22, imgsz=480)
+            r = results[0]
+        else:
+            r = _OnnxPoseResult(np.zeros((0, 4)), np.zeros((0, 17, 2)), np.zeros((0, 17)))
 
         best_baby_idx, has_adult, adult_box, is_occluded = self._select_real_baby(r, h, w)
         if not has_adult and has_adult_face:
@@ -2330,18 +2518,32 @@ class VisionTracker:
                 pose_text = "Nằm ngủ ngoan (Quấn chăn)"
             self.sleep_pose = pose_text
 
-            # Theo dõi thay đổi tư thế ngủ với Debounce 10 giây (Bé phải giữ tư thế mới >= 10s mới kích hoạt Gemini Audit)
+            # Theo dõi thay đổi tư thế ngủ & Tummy Time chuẩn AAP
             now_t = time.time()
             if has_adult:
                 self.adult_last_seen_time = now_t
             adult_supervised = has_adult or ((now_t - getattr(self, "adult_last_seen_time", 0.0)) <= 15.0)
-            is_baby_active_or_awake = (
-                self.smoothed_motion >= 2.5
-                or (self.sleep_tracker is not None and self.sleep_tracker.current_state == "AWAKE")
-                or float(np.max(kpts_conf[:5])) >= 0.22
-            )
 
-            if pose_level == "danger" and adult_supervised and is_baby_active_or_awake:
+            torso_conf_tt = float(np.mean([kpts_conf[5], kpts_conf[6]]))
+            face_conf_tt = float(np.mean(kpts_conf[:3]))
+            is_awake_now = (
+                self.smoothed_motion >= 2.0
+                or (self.sleep_tracker is not None and self.sleep_tracker.current_state == "AWAKE")
+                or getattr(self, "is_awake_face", False)
+            )
+            # Nằm sấp ngóc đầu (Tummy Time): thấy rõ 2 vai + có khuỷu/cổ tay chống + mặt/đầu nâng lên phía trên đường vai
+            lifted_head_prone = False
+            if torso_conf_tt > 0.42 and face_conf_tt >= 0.20 and is_awake_now:
+                sh_mid_y = float((kpts_xy[5, 1] + kpts_xy[6, 1]) * 0.5)
+                head_y = float(kpts_xy[0, 1]) if kpts_conf[0] > 0.20 else float(np.min(kpts_xy[:3, 1]))
+                arms_support = (kpts_conf[7] > 0.25 or kpts_conf[8] > 0.25)
+                if arms_support and (sh_mid_y - head_y) > max(12.0, 0.18 * (box_xyxy[3] - box_xyxy[1])):
+                    lifted_head_prone = True
+
+            # Tummy Time kích hoạt khi: (1) Nằm sấp có Ba mẹ giám sát, HOẶC (2) Nằm sấp ngóc đầu tỉnh táo khi tập
+            is_tummy_time_now = (pose_level == "danger" and adult_supervised) or (lifted_head_prone and adult_supervised)
+
+            if is_tummy_time_now:
                 # Bấm giờ tự động Tummy Time (Tập nằm sấp khi thức có Ba mẹ giám sát - Chuẩn AAP)
                 self.tummy_time_active = True
                 pose_text = "🏋️ Đang tập Tummy Time (Có Ba mẹ giám sát)"
@@ -2461,25 +2663,25 @@ class VisionTracker:
             self.smoothed_motion = 0.75 * self.smoothed_motion + 0.25 * raw_motion
             self.motion_score = self.smoothed_motion
 
-            # Respiration / Breathing Rate calculation
+            # Respiration / Breathing Rate calculation (dùng raw_frame_for_dsp TRƯỚC CLAHE để tránh nhiễu sáng!)
             if self.breathing_monitor_enabled:
                 now_t = time.time()
                 roi_coords = self._extract_breathing_roi(kpts_xy, kpts_conf, h, w)
                 if roi_coords is not None:
                     rx1, ry1, rx2, ry2 = roi_coords
-                    self._update_breathing(frame, now_t, rx1, ry1, rx2, ry2)
+                    self._update_breathing(raw_frame_for_dsp, now_t, rx1, ry1, rx2, ry2)
 
-            # --- CUTE MOMENTS AUTO-CAPTURE (CÓ HỖ TRỢ KIỂM DUYỆT NGƯỜI ĐI CÙNG QUA GEMINI AI) ---
+            # --- CUTE MOMENTS AUTO-CAPTURE (3-LAYER PRIVACY & QUALITY GATEKEEPER) ---
             now_t = time.time()
-            allow_co_presence = (self.gemini_verifier is not None and self.gemini_verifier.is_ready() and self.gemini_verifier.filter_moments_enabled)
             if (self.cute_moments_enabled and 
                 getattr(self, "baby_stable_detected", False) and 
                 getattr(self, "baby_stable_frames", 0) >= 20 and 
-                (not has_adult or allow_co_presence) and 
+                (not has_adult) and 
+                not getattr(self, "adult_holding_baby", False) and 
                 not getattr(self, "covered_face_active", False) and 
                 not is_occluded and 
                 pose_level == "safe" and 
-                self.smoothed_motion < 5.0 and 
+                self.smoothed_motion < 4.0 and 
                 (now_t - self.last_moment_time >= self.moment_capture_interval)):
                 
                 nose_conf = float(kpts_conf[0])
@@ -2496,7 +2698,7 @@ class VisionTracker:
                 is_valid_infant_size = (shoulder_w == 0.0 or (30.0 <= shoulder_w <= 130.0))
 
                 if baby_face_info is not None and is_valid_face and is_valid_infant_size:
-                    self._trigger_cute_moment_capture(frame, baby_face_info)
+                    self._trigger_cute_moment_capture(frame, baby_face_info, raw_frame=raw_frame_for_dsp, has_adult=has_adult)
 
             if not getattr(self, "covered_face_active", False):
                 is_awake_mode = (self.sleep_tracker is not None and self.sleep_tracker.current_state == "AWAKE")
@@ -2575,7 +2777,10 @@ class VisionTracker:
             now_head_t = time.time()
             dt_head = max(0.0, min(1.0, now_head_t - getattr(self, "last_head_track_time", now_head_t)))
             self.last_head_track_time = now_head_t
-            self.head_orientation = self._detect_head_orientation(baby_face_info=baby_face_info)
+            if getattr(self, "local_face", None) and getattr(self.local_face, "mp_cached_result", None) and self.head_yaw_3d in ("left", "right", "center"):
+                self.head_orientation = self.head_yaw_3d
+            else:
+                self.head_orientation = self._detect_head_orientation(baby_face_info=baby_face_info)
             self.head_orientation_vi = "Nghiêng Trái" if self.head_orientation == "left" else ("Nghiêng Phải" if self.head_orientation == "right" else "Chính giữa")
             if (
                 self.sleep_tracker is not None
@@ -2586,6 +2791,24 @@ class VisionTracker:
                 self.sleep_tracker.update_head_orientation(self.head_orientation, dt_head)
             if self.sleep_tracker is not None and self.breathing_bpm >= 20.0 and self.sleep_tracker.current_state == "ASLEEP":
                 self.sleep_tracker.last_valid_bpm = float(self.breathing_bpm)
+
+            # 1.2 Quỹ đạo Kalman dự báo trước 2.5s & Bản đồ nhiệt vị trí ngủ (trên cả nhánh Face-First!)
+            if getattr(self, "trajectory_tracker", None) is not None and not has_adult:
+                bcx_ff = float((bx1 + bx2) * 0.5) / max(1.0, float(w))
+                bcy_ff = float((by1 + by2) * 0.5) / max(1.0, float(h))
+                self.trajectory_tracker.update(
+                    bcx_ff, bcy_ff,
+                    safe_polygon=getattr(self, "safe_zone_polygon", None),
+                    horizon_sec=2.5,
+                    record_heatmap=True,
+                )
+                self.trajectory_tracker.draw_overlay(annotated)
+                if self.danger_zone_enabled and self.trajectory_tracker.should_trigger_predictive_alert(cooldown_sec=30.0):
+                    if self.on_danger_zone_callback:
+                        self.on_danger_zone_callback(
+                            annotated.copy(),
+                            "⚠️ DỰ BÁO QUỸ ĐẠO (SỚM 2.5s): Bé đang di chuyển hướng sát mép vùng an toàn!"
+                        )
 
             # 2. KIỂM TRA ĐƯỜNG THỞ MŨI - MIỆNG (KHÔNG QUÉT NHẦM GỐI ÔM BÊN CẠNH)
             is_obstructed, foreign_ratio = self._check_body_obstruction(
@@ -2651,22 +2874,24 @@ class VisionTracker:
             self.smoothed_motion = 0.75 * self.smoothed_motion + 0.25 * raw_motion
             self.motion_score = self.smoothed_motion
 
-            # 5. Đo nhịp thở quang học vi mô ở vùng lồng ngực xoay nghiêng
+            # 5. Đo nhịp thở quang học vi mô ở vùng lồng ngực xoay nghiêng (dùng raw_frame_for_dsp TRƯỚC CLAHE!)
             if self.breathing_monitor_enabled and not getattr(self, "covered_face_active", False):
                 now_t = time.time()
                 rx1, ry1, rx2, ry2 = chest_roi
-                self._update_breathing(frame, now_t, rx1, ry1, rx2, ry2)
+                self._update_breathing(raw_frame_for_dsp, now_t, rx1, ry1, rx2, ry2)
 
-            # Tự động chụp khoảnh khắc đáng yêu khi nhận diện bằng YuNet + kiểm duyệt & cắt khung thông minh Gemini
+            # Tự động chụp khoảnh khắc đáng yêu (3-Layer Privacy & Quality Gatekeeper)
             now_t = time.time()
             if (self.cute_moments_enabled and
                 getattr(self, "baby_stable_detected", False) and
                 getattr(self, "baby_stable_frames", 0) >= 20 and
+                not has_adult and
+                not getattr(self, "adult_holding_baby", False) and
                 not getattr(self, "covered_face_active", False) and
-                self.smoothed_motion < 12.0 and
+                self.smoothed_motion < 4.0 and
                 baby_face_info.get("conf", 0.0) >= 0.65 and
                 (now_t - self.last_moment_time >= self.moment_capture_interval)):
-                self._trigger_cute_moment_capture(frame, baby_face_info)
+                self._trigger_cute_moment_capture(frame, baby_face_info, raw_frame=raw_frame_for_dsp, has_adult=has_adult)
 
             if not getattr(self, "covered_face_active", False):
                 is_awake_mode = (self.sleep_tracker is not None and self.sleep_tracker.current_state == "AWAKE")
@@ -2813,6 +3038,21 @@ class VisionTracker:
                 is_smiling=getattr(self, "is_smiling_face", False),
                 is_vocalizing=is_vocalizing
             )
+            if hasattr(self.sleep_tracker, "update_v3_telemetry"):
+                dt_v3 = max(0.0, min(2.0, now_t - getattr(self, "_last_v3_tel_ts", now_t)))
+                self._last_v3_tel_ts = now_t
+                noise_loud = False
+                if getattr(self, "audio_detector", None) is not None:
+                    try:
+                        noise_loud = bool(self.audio_detector.get_status().get("noise_too_loud", False))
+                    except Exception:
+                        pass
+                self.sleep_tracker.update_v3_telemetry(
+                    yawn_detected=bool(getattr(self, "is_yawning_face", False)),
+                    pain_score=float(getattr(self, "pain_score_face", 0.0)),
+                    noise_too_loud=noise_loud,
+                    dt=dt_v3,
+                )
 
         # 1. Khung Định Vị Em Bé Quanh Người Bé (Smart Baby Target Brackets & Tag): Tối giản theo yêu cầu người dùng (Mặc định tắt để hình ảnh bé luôn trong trẻo, không bị che chắn)
         if getattr(self, "show_baby_box", False) and self.baby_detected and self.smoothed_baby_box is not None:

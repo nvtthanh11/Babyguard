@@ -338,10 +338,10 @@ class AlertManager:
             arg = parts[1].strip() if len(parts) > 1 else ""
             cid = contact["chat_id"]
             baby_name = self.config.get("baby_name", "Bé")
-            b_date = self.config.get("baby_birth_date", "2026-09-29")
-
             from datetime import timedelta
             import baby_profile, clinical_evaluator
+
+            b_date = baby_profile.get_birth_date(self.config)
 
             age_prof = baby_profile.calculate_exact_age_profile(b_date)
             now_t = time.time()
@@ -459,7 +459,7 @@ class AlertManager:
                     advice_line = "Nới lỏng quần áo thoáng mát, tăng cữ bú và đo lại thân nhiệt sau 1–2 giờ. Hệ thống sẽ nhắn nhắc ba mẹ kiểm tra lại sau 2 giờ."
                 else:
                     status_line = "🔴 <b>SỐT (≥ 38.0°C theo chuẩn WHO/AAP)</b>"
-                    if age_m < 3:
+                    if baby_profile.is_under_3_months(age_prof["total_days"]):
                         advice_line = (
                             f"⚠️ <b>LƯU Ý QUAN TRỌNG (WHO/AAP cho trẻ dưới 3 tháng tuổi):</b> Bé mới {age_prof['age_display']}, "
                             f"khi sốt ≥ 38.0°C ba mẹ cần đưa bé đi khám Bác sĩ Nhi sớm để kiểm tra nguyên nhân, KHÔNG tự ý dùng thuốc hạ sốt khi chưa có chỉ định của bác sĩ!"
@@ -1067,6 +1067,100 @@ class AlertManager:
         threading.Thread(target=_send, daemon=True).start()
         return True
 
+    def send_telegram_sequence(
+        self,
+        messages: list,
+        pin_first: bool = True,
+        tag_recipients: bool = True,
+        unpin_old: bool = True,
+    ) -> bool:
+        """
+        Gửi tuần tự chuỗi tin nhắn buổi sáng 07:00 theo đúng thứ tự ưu tiên:
+          Tin 1 (Ghim chính): Thông tin về Em bé (Sức khỏe, Giấc ngủ, v3.0, Kết luận chăm sóc)
+          Tin 2: Cách tương tác với trẻ hôm nay (Wake Window + 3-4 hành động thực tế)
+          Tin 3: Câu chuyện gắn kết (350-550 từ) + Tâm lý trẻ đúng tuổi + Thủ thỉ + Chú thích tin ghim
+        Đảm bảo không lặp tiêu đề người nhận, không lặp chú thích tin ghim và mỗi tin < 3,850 ký tự.
+        """
+        bot_token = self.config.get("telegram_bot_token", "").strip()
+        enabled = self.config.get("telegram_enabled", False)
+        recipients = self._get_recipient_list()
+        clean_msgs = [str(m).strip() for m in (messages or []) if str(m).strip()]
+
+        if not enabled or not bot_token or not recipients or not clean_msgs:
+            return False
+
+        pin_footer = (
+            "\n\n📌 <b>Chú thích tin ghim:</b> "
+            "<i>Gõ nhanh trên Telegram để tra cứu &amp; ghi sổ tay 1 chạm: "
+            "/ho • /sac • /oe • /ngu • /truyen • /bu • /ta • /sot • /ghitro • /help</i>"
+        )
+        cam_link = self._get_compact_view_link()
+
+        # Gắn Chú thích tin ghim duy nhất 1 lần (ưu tiên ở tin cuối cùng nếu chưa có) + Link Camera ở Tin 1
+        if "👉 Mở Camera" not in clean_msgs[0] and "BẤM XEM CAMERA" not in clean_msgs[0]:
+            clean_msgs[0] = clean_msgs[0] + cam_link
+        has_footer_anywhere = any("📌 <b>Chú thích" in m for m in clean_msgs)
+        if pin_first and not has_footer_anywhere:
+            clean_msgs[-1] = clean_msgs[-1] + pin_footer
+
+        def _send_seq():
+            url_send = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+            url_pin = f"https://api.telegram.org/bot{bot_token}/pinChatMessage"
+            url_unpin_all = f"https://api.telegram.org/bot{bot_token}/unpinAllChatMessages"
+            url_unpin_one = f"https://api.telegram.org/bot{bot_token}/unpinChatMessage"
+
+            for r in recipients:
+                try:
+                    first_msg_id = None
+                    for m_idx, raw_msg in enumerate(clean_msgs):
+                        target_text = raw_msg
+                        if tag_recipients and m_idx == 0:
+                            tag = f"🔔 <b>[GỬI TỚI {r.get('name', 'BA MẸ').upper()}]</b>"
+                            target_text = f"{tag}\n{target_text}"
+
+                        chunks = AlertManager._chunk_telegram_text(target_text, max_chars=3850)
+                        for c_idx, chunk in enumerate(chunks):
+                            data = {
+                                "chat_id": r["chat_id"],
+                                "text": chunk,
+                                "parse_mode": "HTML",
+                                "disable_web_page_preview": (m_idx > 0),
+                            }
+                            resp = requests.post(url_send, json=data, timeout=12)
+                            if resp.status_code == 200:
+                                mid = resp.json().get("result", {}).get("message_id")
+                                if m_idx == 0 and c_idx == 0 and mid:
+                                    first_msg_id = mid
+                            else:
+                                print(f"[AlertManager] Telegram sequence error (m={m_idx}): {resp.status_code} - {resp.text[:120]}")
+                            time.sleep(0.35)
+
+                    # Ghim Tin 1 (Thông tin về Em bé) lên đầu nhóm chat
+                    if pin_first and first_msg_id:
+                        try:
+                            if unpin_old:
+                                try:
+                                    requests.post(url_unpin_all, json={"chat_id": r["chat_id"]}, timeout=6)
+                                except Exception:
+                                    pass
+                                try:
+                                    requests.post(url_unpin_one, json={"chat_id": r["chat_id"]}, timeout=6)
+                                except Exception:
+                                    pass
+                            requests.post(
+                                url_pin,
+                                json={"chat_id": r["chat_id"], "message_id": first_msg_id, "disable_notification": False},
+                                timeout=8,
+                            )
+                            print(f"[AlertManager] 📌 Đã gửi chuỗi {len(clean_msgs)} tin & ghim Tin 1 (#{first_msg_id}) cho {r['name']}")
+                        except Exception as pe:
+                            print(f"[AlertManager] Không thể ghim Tin 1: {pe}")
+                except Exception as e:
+                    print(f"[AlertManager] Failed to send Telegram sequence to {r['name']}: {e}")
+
+        threading.Thread(target=_send_seq, daemon=True).start()
+        return True
+
     def send_telegram_video(self, video_path: str, caption: str, event_type: str = "danger", force: bool = False):
         bot_token = self.config.get("telegram_bot_token", "").strip()
         enabled = self.config.get("telegram_enabled", False)
@@ -1116,10 +1210,15 @@ class AlertManager:
         snapshot_filename = f"{date_folder}/{ts_str}_{event_type}.jpg"
         snapshot_path = os.path.join(self.snapshots_dir, snapshot_filename)
         
-        if frame is not None:
+        has_adult_flag = bool((extra_info or {}).get("has_adult", False))
+        is_non_emergency = event_type in ("motion", "cry", "whimper")
+        suppress_photo_privacy = is_non_emergency and has_adult_flag
+
+        if frame is not None and not suppress_photo_privacy:
             cv2.imwrite(snapshot_path, frame)
         else:
             snapshot_filename = None
+            snapshot_path = None
 
         # Build notification message
         emojis = {
@@ -1140,7 +1239,11 @@ class AlertManager:
         caption += f"📝 <b>Chi tiết:</b> {message}\n"
         if extra_info:
             for k, v in extra_info.items():
+                if k == "has_adult":
+                    continue
                 caption += f"• {k}: {v}\n"
+        if suppress_photo_privacy:
+            caption += "🔒 <i>Đã ẩn ảnh đính kèm để bảo vệ quyền riêng tư gia đình (phát hiện người lớn trong khung hình).</i>\n"
 
         # Tích hợp RAG Cục Bộ: Đính kèm phác đồ sơ cứu chuẩn quốc tế (AHA/AAP) nếu là sự cố cấp tính
         fa_text = self.get_first_aid_guidance(event_type)
@@ -1176,8 +1279,10 @@ class AlertManager:
         # Alert outputs: Chỉ kêu chuông cảnh báo âm thanh trên Mac khi có nguy hiểm mạnh
         self._play_mac_sound(event_type)
             
-        if snapshot_path and os.path.exists(snapshot_path):
-            if self._should_notify_telegram(event_type):
+        if self._should_notify_telegram(event_type):
+            if suppress_photo_privacy or not (snapshot_path and os.path.exists(snapshot_path)):
+                self.send_telegram_text(caption, pin=False, tag_recipients=False, unpin_old=False)
+            else:
                 self._send_telegram(snapshot_path, caption)
 
         print(f"[AlertManager] Event triggered & alerted: [{event_type.upper()}] {message}")

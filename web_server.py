@@ -176,12 +176,7 @@ def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, mu
         if q_key and hmac.compare_digest(q_key, acc_key):
             return True
 
-        # 3. Truy cập từ trang xem camera đã mở (/cam/<access_key>, /v/<access_key>) trên trình duyệt Telegram/iPhone (kể cả khi WebView chặn cookie)
-        referer = request.headers.get("referer", "").lower()
-        if referer and (acc_key.lower() in referer or "/cam" in referer or "/watch" in referer or "/live" in referer):
-            return True
-
-        # 4. Fallback phiên làm việc cũ
+        # 3. Fallback phiên làm việc cũ (đã loại bỏ hoàn toàn kiểm tra Referer dễ bị giả mạo)
         pin = get_family_pin(cfg)
         mid = get_machine_fingerprint()
         expected_token = generate_session_token(mid, pin)
@@ -458,25 +453,40 @@ def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, mu
             return HTMLResponse("<h1>BabyGuard AI Official Website</h1>", status_code=200)
 
         # =========================================================================
-        # 2. TÊN MIỀN CAMERA TỪ XA CHO BA MẸ: cam.babyguard.site / trycloudflare.com / Local
-        # Bấm vào link là mở thẳng Camera ngay lập tức trong 1 giây, không hỏi PIN!
+        # 2. TRUY CẬP LOCALHOST HOẶC TÊN MIỀN CAMERA TỪ XA (cam.babyguard.site / trycloudflare.com)
+        # Chỉ tự động tin cậy genuine localhost (127.0.0.1 / ::1 không qua proxy/tunnel).
+        # Khách truy cập từ xa BẮT BUỘC phải xác thực qua /cam/{access_key} hoặc mã PIN gia đình!
         # =========================================================================
         cfg = load_config()
         acc_key = get_access_key(cfg)
+        client_ip = (request.client.host if request.client else "").strip()
+        has_proxy_headers = bool(
+            request.headers.get("cf-ray")
+            or request.headers.get("cf-connecting-ip")
+            or request.headers.get("x-forwarded-for")
+        )
+        is_genuine_localhost = (
+            not has_proxy_headers
+            and "babyguard.site" not in raw_host
+            and "trycloudflare.com" not in raw_host
+            and client_ip in ("127.0.0.1", "::1", "localhost")
+        )
+        is_authed = is_genuine_localhost or is_request_authenticated(request, cfg)
         response = templates.TemplateResponse(
             request=request,
             name="index.html",
-            context={"is_hub": True, "requires_pairing": False}
+            context={"is_hub": is_genuine_localhost, "requires_pairing": not is_authed}
         )
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
         response.headers["Pragma"] = "no-cache"
-        response.set_cookie(
-            key="babyguard_auth",
-            value=acc_key,
-            max_age=365 * 86400,
-            httponly=True,
-            samesite="lax"
-        )
+        if is_authed:
+            response.set_cookie(
+                key="babyguard_auth",
+                value=acc_key,
+                max_age=365 * 86400,
+                httponly=True,
+                samesite="lax"
+            )
         return response
 
     @app.get("/manifest.json")
@@ -1117,11 +1127,12 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 "snapshots", "moments", "logs", ".venv", "venv"
             }
 
+            real_base_dir = os.path.realpath(BASE_DIR)
             with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
                 for member in zip_ref.namelist():
                     norm = member.replace("\\", "/").strip("/")
-                    parts = norm.split('/')
-                    if not parts or parts[0] in PROTECTED_ITEMS:
+                    parts = [p for p in norm.split('/') if p]
+                    if not parts or ".." in parts or parts[0] in PROTECTED_ITEMS:
                         continue
                     if parts[0] in ("BabyGuard_AI_v2.0_Commercial", "BabyGuard_Windows", "app_core"):
                         if len(parts) > 1 and parts[1] in PROTECTED_ITEMS:
@@ -1130,14 +1141,20 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                         if not rel_sub:
                             continue
                         target_file = os.path.join(BASE_DIR, rel_sub)
-                        if member.endswith("/"):
-                            os.makedirs(target_file, exist_ok=True)
-                        else:
-                            os.makedirs(os.path.dirname(target_file), exist_ok=True)
-                            with zip_ref.open(member) as src, open(target_file, "wb") as dst:
-                                shutil.copyfileobj(src, dst)
                     else:
-                        zip_ref.extract(member, BASE_DIR)
+                        target_file = os.path.join(BASE_DIR, norm)
+
+                    real_target = os.path.realpath(target_file)
+                    if os.path.commonpath([real_base_dir, real_target]) != real_base_dir:
+                        print(f"[OTA] 🚫 Chặn đường dẫn không hợp lệ (Zip Slip): {member}")
+                        continue
+
+                    if member.endswith("/"):
+                        os.makedirs(real_target, exist_ok=True)
+                    else:
+                        os.makedirs(os.path.dirname(real_target), exist_ok=True)
+                        with zip_ref.open(member) as src, open(real_target, "wb") as dst:
+                            shutil.copyfileobj(src, dst)
 
             if os.path.exists(temp_zip_path):
                 os.remove(temp_zip_path)
@@ -1496,12 +1513,63 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             if v_alert:
                 summary_dict["vaccine_alert_text"] = v_alert
 
-        # Đối chiếu Quy chuẩn Y khoa Quốc tế TOÀN DIỆN (8 chỉ số + Tổng hợp liên kết chéo)
+        # Tích hợp toàn bộ tín hiệu v3.0 (Wonder Weeks, Xu hướng 7 ngày, Nhật ký /bu /ta /sot, Môi trường & Biểu cảm 3D)
+        wonder_week = {}
+        trend_7d = {}
+        try:
+            import pediatric_insights
+            wonder_week = pediatric_insights.get_wonder_week_status(age_profile["total_days"])
+            trend_7d = pediatric_insights.analyze_7day_anomaly_trend(
+                current_cough=int(summary_dict.get("cough_count", 0)),
+                current_sleep_h=float(summary_dict.get("total_sleep_today_hours", 0.0)),
+                daily_history=hist,
+            )
+        except Exception as pi_err:
+            print(f"[WebServer] Lỗi tính v3.0 pediatric_insights: {pi_err}")
+
+        care_log = {}
+        if alert_manager and hasattr(alert_manager, "get_care_log_summary"):
+            try:
+                care_log = alert_manager.get_care_log_summary(target_cycle_date)
+            except TypeError:
+                care_log = alert_manager.get_care_log_summary()
+            except Exception:
+                care_log = {}
+
+        vis_st = vision_tracker.get_status() if vision_tracker else {}
+        aud_st = audio_detector.get_status() if audio_detector else {}
+        env_stats = {
+            "room_brightness": vis_st.get("room_brightness", 128.0),
+            "room_light_status_vi": vis_st.get("room_light_status_vi", ""),
+            "night_enhance_active": vis_st.get("night_enhance_active", False),
+            "ambient_db": aud_st.get("ambient_db", 35.0),
+            "noise_too_loud": aud_st.get("noise_too_loud", False),
+            "noise_status_vi": aud_st.get("noise_status_vi", ""),
+            "noise_loud_minutes": float(prev_src.get("noise_loud_minutes", getattr(sleep_tracker, "noise_loud_minutes_today", 0.0) if sleep_tracker else 0.0)),
+        }
+        face_3d_stats = {
+            "is_yawning": vis_st.get("is_yawning", False),
+            "yawn_count_15m": int(vis_st.get("yawn_count_15m", 0)),
+            "yawn_total": int(prev_src.get("yawn_total", getattr(sleep_tracker, "yawn_total_today", 0) if sleep_tracker else 0)),
+            "is_in_pain": vis_st.get("is_in_pain", False),
+            "pain_score": float(vis_st.get("pain_score", 0.0)),
+            "pain_peak": float(prev_src.get("pain_peak", getattr(sleep_tracker, "pain_peak_today", 0.0) if sleep_tracker else 0.0)),
+            "head_orientation_vi": vis_st.get("head_orientation_vi", "Chính giữa"),
+        }
+
+        summary_dict["wonder_week"] = wonder_week
+        summary_dict["trend_7d"] = trend_7d
+        summary_dict["care_log"] = care_log
+        summary_dict["env_stats"] = env_stats
+        summary_dict["face_3d_stats"] = face_3d_stats
+
+        # Đối chiếu Quy chuẩn Y khoa Quốc tế TOÀN DIỆN (8 chỉ số + Tổng hợp liên kết chéo + Tín hiệu v3.0)
         tracked_h = round(float(summary_dict.get("total_sleep_today_hours", 0.0)) + float(summary_dict.get("total_awake_today_hours", 0.0)), 1)
         cam_offline_h = round(max(0.0, 24.0 - tracked_h), 1)
         try:
+            import inspect
             import clinical_evaluator
-            summary_dict["clinical_benchmarks"] = clinical_evaluator.evaluate_full_daily_health(
+            eval_kwargs = dict(
                 whimper_count=summary_dict["whimper_count"],
                 cough_count=summary_dict["cough_count"],
                 choke_count=summary_dict["choke_risk_count"],
@@ -1520,6 +1588,18 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 growth_data=summary_dict.get("growth_data"),
                 vaccine_info=vaccine_info,
             )
+            sig_params = inspect.signature(clinical_evaluator.evaluate_full_daily_health).parameters
+            optional_v3 = {
+                "wonder_week": wonder_week,
+                "trend_7d": trend_7d,
+                "care_log": care_log,
+                "env_stats": env_stats,
+                "face_3d_stats": face_3d_stats,
+            }
+            for k, v in optional_v3.items():
+                if k in sig_params:
+                    eval_kwargs[k] = v
+            summary_dict["clinical_benchmarks"] = clinical_evaluator.evaluate_full_daily_health(**eval_kwargs)
         except Exception as c_err:
             print(f"[WebServer] Lỗi tính clinical_benchmarks: {c_err}")
             summary_dict["clinical_benchmarks"] = {}
@@ -1556,6 +1636,69 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
         return summary_dict
 
+    def _send_morning_sequence(rep: dict, story: dict, b_name: str, story_context: str = "Morning Pin 07:00") -> bool:
+        """
+        Gửi chuỗi 3 tin buổi sáng theo đúng thứ tự ưu tiên:
+        Tin 1 (Ghim chính): Thông tin về Em bé
+        Tin 2: Cách tương tác với trẻ hôm nay
+        Tin 3: Câu chuyện gắn kết + Tâm lý trẻ đúng tuổi
+        Ưu tiên dùng alert_manager.send_telegram_sequence nếu có, fallback về send_telegram_text.
+        """
+        if alert_manager is None:
+            return False
+
+        messages = []
+        raw_seq = rep.get("telegram_messages") if isinstance(rep, dict) else None
+        if isinstance(raw_seq, list) and len(raw_seq) >= 2:
+            messages = [m for m in raw_seq if isinstance(m, str) and m.strip()]
+        else:
+            tele_text = rep.get("telegram_text") if isinstance(rep, dict) else None
+            if tele_text:
+                messages.append(tele_text)
+
+        # Nếu chuỗi từ report chưa gồm Tin 3 (Story), ghép thêm story_tele ở vị trí cuối cùng
+        story_tele = None
+        if story and daily_story_tracker:
+            story_tele = daily_story_tracker.format_telegram_story(story, baby_name=b_name)
+        if story_tele and len(messages) < 3:
+            messages.append(story_tele)
+
+        if not messages:
+            return False
+
+        ok = False
+        if hasattr(alert_manager, "send_telegram_sequence"):
+            try:
+                ok = bool(alert_manager.send_telegram_sequence(
+                    messages,
+                    pin_first=True,
+                    tag_recipients=True,
+                    unpin_old=True,
+                ))
+            except Exception as seq_err:
+                print(f"[WebServer] ⚠️ send_telegram_sequence fallback ({seq_err})")
+                ok = False
+
+        if not ok:
+            for idx, msg_txt in enumerate(messages):
+                if idx > 0:
+                    time.sleep(1.5)
+                sent = alert_manager.send_telegram_text(
+                    msg_txt,
+                    pin=(idx == 0),
+                    tag_recipients=(idx == 0),
+                    unpin_old=(idx == 0),
+                )
+                if idx == 0:
+                    ok = bool(sent)
+
+        if story and daily_story_tracker and ok:
+            try:
+                daily_story_tracker.log_story_history(story, context=story_context, telegram_pinned=False)
+            except Exception:
+                pass
+        return ok
+
     def _trigger_morning_ai_sleep_report(summary_snapshot: dict):
         if _ai_sleep_State["generating"]:
             return
@@ -1567,29 +1710,23 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 cfg = load_config()
                 b_name = cfg.get("baby_name", "Bé")
                 enriched = _enrich_summary_with_health_metrics(summary_snapshot.copy(), use_completed_cycle=True)
-                
+
                 # 1. Gọi bộ sinh báo cáo (Tự động kích hoạt Fallback Rule-based nếu Gemini API hết quota / bận)
                 res = None
                 if gemini_verifier:
                     res = gemini_verifier.generate_daily_sleep_report(enriched)
-                
-                sent_report_ok = False
+
+                rep = None
                 if res and res.get("success") and res.get("report"):
                     rep = res["report"]
                     rep["telegram_sent"] = True
                     sleep_tracker.save_daily_ai_report(rep)
-                    
-                    tele_text = rep.get("telegram_text")
-                    if tele_text and alert_manager is not None:
-                        # Gửi và ghim Báo cáo Sức khỏe (unpin_old=True để dọn sạch tin ghim ngày cũ)
-                        alert_manager.send_telegram_text(tele_text, pin=True, tag_recipients=True, unpin_old=True)
-                        print("[WebServer] 📌 Đã gửi và ghim Báo cáo Sức khỏe Buổi sáng lên Telegram!")
-                        sent_report_ok = True
 
-                # 2. Gửi và ghim Câu Chuyện Ý Nghĩa Của Ngày (Đã đồng bộ độ tuổi & bối cảnh)
+                # 2. Chuẩn bị Câu Chuyện Ý Nghĩa Của Ngày (Tin 3)
                 story = enriched.get("daily_story")
                 if not story and daily_story_tracker:
-                    age_prof = baby_profile.calculate_exact_age_profile(cfg.get("baby_birth_date", "2026-09-29"))
+                    b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
+                    age_prof = baby_profile.calculate_exact_age_profile(b_date)
                     story = daily_story_tracker.get_today_story(
                         baby_name=b_name,
                         age_display=age_prof["age_display"],
@@ -1597,14 +1734,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                         age_profile=age_prof,
                     )
 
-                if story and alert_manager is not None and daily_story_tracker:
-                    time.sleep(2.0)
-                    story_tele = daily_story_tracker.format_telegram_story(story, baby_name=b_name)
-                    alert_manager.send_telegram_text(story_tele, pin=True, tag_recipients=True, unpin_old=False)
-                    print("[WebServer] 📌 Đã gửi và ghim Câu Chuyện Ý Nghĩa Hôm Nay lên Telegram!")
-                    daily_story_tracker.log_story_history(story, context="Morning Pin 07:00", telegram_pinned=True)
-
+                sent_report_ok = _send_morning_sequence(rep or {}, story, b_name=b_name, story_context="Morning Pin 07:00")
                 if sent_report_ok:
+                    print("[WebServer] 📌 Đã gửi chuỗi 3 tin Buổi Sáng (Bé -> Tương tác -> Câu chuyện) lên Telegram!")
                     _ai_sleep_State["last_auto_date"] = summary_snapshot.get("today_date", "")
 
             except Exception as e_bg:
@@ -1714,10 +1846,12 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     threading.Thread(target=_start_background_pediatric_scheduler, daemon=True).start()
 
     @app.get("/api/sleep_summary")
-    def get_sleep_summary():
+    def get_sleep_summary(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         vis_st = vision_tracker.get_status() if vision_tracker else {}
         aud_st = audio_detector.get_status() if audio_detector else {}
-        cfg = load_config()
         age_m = int(cfg.get("baby_age_months", 1))
         summary = sleep_tracker.get_summary(
             adult_holding=vis_st.get("adult_holding", False),
@@ -1727,7 +1861,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         return _enrich_summary_with_health_metrics(summary)
 
     @app.post("/api/sleep/analyze-ai")
-    def analyze_sleep_with_ai():
+    def analyze_sleep_with_ai(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         if gemini_verifier is None or not gemini_verifier.is_ready():
             return {"success": False, "error": "Chưa cấu hình hoặc chưa sẵn sàng Gemini API Key"}
         vis_st = vision_tracker.get_status()
@@ -1740,9 +1877,12 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         res = gemini_verifier.generate_daily_sleep_report(enriched)
         if res.get("success") and res.get("report"):
             sleep_tracker.save_daily_ai_report(res["report"])
-            tele_text = res["report"].get("telegram_text")
-            if tele_text and alert_manager is not None:
-                alert_manager.send_telegram_text(tele_text, pin=True, tag_recipients=True)
+            _send_morning_sequence(
+                res["report"],
+                enriched.get("daily_story"),
+                b_name=cfg.get("baby_name", "Bé"),
+                story_context="Manual Sleep Analyze AI",
+            )
             return {
                 "success": True,
                 "report": res["report"],
@@ -1754,13 +1894,15 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         return {"success": False, "error": res.get("error", "Không thể tạo báo cáo AI")}
 
     @app.post("/api/sleep/pin-telegram")
-    def pin_sleep_report_to_telegram():
+    def pin_sleep_report_to_telegram(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         if alert_manager is None:
             return {"success": False, "error": "Chưa khởi tạo Alert Manager"}
         report = sleep_tracker.daily_ai_report
         tele_text = report.get("telegram_text") if report else None
-        cfg = load_config()
-        b_name = cfg.get("baby_name", "Bé A Siu")
+        b_name = cfg.get("baby_name", "Bé")
 
         if not tele_text:
             if gemini_verifier is None or not gemini_verifier.is_ready():
@@ -1782,14 +1924,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             else:
                 return {"success": False, "error": res.get("error", "Không thể tạo báo cáo")}
 
-        # 1. Ghim Báo cáo Sức khỏe (xóa sạch ghim cũ)
-        ok = alert_manager.send_telegram_text(tele_text, pin=True, tag_recipients=True, unpin_old=True)
-        
-        # 2. Đồng thời ghim Câu Chuyện Ý Nghĩa Của Ngày Hôm Đó (ghim song song)
         story = report.get("daily_story") if report else None
         if not story and daily_story_tracker:
             import baby_profile
-            b_date = cfg.get("baby_birth_date", "2026-09-29")
+            b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
             age_prof = baby_profile.calculate_exact_age_profile(b_date)
             story = daily_story_tracker.get_today_story(
                 gemini_verifier=gemini_verifier,
@@ -1800,28 +1938,23 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 daily_context=_build_story_daily_context(b_date),
             )
 
-        if story and daily_story_tracker:
-            def _async_pin_story():
-                time.sleep(2.0)
-                st_text = daily_story_tracker.format_telegram_story(story, baby_name=b_name)
-                alert_manager.send_telegram_text(st_text, pin=True, tag_recipients=True, unpin_old=False)
-                daily_story_tracker.log_story_history(story, context="Manual Sleep Pin API", telegram_pinned=True)
-            threading.Thread(target=_async_pin_story, daemon=True).start()
-
+        ok = _send_morning_sequence(report or {"telegram_text": tele_text}, story, b_name=b_name, story_context="Manual Sleep Pin API")
         if ok:
-            return {"success": True, "message": "Đã gửi và ghim Báo cáo Giấc ngủ & Câu chuyện Hôm nay lên Telegram!"}
+            return {"success": True, "message": "Đã gửi và ghim chuỗi Báo cáo Sức khỏe, Cách tương tác & Câu chuyện Hôm nay lên Telegram!"}
         return {"success": False, "error": "Không gửi được qua Telegram. Vui lòng kiểm tra lại Bot Token và Chat ID trong Cài đặt."}
 
     @app.post("/api/daily-story/pin-telegram")
-    def pin_daily_story_to_telegram():
+    def pin_daily_story_to_telegram(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         if alert_manager is None:
             return {"success": False, "error": "Chưa khởi tạo Alert Manager"}
         if not daily_story_tracker:
             return {"success": False, "error": "Chưa khởi tạo DailyStoryTracker"}
         import baby_profile
-        cfg = load_config()
         b_name = cfg.get("baby_name", "Bé")
-        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
         age_prof = baby_profile.calculate_exact_age_profile(b_date)
         story = daily_story_tracker.get_today_story(
             gemini_verifier=gemini_verifier,
@@ -2515,8 +2648,32 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         1. Cổng thanh toán SePay PG (ORDER_PAID)
         2. Webhook biến động số dư SePay Hub (transferType: in)
         3. Test webhook từ SePay dashboard (Gửi test)
-        Tự động tạo Key Vĩnh Viễn, lưu vào cấu hình máy và gửi thông báo Telegram.
+        BẮT BUỘC xác thực header Authorization: Apikey <secret_key> khớp với sepay_config.json["secret_key"].
         """
+        # Xác thực SePay Authorization Header (Apikey <secret_key>)
+        sepay_cfg_path = os.path.join(BASE_DIR, "sepay_config.json")
+        expected_secret = ""
+        if os.path.exists(sepay_cfg_path):
+            try:
+                with open(sepay_cfg_path, "r", encoding="utf-8") as sf:
+                    expected_secret = str(json.load(sf).get("secret_key", "")).strip()
+            except Exception:
+                expected_secret = ""
+
+        auth_header = (request.headers.get("authorization") or request.headers.get("x-sepay-apikey") or "").strip()
+        provided_key = ""
+        if auth_header.lower().startswith("apikey "):
+            provided_key = auth_header[7:].strip()
+        elif auth_header.lower().startswith("bearer "):
+            provided_key = auth_header[7:].strip()
+        elif auth_header:
+            provided_key = auth_header
+
+        if not expected_secret or not provided_key or not hmac.compare_digest(provided_key, expected_secret):
+            client_ip = _get_client_ip_for_audit(request)
+            _write_security_audit_log("SEPAY_IPN_UNAUTHORIZED", client_ip, "Từ chối webhook SePay IPN không hợp lệ / thiếu Apikey.")
+            return JSONResponse({"success": False, "error": "Unauthorized SePay IPN"}, status_code=401)
+
         try:
             body = await request.json()
         except Exception:
@@ -2982,10 +3139,12 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         return {"success": True, "story": story}
 
     @app.post("/api/daily-story/refresh")
-    def refresh_daily_story():
+    def refresh_daily_story(request: Request):
         import baby_profile
         cfg = load_config()
-        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
         age_prof = baby_profile.calculate_exact_age_profile(b_date)
         story = daily_story_tracker.get_today_story(
             gemini_verifier=gemini_verifier,
@@ -3002,10 +3161,12 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     # BABYGUARD AI v3.0 — LONGITUDINAL INSIGHTS & 1-CLICK DOCTOR PDF EXPORT
     # =========================================================================
     @app.get("/api/insights/v3")
-    def get_v3_insights():
+    def get_v3_insights(request: Request):
         import baby_profile, pediatric_insights
         cfg = load_config()
-        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
         age_prof = baby_profile.calculate_exact_age_profile(b_date)
         counts = alert_manager.get_daily_event_counts() if alert_manager else {}
         care_log = alert_manager.get_care_log_summary() if (alert_manager and hasattr(alert_manager, "get_care_log_summary")) else {}
@@ -3053,12 +3214,14 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         }
 
     @app.get("/api/health/doctor-report", response_class=HTMLResponse)
-    def get_doctor_visit_report():
+    def get_doctor_visit_report(request: Request):
         """Xuất Hồ sơ Sức khỏe 1 trang chuẩn in A4 / Lưu PDF khi đưa bé đi khám Bác sĩ Nhi."""
         import baby_profile, pediatric_insights
         cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         b_name = cfg.get("baby_name", "Bé")
-        b_date = cfg.get("baby_birth_date", "2026-09-29")
+        b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
         gender = cfg.get("baby_gender", "boy")
         age_prof = baby_profile.calculate_exact_age_profile(b_date)
         growth_eval = growth_tracker.evaluate_growth(b_date, gender) if growth_tracker else {}
@@ -3793,11 +3956,59 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         name: str = "Người nhà"
         recipients: list = None
 
+    # =========================================================================
+    # CAMERA CALIBRATION API (Hiệu chuẩn góc đặt camera cho Tracking & 3D Head Yaw)
+    # =========================================================================
+    @app.get("/api/calibration")
+    def get_camera_calibration(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        return {
+            "success": True,
+            "calibration": cfg.get("camera_calibration", {"calibrated": False}),
+        }
+
+    @app.post("/api/calibration")
+    async def save_camera_calibration(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if not isinstance(body, dict):
+            return JSONResponse({"success": False, "error": "Invalid payload"}, status_code=400)
+
+        cal = {
+            "mount_preset": str(body.get("mount_preset", "side_high")),
+            "crib_corners": body.get("crib_corners", []),
+            "crib_spine_angle_deg": float(body.get("crib_spine_angle_deg", 0.0)),
+            "px_per_cm": float(body.get("px_per_cm", 0.0)),
+            "neutral_yaw_deg": float(body.get("neutral_yaw_deg", 0.0)),
+            "baseline_shoulder_w_px": float(body.get("baseline_shoulder_w_px", 0.0)),
+            "calibrated": True,
+            "updated_at": datetime.now().isoformat(),
+        }
+        cfg["camera_calibration"] = cal
+        save_config(cfg)
+
+        if vision_tracker and hasattr(vision_tracker, "apply_calibration"):
+            try:
+                vision_tracker.apply_calibration(cal)
+            except Exception as ce:
+                print(f"[WebServer] ⚠️ Lỗi gọi vision_tracker.apply_calibration: {ce}")
+
+        return {"success": True, "calibration": cal}
+
     @app.post("/api/test-telegram")
     @app.post("/api/test_telegram")
-    def test_telegram(payload: TelegramTest):
+    def test_telegram(request: Request, payload: TelegramTest):
         cfg = load_config()
-        token = (payload.token or "").strip() or str(cfg.get("telegram_bot_token", "")).strip() or "8999651261:AAECeyqJaPj4eh_CKT-Q7TkyFj5lvBfntPc"
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        token = (payload.token or "").strip() or str(cfg.get("telegram_bot_token", "")).strip()
         if not token:
             return {"success": False, "status": "error", "error": "Vui lòng nhập Bot Token trước.", "message": "Vui lòng nhập Bot Token trước."}
 
@@ -3838,11 +4049,14 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         token: str
 
     @app.post("/api/telegram/discover-family")
-    def discover_telegram_family(payload: TelegramDiscoverRequest):
+    def discover_telegram_family(request: Request, payload: TelegramDiscoverRequest):
         """
         Tự động dò tìm những người nhà vừa bấm /start hoặc nhắn tin cho Bot Telegram
         để ba mẹ thêm vào danh sách dùng chung chỉ bằng 1 cú nhấp chuột (không cần tự mò Chat ID).
         """
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         token = (payload.token or "").strip()
         if not token:
             return {"success": False, "error": "Vui lòng nhập Telegram Bot Token trước."}
@@ -3895,8 +4109,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
     @app.post("/api/test-gemini")
     @app.post("/api/test_gemini")
-    def test_gemini(payload: GeminiTestRequest):
+    def test_gemini(request: Request, payload: GeminiTestRequest):
         cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         key = (payload.api_key or "").strip() or str(cfg.get("gemini_api_key", "")).strip()
         if not key:
             return {"success": False, "status": "error", "error": "Vui lòng nhập Gemini API Key.", "message": "Vui lòng nhập Gemini API Key."}
@@ -3914,7 +4130,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         return res
 
     @app.post("/api/gemini/auto-calibrate")
-    def auto_calibrate_crib():
+    def auto_calibrate_crib(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         frame = vision_tracker.get_enhanced_low_light_frame() if hasattr(vision_tracker, "get_enhanced_low_light_frame") else None
         if frame is None:
             frame = vision_tracker.get_latest_frame(annotated=False)
@@ -4010,8 +4229,11 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         return res
 
     @app.post("/api/gemini/audit-tracking")
-    def manual_audit_tracking():
+    def manual_audit_tracking(request: Request):
         """Kiểm tra chéo & hiệu chỉnh nóng khung Tracking của AI Local ngay lập tức bằng Gemini."""
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         if gemini_verifier is None or not gemini_verifier.is_ready():
             return {"success": False, "error": "Vui lòng cấu hình Gemini API Key còn hạn trước."}
         raw_frame = vision_tracker.get_enhanced_low_light_frame() if hasattr(vision_tracker, "get_enhanced_low_light_frame") else None
@@ -4082,7 +4304,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
     @app.get("/admin", response_class=HTMLResponse)
     @app.get("/admin.html", response_class=HTMLResponse)
-    async def serve_admin_page():
+    async def serve_admin_page(request: Request):
+        cfg = load_config()
+        if not is_local_request(request) and not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         admin_path = os.path.join(BASE_DIR, "docs", "admin.html")
         if os.path.exists(admin_path):
             with open(admin_path, "r", encoding="utf-8") as f:
@@ -4099,6 +4324,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
     @app.post("/api/admin/save-content")
     async def save_site_content(request: Request):
+        cfg = load_config()
+        if not is_local_request(request) or not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Forbidden: Local admin access only"}, status_code=403)
         try:
             data = await request.json()
             content_path = os.path.join(BASE_DIR, "docs", "content.json")

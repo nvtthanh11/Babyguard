@@ -304,19 +304,11 @@ class GeminiHybridVerifier:
             self.verify_alerts_enabled = bool(config.get("gemini_verify_alerts", True))
             self.filter_moments_enabled = bool(config.get("gemini_filter_moments", True))
             self.baby_name = config.get("baby_name", "Bé Yêu")
-            b_date = config.get("baby_birth_date")
-            if b_date:
-                try:
-                    import baby_profile
-                    prof = baby_profile.calculate_exact_age_profile(b_date)
-                    self.baby_age_months = int(prof["months"])
-                    self.baby_age_display = prof["age_display"]
-                except Exception:
-                    self.baby_age_months = int(config.get("baby_age_months", 2))
-                    self.baby_age_display = f"{self.baby_age_months} tháng tuổi"
-            else:
-                self.baby_age_months = int(config.get("baby_age_months", 2))
-                self.baby_age_display = f"{self.baby_age_months} tháng tuổi"
+            import baby_profile
+            self.baby_birth_date = baby_profile.get_birth_date(config)
+            prof = baby_profile.calculate_exact_age_profile(self.baby_birth_date)
+            self.baby_age_months = int(prof["months"])
+            self.baby_age_display = prof["age_display"]
 
         if not self.api_key or len(self.api_key) < 10:
             self.key_health = "missing"
@@ -326,6 +318,15 @@ class GeminiHybridVerifier:
             self.key_health = "checking"
             self.key_health_label = "Đang kiểm tra hạn API..."
             threading.Thread(target=self._probe_key_health_async, daemon=True).start()
+
+    def _get_live_age_profile(self) -> dict:
+        """Tính động độ tuổi từ baby_birth_date để không bao giờ bị lỗi thời khi hệ thống chạy nhiều ngày."""
+        import baby_profile
+        b_date = getattr(self, "baby_birth_date", None) or baby_profile.DEFAULT_BIRTH_DATE
+        prof = baby_profile.calculate_exact_age_profile(b_date)
+        self.baby_age_months = int(prof["months"])
+        self.baby_age_display = prof["age_display"]
+        return prof
 
     def _probe_key_health_async(self):
         time.sleep(0.5)
@@ -913,8 +914,13 @@ Trả về đúng định dạng JSON:
                 "confidence": 50
             }
 
+        live_age = self._get_live_age_profile()
+        age_months_live = live_age["months"]
+        age_display_live = live_age["age_display"]
+        rem_pct_note = "khoảng 50%" if age_months_live < 3 else ("khoảng 35–40%" if age_months_live < 12 else "khoảng 25–30%")
+
         prompt = f"""
-Bạn là Chuyên gia Cấp cứu Nhi khoa & Giấc ngủ Trẻ sơ sinh (BabyGuard AI Sentinel) cho bé {self.baby_name} ({self.baby_age_months} tháng tuổi).
+Bạn là Hệ thống Thẩm định An toàn & Giấc ngủ Trẻ em (BabyGuard AI Sentinel, đối chiếu khuyến cáo AAP/WHO) cho bé {self.baby_name} ({age_display_live}).
 Hệ thống AI vừa phát hiện chuỗi âm thanh nghi ngờ tiếng bé khóc với dữ liệu âm học (Acoustic Telemetry) đo lường thực tế:
 - Thời gian âm thanh duy trì: {cont_sec:.1f} giây
 - Tỷ lệ hoạt động âm thanh (Duty cycle 12s): {duty_cycle:.1f}%
@@ -928,8 +934,8 @@ Bức ảnh ghép 4 ô (Composite 4-Panel Mosaic) gửi kèm gồm:
 - Ô 3 [Bottom-Left]: T - 0.0s (Toàn cảnh hiện tại khi âm thanh đạt đỉnh)
 - Ô 4 [Bottom-Right]: Cận cảnh Mũi, Miệng, Thân bé (Độ nét gốc 100%)
 
-NGUYÊN TẮC ĐÁNH GIÁ NHI KHOA CHUẨN XÁC:
-Trẻ sơ sinh 1 tháng tuổi có pha ngủ động (REM sleep) chiếm 50% thời gian ngủ. Trong pha này, trẻ thường xuyên có các phản xạ sinh lý vô thức:
+NGUYÊN TẮC ĐÁNH GIÁ THEO TÀI LIỆU AAP/AASM CHO ĐỘ TUỔI {age_display_live}:
+Trẻ ở độ tuổi {age_display_live} có pha ngủ động (REM sleep) chiếm {rem_pct_note} thời gian ngủ. Trong pha này, trẻ thường xuyên có các phản xạ sinh lý vô thức:
 1. Nhăn mặt thoáng qua, há he miệng, vặn người, giật mình Moro sinh lý.
 2. Phát ra 1-2 tiếng ọ ẹ, rên ư ử hoặc tiếng khóc thút thít ngắn (Whimpering) trong vài giây rồi tự nín ngủ tiếp (Self-soothing / mút tay, ngậm miệng).
 => ĐÂY LÀ HIỆN TƯỢNG HOÀN TOÀN TỰ NHIÊN, KHÔNG PHẢI NGUY HIỂM. TUYỆT ĐỐI KHÔNG BÁO ĐỘNG ĐÁNH THỨC BA MẸ (should_alert = false).
@@ -1115,23 +1121,24 @@ Trả về đúng định dạng JSON:
 """
         else:
             prompt = f"""
-Bạn là Giám khảo Nhiếp ảnh Nghệ thuật Trẻ Sơ Sinh & Giám sát Quyền Riêng Tư (Strict Baby Photo Critic & Privacy Inspector) của BabyGuard AI.
+Bạn là Giám khảo Nhiếp ảnh Nghệ thuật Trẻ Em & Giám sát Quyền Riêng Tư (Strict Baby Photo Critic & Privacy Inspector) của BabyGuard AI.
 Bức ảnh này được hệ thống chụp TỰ ĐỘNG để lưu vào Album Kỷ Niệm của bé {self.baby_name}.
 
-TIÊU CHUẨN ĐÁNH GIÁ ẢNH ĐẸP & AN TOÀN BẮT BUỘC (TUYỆT ĐỐI TUÂN THỦ):
+TIÊU CHUẨN ĐÁNH GIÁ ẢNH ĐẸP & QUYỀN RIÊNG TƯ BẮT BUỘC (FAIL-CLOSED — NGHI NGỜ LÀ TỪ CHỐI):
 
-1. CHỦ THỂ TRUNG TÂM PHẢI LÀ EM BÉ (BẮT BUỘC):
-   - TRONG HÌNH PHẢI CÓ EM BÉ và bé là nhân vật chính trung tâm của bức ảnh (baby_present = true, is_baby_central_subject = true).
-   - NẾU ảnh chỉ có chăn màn, nôi trống, đồ vật, hoặc KHÔNG CÓ BÉ -> TỪ CHỐI NGAY (approved = false, reason_vi = "Không có em bé trong hình").
-   - NẾU người lớn nằm chiếm ưu thế, người lớn lướt điện thoại, người lớn che khuất bé -> TỪ CHỐI NGAY (approved = false, reason_vi = "Ảnh vướng người lớn chiếm khung hình").
+1. QUYỀN RIÊNG TƯ TUYỆT ĐỐI (BẮT BUỘC PHẢI TRUE HẾT):
+   - no_diaper_change_or_nudity: true CHỈ KHI bé đang mặc quần áo/tã kín đáo hoàn toàn, KHÔNG thay tã, KHÔNG để lộ vùng nhạy cảm/khỏa thân.
+   - no_breastfeeding_or_adult_exposure: true CHỈ KHI KHÔNG có cảnh đang cho bú trực tiếp, KHÔNG có người lớn hở hang/ăn mặc thiếu chỉnh tề trong phòng ngủ.
+   - Nếu BẤT KỲ điều kiện riêng tư nào không chắc chắn 100% -> đặt false và approved = false ngay!
 
-2. TIÊU CHUẨN THẨM MỸ & CẢM XÚC NHIẾP ẢNH:
-   - Khuôn mặt bé rõ nét, ánh mắt trong trẻo hoặc đang ngủ say bình yên, nụ cười thiên thần, ngáp chúm chím, mút tay đáng yêu.
-   - Bỏ qua nếu bé đang khóc mếu dữ dội, nôn trớ, hoặc mặt bị tối sầm/mờ nhòe rung lắc.
-   - Bé mặc quần áo/tã lót lịch sự, trang nghiêm, kín đáo.
+2. CHỦ THỂ TRUNG TÂM & CHẤT LƯỢNG HÌNH ẢNH:
+   - TRONG HÌNH PHẢI CÓ EM BÉ và bé là nhân vật chính trung tâm (baby_present = true, is_baby_central_subject = true).
+   - NẾU chỉ có nôi trống, chăn màn, hoặc người lớn chiếm khung hình -> approved = false.
+   - is_sharp_and_well_lit: true CHỈ KHI hình ảnh sắc nét (không rung nhòe/mờ), đủ sáng, khuôn mặt bé rõ ràng và đáng yêu (ngủ say bình yên, cười, ngáp chúm chím, mút tay).
+   - Chỉ chấm aesthetic_score >= 8 cho những khoảnh khắc thực sự đẹp, rõ nét và xứng đáng lưu album.
 
 3. TỌA ĐỘ CĂN GIỮA CHÂN DUNG BÉ (clean_crop_box):
-   - Trả về tọa độ [xmin, ymin, xmax, ymax] (float 0.0 -> 1.0) để hệ thống tự động cắt và ĐƯA BÉ VÀO TRUNG TÂM KHUNG CHÂN DUNG (Center-aligned Portrait Crop), cắt bỏ các viền phòng hoặc đồ vật thừa thãi.
+   - Trả về tọa độ [xmin, ymin, xmax, ymax] (float 0.0 -> 1.0) để căn giữa chân dung bé.
 
 Trả về đúng định dạng JSON:
 {{
@@ -1139,9 +1146,12 @@ Trả về đúng định dạng JSON:
   "is_baby_central_subject": boolean,
   "baby_face_clear": boolean,
   "no_dominant_adults": boolean,
+  "no_diaper_change_or_nudity": boolean,
+  "no_breastfeeding_or_adult_exposure": boolean,
+  "is_sharp_and_well_lit": boolean,
   "privacy_safe": boolean,
   "approved": boolean,
-  "aesthetic_score": integer,
+  "aesthetic_score": integer (1-10),
   "clean_crop_box": [float, float, float, float],
   "caption_vi": "Một câu chú thích ngắn ấm áp về nụ cười hoặc giấc ngủ ngoan của bé",
   "reason_vi": "Giải thích ngắn gọn lý do duyệt hoặc từ chối"
@@ -1162,24 +1172,36 @@ Trả về đúng định dạng JSON:
             baby_present = bool(data.get("baby_present", False))
             is_central = bool(data.get("is_baby_central_subject", False))
             baby_face_clear = bool(data.get("baby_face_clear", False))
-            no_adults = bool(data.get("no_dominant_adults", True))
-            privacy_safe = bool(data.get("privacy_safe", False))
+            no_adults = bool(data.get("no_dominant_adults", False))
+            no_diaper_nudity = bool(data.get("no_diaper_change_or_nudity", False))
+            no_bf_exposure = bool(data.get("no_breastfeeding_or_adult_exposure", False))
+            is_sharp_lit = bool(data.get("is_sharp_and_well_lit", False))
             score = int(data.get("aesthetic_score", 0))
 
             if is_manual:
                 approved = True
                 privacy_safe = True
                 baby_face_clear = True
+                no_diaper_nudity = True
+                no_bf_exposure = True
+                is_sharp_lit = True
                 score = max(8, score)
             else:
+                # Fail-Closed Privacy Gate: chỉ privacy_safe khi tất cả cờ riêng tư đều TRUE
+                privacy_safe = (
+                    bool(data.get("privacy_safe", False))
+                    and no_diaper_nudity
+                    and no_bf_exposure
+                )
                 approved = (
                     baby_present
                     and is_central
                     and baby_face_clear
                     and no_adults
                     and privacy_safe
+                    and is_sharp_lit
                     and bool(data.get("approved", False))
-                    and score >= 7
+                    and score >= 8
                 )
 
             raw_cbox = data.get("clean_crop_box", None)
@@ -1188,17 +1210,20 @@ Trả về đúng định dạng JSON:
                 "checked_by_gemini": True,
                 "approved": approved,
                 "privacy_safe": privacy_safe,
+                "no_diaper_change_or_nudity": no_diaper_nudity,
+                "no_breastfeeding_or_adult_exposure": no_bf_exposure,
+                "is_sharp_and_well_lit": is_sharp_lit,
                 "baby_face_clear": baby_face_clear,
                 "has_other_person": not no_adults,
                 "auto_cropped": has_valid_cbox,
                 "aesthetic_score": score,
                 "clean_crop_box": raw_cbox if has_valid_cbox else None,
                 "caption_vi": str(data.get("caption_vi", f"Khoảnh khắc đáng yêu của {self.baby_name}")),
-                "reason_vi": str(data.get("reason_vi", "Đã đánh giá chất lượng chân dung qua AI"))
+                "reason_vi": str(data.get("reason_vi", "Đã đánh giá chất lượng chân dung & quyền riêng tư qua AI"))
             }
 
             print(f"[GeminiVerifier] Duyệt ảnh Cute Moment ({self.active_model}): approved={approved}, "
-                  f"face_clear={baby_face_clear}, privacy_safe={privacy_safe}, score={score} -> {result['reason_vi']}")
+                  f"privacy_safe={privacy_safe}, sharp={is_sharp_lit}, score={score} -> {result['reason_vi']}")
             return result
         except Exception as e:
             print(f"[GeminiVerifier] Lỗi evaluate_cute_moment: {e}")
@@ -1206,12 +1231,18 @@ Trả về đúng định dạng JSON:
                 "checked_by_gemini": False,
                 "approved": False,
                 "privacy_safe": False,
+                "no_diaper_change_or_nudity": False,
+                "no_breastfeeding_or_adult_exposure": False,
+                "is_sharp_and_well_lit": False,
                 "has_other_person": False,
                 "other_person_aesthetic": False,
                 "aesthetic_score": 0,
                 "caption_vi": "",
                 "reason_vi": f"Tạm hoãn lưu ảnh do chưa kết nối được AI kiểm duyệt riêng tư ({str(e)[:80]})"
             }
+
+    # Alias để tương thích mọi caller gọi verify_cute_moment
+    verify_cute_moment = evaluate_cute_moment
 
     def rank_moments_mosaic(self, candidate_images: list) -> dict:
         """
@@ -1424,7 +1455,8 @@ Trả về đúng định dạng JSON:
         baby_name = sleep_summary.get("baby_name", "Bé")
         age_info = sleep_summary.get("age_info") or {}
         if not isinstance(age_info, dict) or not age_info.get("total_days"):
-            age_info = baby_profile.calculate_exact_age_profile(sleep_summary.get("birth_date", "2026-09-29"))
+            b_date = baby_profile.get_birth_date({"baby_birth_date": sleep_summary.get("birth_date") or getattr(self, "baby_birth_date", "")})
+            age_info = baby_profile.calculate_exact_age_profile(b_date)
         age_days = int(age_info.get("total_days", 60))
         age_months = int(age_info.get("months", max(0, age_days // 30)))
         age_display = sleep_summary.get("age_display") or age_info.get("age_display", f"{age_months} tháng tuổi")
@@ -1461,7 +1493,40 @@ Trả về đúng định dạng JSON:
         growth = sleep_summary.get("growth_data") or {}
         vaccine_info = sleep_summary.get("vaccine_info") or {}
 
-        # Dùng clinical_benchmarks đã tính sẵn hoặc tính lại đầy đủ 8 chỉ số + Cross-Module Care Conclusions
+        # Thu thập / tự tính các tín hiệu v3.0 (Wonder Weeks, Xu hướng 7 ngày, Care Log, Môi trường, Face 3D)
+        wonder_week = sleep_summary.get("wonder_weeks") or sleep_summary.get("wonder_week")
+        trend_7d = sleep_summary.get("trend_7d")
+        try:
+            import pediatric_insights
+            if not isinstance(wonder_week, dict):
+                wonder_week = pediatric_insights.get_wonder_week_status(age_days)
+            if not isinstance(trend_7d, dict):
+                trend_7d = pediatric_insights.analyze_7day_anomaly_trend(
+                    current_cough=cough_count,
+                    current_sleep_h=total_sleep,
+                    daily_history=sleep_summary.get("daily_history") or [],
+                )
+        except Exception:
+            wonder_week = wonder_week or {}
+            trend_7d = trend_7d or {}
+
+        care_log = sleep_summary.get("care_log") or {}
+        env_stats = sleep_summary.get("environment") or sleep_summary.get("env_stats") or {}
+        face_3d_stats = sleep_summary.get("face_3d") or sleep_summary.get("face_3d_stats") or {}
+        # Bổ sung từ yesterday_sleep / daily_history[0] nếu có bộ đếm chu kỳ 24h mới
+        prev_day_rec = sleep_summary.get("yesterday_sleep") or {}
+        if prev_day_rec:
+            if "noise_loud_minutes" not in env_stats and prev_day_rec.get("noise_loud_minutes") is not None:
+                env_stats = dict(env_stats)
+                env_stats["noise_loud_minutes"] = prev_day_rec.get("noise_loud_minutes", 0.0)
+            if "yawn_total" not in face_3d_stats and prev_day_rec.get("yawn_total") is not None:
+                face_3d_stats = dict(face_3d_stats)
+                face_3d_stats["yawn_total"] = prev_day_rec.get("yawn_total", 0)
+            if "pain_peak" not in face_3d_stats and prev_day_rec.get("pain_peak") is not None:
+                face_3d_stats = dict(face_3d_stats)
+                face_3d_stats["pain_peak"] = prev_day_rec.get("pain_peak", 0.0)
+
+        # Dùng clinical_benchmarks đã tính sẵn hoặc tính lại đầy đủ 8 chỉ số + Cross-Module Care Conclusions (kèm v3.0)
         health_eval = sleep_summary.get("clinical_benchmarks")
         if not isinstance(health_eval, dict) or "care_conclusions" not in health_eval:
             health_eval = clinical_evaluator.evaluate_full_daily_health(
@@ -1482,6 +1547,11 @@ Trả về đúng định dạng JSON:
                 age_profile=age_info,
                 growth_data=growth,
                 vaccine_info=vaccine_info,
+                wonder_week=wonder_week,
+                trend_7d=trend_7d,
+                care_log=care_log,
+                env_stats=env_stats,
+                face_3d_stats=face_3d_stats,
             )
 
         resp_range_label = clin_std["resp_label_vi"]
@@ -1537,9 +1607,29 @@ Trả về đúng định dạng JSON:
             "tummy_mins": tummy_mins,
             "growth": growth,
             "vaccine_info": vaccine_info,
+            "wonder_week": wonder_week,
+            "trend_7d": trend_7d,
+            "care_log": care_log,
+            "env_stats": env_stats,
+            "face_3d_stats": face_3d_stats,
             "health_eval": health_eval,
             "notable_clusters": notable_clusters,
         }
+
+    @staticmethod
+    def _fit_telegram_limit(text: str, max_chars: int = 3750) -> str:
+        """Đảm bảo mỗi tin nhắn Telegram luôn nằm gọn dưới ngưỡng 3,850 ký tự mà không cắt ngang thẻ HTML."""
+        if len(text) <= max_chars:
+            return text
+        lines = text.splitlines()
+        out = []
+        total = 0
+        for ln in lines:
+            if total + len(ln) + 1 > max_chars - 20:
+                break
+            out.append(ln)
+            total += len(ln) + 1
+        return "\n".join(out).rstrip()
 
     def _format_morning_telegram_report(
         self,
@@ -1553,7 +1643,12 @@ Trả về đúng định dạng JSON:
         tips_vi: list,
         citations: list,
     ) -> str:
-        """Định dạng Báo Cáo Nhi Khoa 07:00 Sáng chuẩn HTML Telegram với đầy đủ đối chiếu y khoa & Kết luận chăm sóc."""
+        """
+        Định dạng Tin 1 (Ghim chính lúc 07:00) — THÔNG TIN VỀ EM BÉ TRƯỚC:
+        Vaccine (nếu đến hạn) + Tuổi + Tổng quan + Giấc ngủ/Nghiêng đầu 3D/An toàn nôi/Tummy Time +
+        Hô hấp WHO IMCI/Ho/Sặc-Trớ/Ọ ẹ + Tăng trưởng WHO + Wonder Weeks + Xu hướng 7 ngày +
+        Care Log (/bu /ta /sot) + Môi trường (Ánh sáng/dB) & Face 3D (Ngáp/Đau) + Kết luận chăm sóc ưu tiên.
+        """
         baby_name = ctx["baby_name"]
         age_display = ctx["age_display"]
         he = ctx["health_eval"]
@@ -1572,68 +1667,198 @@ Trả về đúng định dạng JSON:
         rem_ratio = sleep_summary.get("rem_ratio_pct", 45)
         cluster_tele_part = ""
         if ctx["notable_clusters"]:
-            cluster_tele_part = "• <i>Khung giờ biến động đáng chú ý:</i>\n" + "\n".join(ctx["notable_clusters"][:3]) + "\n"
+            cluster_tele_part = "• <i>Khung giờ biến động:</i>\n" + "\n".join(ctx["notable_clusters"][:2]) + "\n"
 
-        unmonitored_text = f"• Thời gian máy tính tắt / không theo dõi: <b>~{ctx['camera_offline']}h</b>\n" if ctx["camera_offline"] > 0.5 else ""
         if ho_eval.get("status") == "UNMEASURED":
-            ho_line = f"• <b>Nằm nghiêng đầu (Chống bẹp đầu AAP):</b> <i>{ho_eval['badge_symbol']} {ho_eval['status_vi']}</i>\n"
+            ho_line = f"• <b>Nghiêng đầu 3D (AAP):</b> <i>{ho_eval['badge_symbol']} {ho_eval['status_vi']}</i>\n"
         else:
             ho_line = (
-                f"• <b>Nằm nghiêng đầu (Chuẩn AAP ≤ 70%/bên):</b> "
+                f"• <b>Nghiêng đầu 3D (AAP ≤ 70%/bên):</b> "
                 f"<b>{ho_eval['left_pct']}% Trái</b> • <b>{ho_eval['center_pct']}% Giữa</b> • <b>{ho_eval['right_pct']}% Phải</b> "
                 f"(<b>{ho_eval['badge_symbol']} {ho_eval['status_vi']}</b>)\n"
             )
 
+        # Wonder Weeks line
+        ww = ctx.get("wonder_week") or {}
+        ww_line = f"• <b>Wonder Weeks:</b> {ww.get('badge', '☀️')} <b>{ww.get('title_vi', 'Đang ổn định')}</b>\n" if ww else ""
+
+        # Vaccine compact status line
+        v_info = ctx.get("vaccine_info") or {}
+        v_due = v_info.get("due_or_overdue_vaccines") or []
+        v_rec = v_info.get("recently_injected_vaccines") or []
+        if v_due:
+            vac_names = ", ".join([v.get("name", "") for v in v_due[:2]])
+            vac_line = f"• <b>Tiêm chủng:</b> 🟡 <b>Đến hạn: {vac_names}</b>\n"
+        elif v_rec:
+            rec_names = ", ".join([v.get("name", "") for v in v_rec[:2]])
+            vac_line = f"• <b>Tiêm chủng:</b> 🟡 <b>Vừa tiêm (72h): {rec_names}</b>\n"
+        else:
+            vac_line = "• <b>Tiêm chủng:</b> 🟢 Chưa có mũi đến hạn hôm nay\n"
+
+        # 7-day trend line
+        t7 = ctx.get("trend_7d") or {}
+        if t7.get("has_baseline"):
+            t7_line = f"• <b>Xu hướng 7 ngày:</b> {t7.get('summary_vi', '')}\n"
+        else:
+            t7_line = "• <b>Xu hướng 7 ngày:</b> <i>Đang tích lũy đường chuẩn cá nhân</i>\n"
+
+        # Care log (/bu /ta /sot) line
+        cl = ctx.get("care_log") or {}
+        cl_parts = []
+        if cl.get("feed_count", 0) > 0:
+            ml_s = f" ({cl.get('total_ml')}ml)" if cl.get("total_ml", 0) > 0 else ""
+            cl_parts.append(f"🍼 {cl['feed_count']} cữ bú{ml_s}")
+        if cl.get("diaper_count", 0) > 0:
+            cl_parts.append(f"🧷 {cl['diaper_count']} tã ({cl.get('wet_count', 0)} tè • {cl.get('dirty_count', 0)} ị)")
+        if cl.get("max_temp_c") is not None:
+            cl_parts.append(f"🌡️ Max {float(cl['max_temp_c']):.1f}°C")
+        care_log_line = (
+            f"• <b>Sổ tay 24h (/bu /ta /sot):</b> {' | '.join(cl_parts)}\n"
+            if cl_parts
+            else "• <b>Sổ tay 24h (/bu /ta /sot):</b> <i>Chưa ghi nhận (gõ /bu, /ta, /sot trên Telegram)</i>\n"
+        )
+
+        # Room light/dB & Face 3D (Yawn/Pain) line
+        env = ctx.get("env_stats") or {}
+        f3d = ctx.get("face_3d_stats") or {}
+        env_parts = []
+        if env.get("room_light_status_vi"):
+            env_parts.append(f"💡 {env['room_light_status_vi']}")
+        if env.get("ambient_db") is not None:
+            db_v = float(env.get("ambient_db", 0.0))
+            loud_m = float(env.get("noise_loud_minutes", 0.0) or 0.0)
+            db_str = f"🔊 {db_v:.0f} dB" + (f" (ồn >55dB: {loud_m:.0f}p)" if loud_m > 0 else "")
+            env_parts.append(db_str)
+        yawn_tot = int(f3d.get("yawn_total", f3d.get("yawn_count_15m", 0)) or 0)
+        pain_pk = float(f3d.get("pain_peak", f3d.get("pain_score", 0.0)) or 0.0)
+        face_str = f"🥱 Ngáp: {yawn_tot} | 😣 Đau/nhăn mặt: {pain_pk:.2f}"
+        env_parts.append(face_str)
+        env_line = f"• <b>Môi trường &amp; Biểu cảm 3D:</b> {' • '.join(env_parts)}\n"
+
         tele_msg = (
-            f"📋 <b>TỔNG HỢP SỨC KHỎE & GIẤC NGỦ BUỔI SÁNG (07:00) — {baby_name.upper()}</b>\n"
-            f"👶 <i>Độ tuổi: {age_display} | Tổng quan đối chiếu WHO/AAP: <b>{he.get('overall_status', 'TỐT')}</b></i>\n"
+            f"📋 <b>[1/3] THÔNG TIN SỨC KHỎE &amp; GIẤC NGỦ (07:00) — {baby_name.upper()}</b>\n"
+            f"👶 <i>Độ tuổi: {age_display} | Đối chiếu WHO/AAP: <b>{he.get('overall_status', 'TỐT')}</b></i>\n"
             f"━━━━━━━━━━━━━━━━━━━\n\n"
-            f"📊 <b>1. GIẤC NGỦ, NGHIÊNG ĐẦU & AN TOÀN NÔI (AAP/AASM):</b>\n"
+            f"📊 <b>1. GIẤC NGỦ, NGHIÊNG ĐẦU 3D &amp; AN TOÀN NÔI (AAP/AASM):</b>\n"
             f"• Camera ghi nhận: <b>{ctx['total_sleep']}h ngủ</b> | <b>{ctx['total_awake']}h thức</b>"
             + (f" (Máy tắt ~{ctx['camera_offline']}h)" if ctx["camera_offline"] > 0.5 else "") + "\n"
             f"• Cữ dài nhất: <b>{ctx['longest_nap']}p</b> | Điểm AI: <b>{ctx['sleep_score']}/100</b> ({deep_ratio}% NREM • {rem_ratio}% REM)\n"
             f"{ho_line}"
-            f"• <b>An toàn tư thế ngủ (AAP SIDS):</b> <b>{sp_eval['badge_symbol']} {sp_eval['status_vi']}</b>\n"
+            f"• <b>An toàn tư thế (AAP SIDS):</b> <b>{sp_eval['badge_symbol']} {sp_eval['status_vi']}</b>\n"
             f"• <b>Tummy Time:</b> <b>{ctx['tummy_mins']}p</b> ({st_eval['tummy_badge']} {st_eval['tummy_status_vi']})\n"
             f"👉 <i>{summary_vi}</i>\n\n"
-            f"🫁 <b>2. HÔ HẤP, HO, SẶC/TRỚ & ĐỐI CHIẾU Y KHOA (WHO/BTS/AHA):</b>\n"
+            f"🫁 <b>2. HÔ HẤP, HO, SẶC/TRỚ &amp; Ọ Ẹ (WHO IMCI/BTS/AHA):</b>\n"
             f"• <b>Nhịp thở khi ngủ:</b> <b>{ctx['bpm_display_str']}</b> ({rp_eval['badge_symbol']} {rp_eval['status_vi']})\n"
-            f"• <b>Cơn ho (Chuẩn BTS ≤ 10/24h):</b> <b>{ctx['cough_count']} lần</b> — <b>{cg_eval['badge_symbol']} {cg_eval['status_vi']}</b>\n"
-            f"• <b>Sặc / Trớ (Chuẩn AHA = 0 sặc):</b> <b>{ctx['choke_count']} sặc</b> | <b>{ctx['spit_up_count']} trớ</b> — <b>{ck_eval['badge_symbol']} {ck_eval['status_vi']}</b>\n"
-            f"• <b>Ọ ẹ REM (Chuẩn AAP 15-35):</b> <b>{ctx['whimper_count']} lần</b> ({wh_eval['badge_symbol']}) | Khóc: <b>{ctx['crying_count']} lần</b>\n"
+            f"• <b>Cơn ho (BTS ≤ 10/24h):</b> <b>{ctx['cough_count']} lần</b> — <b>{cg_eval['badge_symbol']} {cg_eval['status_vi']}</b>\n"
+            f"• <b>Sặc / Trớ (AHA = 0 sặc):</b> <b>{ctx['choke_count']} sặc</b> | <b>{ctx['spit_up_count']} trớ</b> — <b>{ck_eval['badge_symbol']} {ck_eval['status_vi']}</b>\n"
+            f"• <b>Ọ ẹ REM (AAP 15-35):</b> <b>{ctx['whimper_count']} lần</b> ({wh_eval['badge_symbol']}) | Khóc: <b>{ctx['crying_count']} lần</b>\n"
             f"{cluster_tele_part}"
             f"👉 <i>{reflux_vi}</i>\n\n"
-            f"📈 <b>3. THỂ TRẠNG & TĂNG TRƯỞNG (WHO):</b> <b>{ctx['growth'].get('weight_kg', 'N/A')} kg</b> | <b>{ctx['growth'].get('height_cm', 'N/A')} cm</b>\n"
-            f"👉 <i>{growth_vi}</i>\n\n"
-            f"🎯 <b>4. KẾT LUẬN CHĂM SÓC & ĐIỂM CẦN ĐỂ Ý HÔM NAY:</b>\n"
+            f"📈 <b>3. TĂNG TRƯỞNG WHO, TIÊM CHỦNG &amp; PHÁT TRIỂN:</b>\n"
+            f"• <b>Thể trạng WHO:</b> <b>{ctx['growth'].get('weight_kg', 'N/A')} kg</b> | <b>{ctx['growth'].get('height_cm', 'N/A')} cm</b> — <i>{growth_vi}</i>\n"
+            f"{vac_line}"
+            f"{ww_line}"
+            f"{t7_line}"
+            f"{care_log_line}"
+            f"{env_line}\n"
+            f"🎯 <b>4. KẾT LUẬN CHĂM SÓC ƯU TIÊN HÔM NAY:</b>\n"
         )
         for w in watches[:3]:
             tele_msg += f"• {w['icon']} <b>{w['title']}</b>\n"
         if care_conclusion_vi:
             tele_msg += f"👉 <i>{care_conclusion_vi}</i>\n"
 
-        tele_msg += (
-            f"\n⏰ <b>5. LỊCH SINH HOẠT ({ctx['clin_std']['wake_window_label_vi']}):</b> <i>{schedule_vi}</i>\n\n"
-            f"💡 <b>VIỆC BA MẸ ƯU TIÊN HÔM NAY:</b>\n"
-        )
         final_tips = tips_vi if tips_vi else actions
-        for idx, tip in enumerate(final_tips[:3], 1):
-            tele_msg += f" {idx}. {tip}\n"
-
-        tele_msg += (
-            f"\n📚 <b>Nguồn đối chiếu:</b> <i>WHO IMCI/2006, AAP 2022, AASM, BTS, CHEST, AHA PALS.</i>\n"
-        )
+        if final_tips:
+            tele_msg += "• <b>Ưu tiên chăm sóc:</b> " + " | ".join([str(t).rstrip(".") for t in final_tips[:2]]) + ".\n"
 
         v_alert = sleep_summary.get("vaccine_alert_text", "")
         if v_alert:
-            tele_msg = f"{v_alert}\n━━━━━━━━━━━━━━━━━━━\n\n" + tele_msg
+            # Rút gọn alert tiêm chủng lên đầu nếu có mũi đến hạn
+            first_v_lines = "\n".join(v_alert.strip().splitlines()[:3])
+            tele_msg = f"{first_v_lines}\n━━━━━━━━━━━━━━━━━━━\n" + tele_msg
 
         medical_disclaimer = (
-            "⚠️ <i>BabyGuard AI không phải bác sĩ; nội dung chỉ mang tính tham khảo dựa trên tài liệu WHO/AAP/BTS/AHA. "
-            "Nếu bé sốt, thở nhanh, rút lõm ngực hoặc ho kéo dài, ba mẹ hãy đưa bé khám Bác sĩ Nhi ngay.</i>"
+            "⚠️ <i>Tham khảo theo tài liệu WHO IMCI/2006, AAP 2022, AASM, BTS, CHEST, AHA PALS. "
+            "BabyGuard AI không phải bác sĩ; khi bé sốt, thở nhanh, rút lõm ngực hoặc ho kéo dài, ba mẹ hãy đưa bé khám Bác sĩ Nhi ngay.</i>"
         )
-        tele_msg += f"\n{medical_disclaimer}\n"
-        return tele_msg
+        tele_msg += f"\n{medical_disclaimer}"
+        return self._fit_telegram_limit(tele_msg, max_chars=3750)
+
+    def _format_morning_interaction_message(
+        self,
+        ctx: dict,
+        schedule_vi: str,
+        interaction_actions: list = None,
+    ) -> str:
+        """
+        Định dạng Tin 2 (07:00 Sáng) — CÁCH TƯƠNG TÁC VỚI TRẺ HÔM NAY:
+        Cửa sổ thức (Wake Window) đúng tháng tuổi + 3-4 hành động tương tác thực tế cho ba mẹ
+        gắn với độ tuổi, Wonder Weeks và tình trạng 24h thực tế của bé.
+        """
+        import baby_profile
+
+        baby_name = ctx["baby_name"]
+        age_display = ctx["age_display"]
+        ho_eval = (ctx.get("health_eval") or {}).get("head_orientation", {})
+        f3d = ctx.get("face_3d_stats") or {}
+        daily_ctx = {
+            "head_bias_side": ho_eval.get("dominant_side"),
+            "cough_count": ctx.get("cough_count", 0),
+            "spit_up_count": ctx.get("spit_up_count", 0),
+            "yawn_total": int(f3d.get("yawn_total", f3d.get("yawn_count_15m", 0)) or 0),
+        }
+        guide = baby_profile.build_interaction_guide(
+            age_profile=ctx["age_info"],
+            daily_context=daily_ctx,
+            wonder_week=ctx.get("wonder_week"),
+        )
+        actions = [a for a in (interaction_actions or []) if str(a).strip()]
+        if len(actions) < 3:
+            for a in guide["actions"]:
+                if a not in actions:
+                    actions.append(a)
+        actions = actions[:4]
+
+        ww = ctx.get("wonder_week") or {}
+        ww_note = ""
+        if ww.get("status") in ("IN_LEAP", "UPCOMING"):
+            ww_note = f"\n{ww.get('badge', '🌊')} <b>Lưu ý tâm trạng ({ww.get('title_vi', '')}):</b> <i>{ww.get('detail_vi', '')}</i>\n"
+
+        msg2 = (
+            f"🤱 <b>[2/3] CÁCH TƯƠNG TÁC VỚI {baby_name.upper()} HÔM NAY</b>\n"
+            f"👶 <i>{age_display} • {guide['stage_name']}</i>\n"
+            f"━━━━━━━━━━━━━━━━━━━\n\n"
+            f"⏰ <b>CỬA SỔ THỨC &amp; NHỊP SINH HỌC ĐÚNG TUỔI (AASM/AAP):</b>\n"
+            f"• <b>Wake Window:</b> <b>{guide['wake_window_label']}</b> ({guide['naps_desc']})\n"
+            f"• <b>Mục tiêu Tummy Time:</b> <b>{guide['tummy_label']}</b>\n"
+        )
+        if schedule_vi:
+            msg2 += f"👉 <i>{schedule_vi}</i>\n"
+        if ww_note:
+            msg2 += ww_note
+
+        msg2 += "\n🎯 <b>3–4 HÀNH ĐỘNG TƯƠNG TÁC THỰC TẾ CHO BA MẸ HÔM NAY:</b>\n"
+        for idx, act in enumerate(actions, 1):
+            msg2 += f" {idx}. {act}\n"
+
+        return self._fit_telegram_limit(msg2, max_chars=3750)
+
+    def _format_morning_story_message(self, ctx: dict, sleep_summary: dict) -> str:
+        """
+        Định dạng Tin 3 (07:00 Sáng) — CÂU CHUYỆN GẮN KẾT (350-550 từ) + TÂM LÝ TRẺ ĐÚNG TUỔI
+        + LỜI THỦ THỈ BÊN NÔI + CHÚ THÍCH TIN GHIM KÈM LỆNH `/`.
+        """
+        story = sleep_summary.get("daily_story")
+        if not isinstance(story, dict) or not story.get("content"):
+            return ""
+        try:
+            from daily_story_tracker import DailyStoryTracker
+            tracker = DailyStoryTracker()
+            raw = tracker.format_telegram_story(story, baby_name=ctx["baby_name"], include_pin_footer=True)
+            return self._fit_telegram_limit(raw, max_chars=3800)
+        except Exception:
+            return ""
 
     # =========================================================================
     # 5. ĐÁNH GIÁ TỔNG HỢP GIẤC NGỦ & Y KHOA 24H CHUẨN AAP/WHO/BTS (07:00 SÁNG)
@@ -1664,6 +1889,22 @@ Trả về đúng định dạng JSON:
             else (f"Vừa tiêm trong 72h qua: {', '.join([v.get('name', '') for v in v_recent[:2]])}" if v_recent else "Không có mũi tiêm đến hạn hôm nay")
         )
 
+        ww_str = (ctx.get("wonder_week") or {}).get("title_vi", "Ổn định")
+        t7_str = (ctx.get("trend_7d") or {}).get("summary_vi", "Đang tích lũy đường chuẩn")
+        cl = ctx.get("care_log") or {}
+        care_log_str = (
+            f"Bú: {cl.get('feed_count', 0)} cữ ({cl.get('total_ml', 0)}ml) | "
+            f"Tã: {cl.get('diaper_count', 0)} ({cl.get('wet_count', 0)} tè, {cl.get('dirty_count', 0)} ị) | "
+            f"Nhiệt độ cao nhất: {cl.get('max_temp_c', 'Chưa đo')}"
+        )
+        env = ctx.get("env_stats") or {}
+        f3d = ctx.get("face_3d_stats") or {}
+        env_face_str = (
+            f"Ánh sáng: {env.get('room_light_status_vi', 'N/A')} | "
+            f"Độ ồn: {env.get('ambient_db', 'N/A')} dB (ồn >55dB: {env.get('noise_loud_minutes', 0)}p) | "
+            f"Ngáp: {f3d.get('yawn_total', f3d.get('yawn_count_15m', 0))} | Đau/nhăn mặt: {f3d.get('pain_peak', f3d.get('pain_score', 0))}"
+        )
+
         prompt = f"""
 Bạn là Hệ thống Tổng Hợp Dữ Liệu Sức Khỏe & Giấc Ngủ Trẻ Em BabyGuard AI, thực hiện đối chiếu các thông số đo được với các tài liệu & khuyến cáo y khoa quốc tế (Tổ chức Y tế Thế giới WHO, Viện Hàn lâm Nhi khoa Hoa Kỳ AAP, AASM, Hội Lồng ngực Anh BTS, CHEST và AHA).
 TUYỆT ĐỐI KHÔNG tự xưng là 'Bác sĩ', 'Bác sĩ AI' hay 'Bác sĩ Nhi khoa'. Mọi phân tích phải diễn đạt theo hướng trích dẫn tài liệu (ví dụ: 'Theo khuyến cáo của WHO/AAP/BTS...').
@@ -1682,6 +1923,10 @@ Dưới đây là HỒ SƠ DỮ LIỆU ĐỒNG BỘ 24H của bé {ctx['baby_nam
 - Tiếng ọ ẹ / trở mình REM: {ctx['whimper_count']} lần (Chuẩn AAP/Nelson 15-35/24h) -> {wh_eval['badge_symbol']} {wh_eval['status_vi']}.
 - Tăng trưởng WHO: {growth_str}.
 - Lịch tiêm chủng: {vaccine_str}.
+- Wonder Weeks: {ww_str}.
+- Xu hướng 7 ngày: {t7_str}.
+- Nhật ký chăm sóc (/bu /ta /sot): {care_log_str}.
+- Môi trường phòng & Biểu cảm 3D: {env_face_str}.
 
 2. CÁC ĐIỂM CẦN LƯU Ý & LIÊN KẾT CHÉO ĐÃ PHÁT HIỆN:
 {watches_txt}
@@ -1690,11 +1935,11 @@ Dưới đây là HỒ SƠ DỮ LIỆU ĐỒNG BỘ 24H của bé {ctx['baby_nam
 {cluster_text}
 
 QUY TẮC Y KHOA BẮT BUỘC:
-1. KHÔNG MÂU THUẪN VỚI ĐÁNH GIÁ LÂM SÀNG: Nếu mục nào bị gắn 🟡 hoặc 🔴 (ví dụ ho > 10, ọ ẹ > 35, lệch đầu > 70%, sặc > 0, thở nhanh), PHẢI giải thích rõ nguyên nhân có thể xảy ra và hướng dẫn chăm sóc cụ thể — TUYỆT ĐỐI không được nói ngược lại là "hoàn toàn bình thường không cần can thiệp".
+1. KHÔNG MÂU THUẪN VỚI ĐÁNH GIÁ LÂM SÀNG: Nếu mục nào bị gắn 🟡 hoặc 🔴 (ví dụ ho > 10, ọ ẹ > 35, lệch đầu > 70%, sặc > 0, thở nhanh, sốt ≥ 38°C), PHẢI giải thích rõ nguyên nhân có thể xảy ra và hướng dẫn chăm sóc cụ thể — TUYỆT ĐỐI không được nói ngược lại là "hoàn toàn bình thường không cần can thiệp".
 2. LIÊN KẾT CHÉO CÁC CHỈ SỐ: Nếu bé vừa đến lịch tiêm chủng vừa có ho/hô hấp bất thường -> PHẢI nhắc khám sàng lọc hô hấp trước tiêm. Nếu lệch đầu > 70% -> liên kết nhắc đổi hướng đầu & tăng Tummy Time. Nếu máy tính tắt ~{ctx['camera_offline']}h -> không suy diễn bé thiếu ngủ.
 3. ĐÚNG ĐỘ TUỔI {ctx['age_display']}: Dùng đúng Cửa sổ thức ({st_eval['wake_window_label']}), đúng chuẩn nhịp thở ({ctx['clin_std']['resp_label_vi']}) và cột mốc phát triển thực tế.
 
-Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1-2 CÂU ĐỂ TOÀN BỘ BÁO CÁO GỌN TRONG 1 TIN NHẮN TELEGRAM):
+Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1-2 CÂU):
 {{
   "headline_vi": "Tiêu đề ngắn gọn (dưới 12 chữ)",
   "summary_vi": "Tóm tắt giấc ngủ, hướng đầu và an toàn nôi (tối đa 2 câu ngắn)",
@@ -1702,7 +1947,13 @@ Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1
   "growth_analysis_vi": "Nhận xét cân nặng, chiều cao theo chuẩn WHO (1 câu ngắn)",
   "care_conclusion_vi": "KẾT LUẬN CHĂM SÓC: Ba mẹ cần chăm sóc thêm vấn đề gì và để ý nhất điểm nào hôm nay dựa trên liên kết tất cả chỉ số (2 câu ngắn, cụ thể)",
   "schedule_advice_vi": "Gợi ý lịch sinh hoạt & Cửa sổ thức ({st_eval['wake_window_label']}) cho bé {ctx['age_display']} (1 câu ngắn)",
-  "tips_vi": ["Việc ưu tiên 1 (ngắn gọn)", "Việc ưu tiên 2 (ngắn gọn)", "Việc ưu tiên 3 (ngắn gọn)"],
+  "tips_vi": ["Việc chăm sóc ưu tiên 1 (ngắn gọn)", "Việc chăm sóc ưu tiên 2 (ngắn gọn)", "Việc chăm sóc ưu tiên 3 (ngắn gọn)"],
+  "interaction_actions_vi": [
+    "Hành động tương tác thực tế 1 phù hợp đúng độ tuổi {ctx['age_display']}",
+    "Hành động tương tác thực tế 2 gắn với Wonder Weeks / tâm trạng hôm nay",
+    "Hành động tương tác thực tế 3 về vận động / giác quan / trò chuyện với bé",
+    "Hành động tương tác thực tế 4 gắn với tình trạng thực tế 24h của bé"
+  ],
   "scientific_citations_vi": [
     "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP 2022) & AASM - Safe Sleep, Plagiocephaly & Sleep Architecture",
     "Hội Lồng ngực Anh (BTS) & CHEST / AHA PALS - Pediatric Cough & Choking Safety Guidelines",
@@ -1726,13 +1977,14 @@ Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1
             care_conclusion_vi = str(data.get("care_conclusion_vi", ""))
             schedule_vi = str(data.get("schedule_advice_vi", ""))
             tips_vi = data.get("tips_vi", [])[:4]
+            interaction_actions_vi = data.get("interaction_actions_vi", [])[:4]
             citations = data.get("scientific_citations_vi", [
                 "Viện Hàn lâm Nhi khoa Hoa Kỳ (AAP 2022) & AASM - Safe Sleep, Plagiocephaly & Sleep Architecture",
                 "Hội Lồng ngực Anh (BTS) & CHEST / AHA PALS - Pediatric Cough & Choking Safety Guidelines",
                 "Tổ chức Y tế Thế giới (WHO IMCI & 2006) - Age-Specific Respiration & Child Growth Standards",
             ])
 
-            tele_msg = self._format_morning_telegram_report(
+            msg1_baby_info = self._format_morning_telegram_report(
                 ctx=ctx,
                 sleep_summary=sleep_summary,
                 summary_vi=summary_vi,
@@ -1743,6 +1995,13 @@ Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1
                 tips_vi=tips_vi,
                 citations=citations,
             )
+            msg2_interaction = self._format_morning_interaction_message(
+                ctx=ctx,
+                schedule_vi=schedule_vi,
+                interaction_actions=interaction_actions_vi,
+            )
+            msg3_story = self._format_morning_story_message(ctx=ctx, sleep_summary=sleep_summary)
+            telegram_messages = [m for m in [msg1_baby_info, msg2_interaction, msg3_story] if m]
 
             report = {
                 "date": sleep_summary.get("today_date"),
@@ -1756,11 +2015,13 @@ Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1
                 "care_conclusion_vi": care_conclusion_vi,
                 "schedule_advice_vi": schedule_vi,
                 "tips_vi": tips_vi,
+                "interaction_actions_vi": interaction_actions_vi,
                 "clinical_benchmarks": he,
                 "daily_story": sleep_summary.get("daily_story"),
                 "scientific_citations_vi": citations,
-                "medical_disclaimer_vi": "Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được. Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.",
-                "telegram_text": tele_msg,
+                "medical_disclaimer_vi": "Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được theo tài liệu WHO/AAP/AASM/BTS/CHEST/AHA. Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.",
+                "telegram_text": msg1_baby_info,
+                "telegram_messages": telegram_messages,
             }
             return {"success": True, "report": report}
         except Exception as e:
@@ -1810,7 +2071,7 @@ Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1
                 "Tổ chức Y tế Thế giới (WHO IMCI & 2006) - Age-Specific Respiration & Child Growth Standards",
             ]
 
-            tele_msg = self._format_morning_telegram_report(
+            msg1_baby_info = self._format_morning_telegram_report(
                 ctx=ctx,
                 sleep_summary=sleep_summary,
                 summary_vi=summary_vi,
@@ -1820,6 +2081,24 @@ Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1
                 schedule_vi=schedule_vi,
                 tips_vi=care_actions,
                 citations=citations,
+            )
+            msg2_interaction = self._format_morning_interaction_message(
+                ctx=ctx,
+                schedule_vi=schedule_vi,
+                interaction_actions=None,
+            )
+            msg3_story = self._format_morning_story_message(ctx=ctx, sleep_summary=sleep_summary)
+            telegram_messages = [m for m in [msg1_baby_info, msg2_interaction, msg3_story] if m]
+
+            import baby_profile as _bp
+            interaction_guide = _bp.build_interaction_guide(
+                age_profile=ctx["age_info"],
+                daily_context={
+                    "head_bias_side": ho_eval.get("dominant_side"),
+                    "cough_count": ctx.get("cough_count", 0),
+                    "spit_up_count": ctx.get("spit_up_count", 0),
+                },
+                wonder_week=ctx.get("wonder_week"),
             )
 
             report = {
@@ -1834,11 +2113,13 @@ Trả về đúng JSON (VIẾT NGẮN GỌN, SÚC TÍCH, MỖI MỤC TỐI ĐA 1
                 "care_conclusion_vi": care_conclusion_vi,
                 "schedule_advice_vi": schedule_vi,
                 "tips_vi": care_actions,
+                "interaction_actions_vi": interaction_guide.get("actions", []),
                 "clinical_benchmarks": he,
                 "daily_story": sleep_summary.get("daily_story"),
                 "scientific_citations_vi": citations,
-                "medical_disclaimer_vi": "Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được. Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.",
-                "telegram_text": tele_msg,
+                "medical_disclaimer_vi": "Các nhận định trên chỉ là gợi ý tham khảo dành cho ba mẹ dựa trên các thông số mà hệ thống đo đạc được theo tài liệu WHO/AAP/AASM/BTS/CHEST/AHA. Để biết thêm thông tin chi tiết hoặc khi bé có biểu hiện bất thường, ba mẹ cần liên hệ với bác sĩ chuyên ngành Nhi hoặc cơ sở y tế gần nhất.",
+                "telegram_text": msg1_baby_info,
+                "telegram_messages": telegram_messages,
                 "is_fallback": True,
             }
             return {"success": True, "report": report}
@@ -1917,7 +2198,7 @@ Tuyệt đối không dùng các từ ngữ 'Bác sĩ AI'. Hãy phân tích dự
 Định dạng JSON bắt buộc:
 {{
   "growth_status_badge": "Nằm Trong Ngưỡng An Toàn WHO" | "Tăng trưởng vượt trội so với chuẩn WHO" | "Cần theo dõi thêm (Dưới chuẩn WHO)",
-  "velocity_evaluation_vi": "Nhận xét chi tiết 2-3 câu về tốc độ tăng cân/chiều cao trong {days_gap} ngày qua so với chuẩn sinh lý trẻ sơ sinh (khoảng 25-35g/ngày ở tháng đầu) và khẳng định mức độ an toàn.",
+  "velocity_evaluation_vi": "Nhận xét chi tiết 2-3 câu về tốc độ tăng cân/chiều cao trong {days_gap} ngày qua so với chuẩn tăng trưởng sinh lý WHO cho đúng độ tuổi {age_display} và khẳng định mức độ an toàn.",
   "who_percentile_comparison_vi": "Đối chiếu vị trí cân nặng và chiều cao của bé với dải an toàn (vùng trung vị Median, -2SD đến +2SD) của WHO, khẳng định mức độ an toàn cho sự phát triển của bé.",
   "recommendations_vi": [
     "Khuyến nghị cụ thể 1 về cữ bú / tổng lượng sữa ml mỗi ngày phù hợp với cân nặng {c_w}kg theo hướng dẫn dinh dưỡng Nhi khoa (140-160ml/kg/ngày)",

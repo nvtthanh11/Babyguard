@@ -120,9 +120,33 @@ class AudioCryDetector:
         
         # Load YAMNet labels
         self.labels = self._load_labels()
-        
-        # Initialize TFLite Interpreter
-        if Interpreter is not None:
+
+        # Ưu tiên nạp YAMNet ONNX (100% Apache 2.0, chạy đồng nhất Windows/Mac/Linux qua ONNX Runtime)
+        self.onnx_session = None
+        self.onnx_input_name = None
+        self.onnx_input_rank = 1
+        self._mel_fb = None
+        self.interpreter = None
+
+        onnx_path = os.path.join(BASE_DIR, "models", "yamnet.onnx")
+        if self.model_path and str(self.model_path).lower().endswith(".onnx") and os.path.exists(self.model_path):
+            onnx_path = self.model_path
+        if os.path.exists(onnx_path):
+            try:
+                import onnxruntime as ort
+                self.onnx_session = ort.InferenceSession(onnx_path, providers=["CPUExecutionProvider"])
+                inp = self.onnx_session.get_inputs()[0]
+                self.onnx_input_name = inp.name
+                self.onnx_input_rank = len(inp.shape)
+                if self.onnx_input_rank == 4:
+                    self._mel_fb = self._build_yamnet_mel_filterbank(sample_rate=self.sample_rate)
+                print(f"[AudioDetector] ✅ Đã kích hoạt YAMNet ONNX Runtime ({onnx_path}, input_rank={self.onnx_input_rank})")
+            except Exception as e:
+                print(f"[AudioDetector] ⚠️ Không thể nạp YAMNet ONNX (chuyển sang TFLite dự phòng): {e}")
+                self.onnx_session = None
+
+        # Fallback: Initialize TFLite Interpreter nếu ONNX không khả dụng
+        if self.onnx_session is None and Interpreter is not None:
             try:
                 self.interpreter = Interpreter(model_path=self.model_path)
                 self.interpreter.allocate_tensors()
@@ -131,8 +155,61 @@ class AudioCryDetector:
             except Exception as e:
                 print(f"[AudioDetector] Warning: Could not initialize TFLite model: {e}")
                 self.interpreter = None
+
+    @staticmethod
+    def _build_yamnet_mel_filterbank(sample_rate: int = 16000, n_fft: int = 512, n_mels: int = 64,
+                                     fmin: float = 125.0, fmax: float = 7500.0) -> np.ndarray:
+        """Tạo ma trận lọc Mel (257, 64) chuẩn Google YAMNet (16kHz, 125-7500Hz)."""
+        def _hz_to_mel(hz):
+            return 1127.0 * np.log(1.0 + hz / 700.0)
+
+        n_bins = n_fft // 2 + 1
+        freqs = np.linspace(0.0, sample_rate / 2.0, n_bins)
+        mel_pts = np.linspace(_hz_to_mel(fmin), _hz_to_mel(fmax), n_mels + 2)
+        fb = np.zeros((n_bins, n_mels), dtype=np.float32)
+        mel_freqs = _hz_to_mel(freqs)
+        for m in range(n_mels):
+            lo, mid, hi = mel_pts[m], mel_pts[m + 1], mel_pts[m + 2]
+            up = (mel_freqs - lo) / max(1e-6, mid - lo)
+            dn = (hi - mel_freqs) / max(1e-6, hi - mid)
+            fb[:, m] = np.maximum(0.0, np.minimum(up, dn))
+        return fb
+
+    def _waveform_to_yamnet_patch(self, waveform: np.ndarray) -> np.ndarray:
+        """Chuyển waveform 16kHz (15600 mẫu) sang log-mel patch [1, 1, 96, 64] chuẩn YAMNet ONNX."""
+        wav = np.asarray(waveform, dtype=np.float32)
+        win_len = 400
+        hop_len = 160
+        n_fft = 512
+        n_frames = 96
+        min_len = win_len + (n_frames - 1) * hop_len
+        if len(wav) < min_len:
+            wav = np.pad(wav, (0, min_len - len(wav)))
         else:
-            self.interpreter = None
+            wav = wav[-min_len:]
+        window = np.hanning(win_len).astype(np.float32)
+        idx = np.arange(win_len)[None, :] + np.arange(n_frames)[:, None] * hop_len
+        frames = wav[idx] * window[None, :]
+        mag = np.abs(np.fft.rfft(frames, n=n_fft, axis=1)).astype(np.float32)
+        mel = np.dot(mag, self._mel_fb)
+        log_mel = np.log(mel + 0.001).astype(np.float32)
+        return log_mel[None, None, :, :]
+
+    def _infer_yamnet(self, waveform: np.ndarray):
+        """Chạy inference YAMNet qua ONNX Runtime (ưu tiên) hoặc TFLite dự phòng -> trả về vector 521 lớp."""
+        if self.onnx_session is not None:
+            if self.onnx_input_rank == 4:
+                inp = self._waveform_to_yamnet_patch(waveform)
+            else:
+                inp = np.asarray(waveform, dtype=np.float32)
+            out = self.onnx_session.run(None, {self.onnx_input_name: inp})[0]
+            out_arr = np.asarray(out, dtype=np.float32)
+            return out_arr[0] if out_arr.ndim > 1 else out_arr
+        if self.interpreter is not None:
+            self.interpreter.set_tensor(self.input_details[0]["index"], waveform)
+            self.interpreter.invoke()
+            return self.interpreter.get_tensor(self.output_details[0]["index"])[0]
+        return None
 
     def _load_labels(self):
         try:
@@ -249,11 +326,11 @@ class AudioCryDetector:
             self.current_volume = vol
 
             # Chỉ chạy inference khi năng lượng âm thanh vượt ngưỡng nền yên tĩnh và model đã sẵn sàng
-            if vol > 0.0035 and self.interpreter is not None:
+            if vol > 0.0035 and (self.onnx_session is not None or self.interpreter is not None):
                 try:
-                    self.interpreter.set_tensor(self.input_details[0]["index"], waveform)
-                    self.interpreter.invoke()
-                    scores = self.interpreter.get_tensor(self.output_details[0]["index"])[0]
+                    scores = self._infer_yamnet(waveform)
+                    if scores is None:
+                        continue
 
                     # Điểm số thô của các nhóm âm thanh trong phòng ngủ
                     raw_cry = float(max(scores[c] for c in self.target_classes))
@@ -459,12 +536,12 @@ class AudioCryDetector:
                             if self.cry_translator is not None and (now_t - self._last_cry_translate_ts) >= 8.0:
                                 try:
                                     ctx = self.cry_context_provider() if callable(self.cry_context_provider) else {}
-                                    tr = self.cry_translator.classify(buf_copy, context=ctx)
+                                    tr = self.cry_translator.classify(filtered_wave, context=ctx)
                                     self.last_cry_translation = tr
                                     self._last_cry_translate_ts = now_t
                                     cry_telemetry["cry_translation"] = tr
-                                except Exception:
-                                    pass
+                                except Exception as te:
+                                    print(f"[AudioDetector] ⚠️ Lỗi thông dịch tiếng khóc: {te}")
                             # Chuyển đầy đủ dữ liệu âm học cho bộ điều phối thẩm định
                             try:
                                 self.on_cry_callback(cry_telemetry)

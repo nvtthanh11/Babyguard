@@ -10,6 +10,25 @@ và đặc điểm tâm lý - phát triển thần kinh theo từng giai đoạn
 
 from datetime import date, datetime
 
+DEFAULT_BIRTH_DATE = "2026-09-29"
+
+
+def get_birth_date(cfg: dict = None) -> str:
+    """Single Source of Truth cho ngày sinh bé (YYYY-MM-DD)."""
+    if isinstance(cfg, dict):
+        raw = str(cfg.get("baby_birth_date") or "").strip()
+        if raw:
+            return raw
+    return DEFAULT_BIRTH_DATE
+
+
+def is_under_3_months(total_days: int) -> bool:
+    """Trẻ dưới 3 tháng tuổi (< 90 ngày) — nhóm nguy cơ cao cần khám Nhi sớm khi sốt >= 38°C (WHO/AAP)."""
+    try:
+        return int(total_days) < 90
+    except Exception:
+        return False
+
 
 def calculate_exact_age_profile(birth_date_str: str) -> dict:
     """Tính toán chính xác độ tuổi từ ngày sinh YYYY-MM-DD."""
@@ -52,6 +71,7 @@ def calculate_exact_age_profile(birth_date_str: str) -> dict:
         "total_days": total_days,
         "months": months,
         "remaining_days": rem_days,
+        "is_under_3_months": is_under_3_months(total_days),
         "age_display": age_display,
         "age_stage": stage_info["stage_name_vi"],
         "stage_id": stage_info["stage_id"],
@@ -64,6 +84,7 @@ def get_age_clinical_standards(total_days: int, months: int) -> dict:
     """
     Trả về bảng thông số y khoa chuẩn quốc tế (WHO IMCI, AAP 2022, AASM)
     chính xác theo đúng ngày tuổi / tháng tuổi của bé.
+    Phân tầng đầy đủ 7 nhóm: 0-1m, 1-2m, 2-4m, 4-6m, 6-12m, 12-24m, 24m+.
     """
     # 1. Chuẩn Nhịp thở WHO IMCI
     if total_days < 60:  # < 2 tháng tuổi (Sơ sinh)
@@ -74,44 +95,61 @@ def get_age_clinical_standards(total_days: int, months: int) -> dict:
         resp_min, resp_max = 25.0, 50.0
         resp_crit_low, resp_crit_high = 18.0, 50.0
         resp_label = "25 - 50 BPM (Chuẩn nhũ nhi 2-12 tháng WHO IMCI)"
-    else:  # >= 12 tháng tuổi (Trẻ nhỏ)
+    elif months < 24:  # 12 - 23 tháng tuổi (Trẻ 1-2 tuổi)
         resp_min, resp_max = 20.0, 40.0
         resp_crit_low, resp_crit_high = 15.0, 40.0
-        resp_label = "20 - 40 BPM (Chuẩn trẻ 1-5 tuổi WHO IMCI)"
+        resp_label = "20 - 40 BPM (Chuẩn trẻ 1-2 tuổi WHO IMCI)"
+    else:  # >= 24 tháng tuổi (Trẻ >= 2 tuổi)
+        resp_min, resp_max = 20.0, 35.0
+        resp_crit_low, resp_crit_high = 15.0, 40.0
+        resp_label = "20 - 35 BPM (Chuẩn trẻ ≥ 2 tuổi WHO IMCI)"
 
-    # 2. Chuẩn Giấc ngủ (AASM/AAP) & Cửa sổ thức (Wake Window)
-    if months < 1:
+    # 2. Chuẩn Giấc ngủ (AASM/AAP), Cửa sổ thức (Wake Window) & Tummy Time (AAP)
+    if months < 1:  # 0-1m
+        age_bucket = "0-1m"
         sleep_min_h, sleep_max_h = 14.0, 17.0
         ww_min_m, ww_max_m = 45, 60
         tummy_min_m, tummy_max_m = 5, 15
         naps_desc = "4 - 6 giấc ngày ngắn"
-    elif months <= 2:
+    elif months < 2:  # 1-2m
+        age_bucket = "1-2m"
         sleep_min_h, sleep_max_h = 14.0, 17.0
-        ww_min_m, ww_max_m = 60, 90
-        tummy_min_m, tummy_max_m = 15, 30
+        ww_min_m, ww_max_m = 60, 75
+        tummy_min_m, tummy_max_m = 15, 25
         naps_desc = "4 - 5 giấc ngày"
-    elif months <= 4:
-        sleep_min_h, sleep_max_h = 13.0, 16.0
-        ww_min_m, ww_max_m = 75, 120
+    elif months < 4:  # 2-4m
+        age_bucket = "2-4m"
+        sleep_min_h, sleep_max_h = 14.0, 16.0
+        ww_min_m, ww_max_m = 60, 90
+        tummy_min_m, tummy_max_m = 20, 40
+        naps_desc = "4 giấc ngày"
+    elif months < 6:  # 4-6m
+        age_bucket = "4-6m"
+        sleep_min_h, sleep_max_h = 12.0, 16.0
+        ww_min_m, ww_max_m = 90, 150
         tummy_min_m, tummy_max_m = 30, 60
-        naps_desc = "3 - 4 giấc ngày"
-    elif months <= 7:
-        sleep_min_h, sleep_max_h = 12.0, 15.0
-        ww_min_m, ww_max_m = 120, 180
-        tummy_min_m, tummy_max_m = 45, 60
-        naps_desc = "2 - 3 giấc ngày"
-    elif months <= 11:
+        naps_desc = "3 giấc ngày"
+    elif months < 12:  # 6-12m
+        age_bucket = "6-12m"
         sleep_min_h, sleep_max_h = 12.0, 15.0
         ww_min_m, ww_max_m = 150, 240
         tummy_min_m, tummy_max_m = 60, 90
         naps_desc = "2 giấc ngày"
-    else:
+    elif months < 24:  # 12-24m
+        age_bucket = "12-24m"
         sleep_min_h, sleep_max_h = 11.0, 14.0
-        ww_min_m, ww_max_m = 240, 360
+        ww_min_m, ww_max_m = 240, 330
         tummy_min_m, tummy_max_m = 60, 120
         naps_desc = "1 - 2 giấc ngày"
+    else:  # 24m+
+        age_bucket = "24m+"
+        sleep_min_h, sleep_max_h = 10.0, 13.0
+        ww_min_m, ww_max_m = 300, 390
+        tummy_min_m, tummy_max_m = 60, 120
+        naps_desc = "1 giấc trưa (hoặc giảm dần)"
 
     return {
+        "age_bucket": age_bucket,
         "resp_min_bpm": resp_min,
         "resp_max_bpm": resp_max,
         "resp_crit_low": resp_crit_low,
@@ -135,7 +173,10 @@ def get_developmental_stage(total_days: int, months: int) -> dict:
     Phân tầng tâm lý phát triển & ngôn ngữ kể chuyện chính xác theo độ tuổi.
     Giúp câu chuyện, bài học dạy con, tâm lý trẻ và lời thủ thỉ luôn khớp 100% với độ tuổi của bé.
     """
-    if months <= 3:
+    std = get_age_clinical_standards(total_days, months)
+    tummy_range = f"{std['tummy_target_min_m']}-{std['tummy_target_max_m']} phút/ngày"
+
+    if months < 4:
         return {
             "stage_id": "newborn_0_3m",
             "stage_name_vi": "Giai đoạn 0–3 tháng: Sơ sinh & Gắn kết Giác quan (Tam cá nguyệt thứ 4)",
@@ -155,16 +196,16 @@ def get_developmental_stage(total_days: int, months: int) -> dict:
                 "Ưu tiên sắc thái dịu dàng, nhân văn, kết thúc bình an (tránh chi tiết kinh dị hoặc quá bi thương)."
             ),
             "parenting_actions_vi": (
-                "Giao tiếp bằng mắt ở khoảng cách 20-30cm; mỉm cười và đáp lại ngay mỗi khi bé gù 'a-gu'; "
-                "đọc truyện bằng giọng trầm bổng chậm rãi (Parentese); massage nhẹ nhàng sau tắm; "
-                "tập Tummy Time 15-30 phút/ngày chia làm nhiều cữ ngắn khi bé thức vui."
+                f"Giao tiếp bằng mắt ở khoảng cách 20-30cm; mỉm cười và đáp lại ngay mỗi khi bé gù 'a-gu'; "
+                f"đọc truyện bằng giọng trầm bổng chậm rãi (Parentese); massage nhẹ nhàng sau tắm; "
+                f"tập Tummy Time {tummy_range} chia làm nhiều cữ ngắn khi bé thức vui."
             ),
             "safety_milestone_watch_vi": (
                 "Chuẩn bị bước vào giai đoạn tập lẫy (2.5 - 4 tháng): luôn đặt nằm ngửa ngủ trên đệm phẳng 0 độ, "
                 "không để chăn gối/thú bông rời trong nôi, theo dõi dấu hiệu bé bắt đầu nghiêng người để ngừng quấn chũn tay kịp thời."
             ),
         }
-    elif months <= 6:
+    elif months < 6:
         return {
             "stage_id": "sensory_4_6m",
             "stage_name_vi": "Giai đoạn 4–6 tháng: Khám phá Giác quan & Tập Lật/Cầm Nắm",
@@ -189,10 +230,10 @@ def get_developmental_stage(total_days: int, months: int) -> dict:
                 "giữ mặt đệm trống hoàn toàn để bé không bị úp mặt vào vật mềm khi tự lật trong lúc ngủ."
             ),
         }
-    elif months <= 12:
+    elif months < 12:
         return {
             "stage_id": "explorer_7_12m",
-            "stage_name_vi": "Giai đoạn 7–12 tháng: Ngồi, Bò & Vượt qua Lo âu Xa cách",
+            "stage_name_vi": "Giai đoạn 6–12 tháng: Ngồi, Bò & Vượt qua Lo âu Xa cách",
             "milestones_vi": (
                 "Ngồi vững, tập bò, vịn đứng, bập bẹ 'ba-ba/ma-ma', hiểu tên mình và các từ quen thuộc, "
                 "bắt đầu xuất hiện tâm lý lo âu xa cách (Separation Anxiety) và nhận thức sự tồn tại của vật thể (Object Permanence)."
@@ -214,10 +255,10 @@ def get_developmental_stage(total_days: int, months: int) -> dict:
                 "loại bỏ vật nhỏ dễ gây hóc sặc."
             ),
         }
-    elif months <= 24:
+    elif months < 24:
         return {
             "stage_id": "toddler_13_24m",
-            "stage_name_vi": "Giai đoạn 1–2 tuổi: Tập Đi, Bùng nổ Ngôn ngữ & Tự lập Sơ khai",
+            "stage_name_vi": "Giai đoạn 12–24 tháng: Tập Đi, Bùng nổ Ngôn ngữ & Tự lập Sơ khai",
             "milestones_vi": (
                 "Chập chững đi/chạy, nói được nhiều từ đơn và cụm từ ngắn, bắt đầu có cái tôi riêng, "
                 "biết bắt chước hành động của người lớn và trải nghiệm cảm xúc mạnh (vui, bực bội, ăn vạ nhẹ)."
@@ -262,3 +303,79 @@ def get_developmental_stage(total_days: int, months: int) -> dict:
                 "Duy trì giờ đi ngủ cố định, hạn chế màn hình ít nhất 1 giờ trước ngủ để bảo vệ chất lượng giấc ngủ sâu."
             ),
         }
+
+
+def build_interaction_guide(
+    age_profile: dict,
+    daily_context: dict = None,
+    wonder_week: dict = None,
+) -> dict:
+    """
+    Tổng hợp Hướng dẫn Tương tác Thực tế cho ba mẹ hôm nay (dùng cho Tin 2 lúc 07:00),
+    đồng bộ 100% theo tháng tuổi, Wonder Weeks và trạng thái thực tế 24h của bé.
+    """
+    std = age_profile.get("clinical_standards") or get_age_clinical_standards(
+        age_profile.get("total_days", 60), age_profile.get("months", 2)
+    )
+    stage = age_profile.get("developmental_stage") or get_developmental_stage(
+        age_profile.get("total_days", 60), age_profile.get("months", 2)
+    )
+    ctx = daily_context or {}
+    ww = wonder_week or {}
+
+    actions = []
+
+    # 1. Hành động nền tảng theo đúng tháng tuổi (Serve-and-Return / Vận động)
+    raw_actions = [a.strip() for a in str(stage.get("parenting_actions_vi", "")).split(";") if a.strip()]
+    if raw_actions:
+        actions.append(raw_actions[0][0].upper() + raw_actions[0][1:] + ".")
+    if len(raw_actions) >= 2:
+        actions.append(raw_actions[1][0].upper() + raw_actions[1][1:] + ".")
+
+    # 2. Hành động thích ứng Wonder Weeks
+    ww_status = ww.get("status")
+    if ww_status == "IN_LEAP":
+        actions.append(
+            f"Bé đang trong {ww.get('title_vi', 'Tuần Khủng Hoảng')}: tăng tiếp xúc da kề da/bế vỗ về chậm rãi, "
+            "giảm kích thích ánh sáng mạnh và kiên nhẫn hơn nếu bé bám ba mẹ hoặc bú vặt."
+        )
+    elif ww_status == "UPCOMING":
+        actions.append(
+            f"{ww.get('title_vi', 'Sắp vào Tuần Khủng Hoảng')}: giữ nhịp sinh hoạt thật đều và ru bé ngủ sớm hơn 10-15 phút để bé đón bước nhảy vọt êm ái."
+        )
+
+    # 3. Hành động thích ứng theo chỉ số 24h thực tế
+    head_side = ctx.get("head_bias_side")
+    if head_side in ("Trái", "Phải"):
+        opp = "Phải" if head_side == "Trái" else "Trái"
+        actions.append(
+            f"Trò chuyện và đưa đồ chơi tương phản/âm thanh về phía {opp} khi bé thức kết hợp Tummy Time ({std['tummy_label_vi']}) để cân bằng hướng quay đầu."
+        )
+    elif ctx.get("cough_count", 0) > 10 or ctx.get("spit_up_count", 0) >= 3:
+        actions.append(
+            "Sau mỗi cữ bú bế vác thẳng đứng 15-20 phút vỗ ợ hơi kỹ, chia nhỏ cữ chơi nhẹ nhàng và giữ phòng thoáng ẩm 50-60%."
+        )
+    elif ctx.get("yawn_total", 0) >= 4:
+        actions.append(
+            f"Bé có nhiều dấu hiệu ngáp buồn ngủ: canh sát Cửa sổ thức ({std['wake_window_label_vi']}) và chuyển sang giọng ru trầm ấm (Parentese) ngay khi bé lim dim."
+        )
+
+    # 4. Bổ sung hành động vận động / mốc an toàn nếu chưa đủ 4 mục
+    if len(actions) < 4 and len(raw_actions) >= 3:
+        actions.append(raw_actions[-1][0].upper() + raw_actions[-1][1:] + ".")
+    if len(actions) < 4 and stage.get("safety_milestone_watch_vi"):
+        actions.append(stage["safety_milestone_watch_vi"])
+
+    # Deduplicate keeping order, cap at 4 items
+    dedup = []
+    for item in actions:
+        if item and item not in dedup:
+            dedup.append(item)
+
+    return {
+        "wake_window_label": std["wake_window_label_vi"],
+        "naps_desc": std["naps_desc_vi"],
+        "tummy_label": std["tummy_label_vi"],
+        "stage_name": stage.get("stage_name_vi", ""),
+        "actions": dedup[:4],
+    }

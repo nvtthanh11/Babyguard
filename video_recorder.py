@@ -343,20 +343,48 @@ class VideoRecorder:
             })
         return records
 
-    def create_montage_video(self, image_paths: list = None, title: str = "Bé A Siu - Hành Trình Khôn Lớn", include_music: bool = True) -> dict:
+    def create_montage_video(self, image_paths: list = None, title: str = "Hành Trình Khôn Lớn Của Bé", include_music: bool = True) -> dict:
         """
         Ghép các khoảnh khắc đáng yêu thành video MP4 kỷ niệm (Montage/Timelapse)
         kèm nhạc ru nhẹ nhàng và phụ đề thông tin ngày tháng.
+        CHỈ chọn các ảnh đã được AI kiểm duyệt đạt chuẩn riêng tư & thẩm mỹ:
+        approved == True, privacy_safe == True, aesthetic_score >= 8.
         """
+        moments_dir = os.path.join(BASE_DIR, "moments")
+        meta_map = {}
+        try:
+            from gemini_verifier import GeminiHybridVerifier
+            meta_map = GeminiHybridVerifier.load_moments_metadata() or {}
+        except Exception as me:
+            print(f"[VideoRecorder] ⚠️ Không đọc được metadata kiểm duyệt ảnh: {me}")
+
+        def _is_privacy_approved_moment(img_path: str) -> bool:
+            base = os.path.basename(img_path)
+            try:
+                rel = os.path.relpath(img_path, moments_dir).replace("\\", "/")
+            except Exception:
+                rel = base
+            m_info = meta_map.get(base) or meta_map.get(rel)
+            if not isinstance(m_info, dict):
+                return False
+            approved = bool(m_info.get("approved", False))
+            privacy_safe = bool(m_info.get("privacy_safe", False))
+            try:
+                score = int(m_info.get("aesthetic_score", 0) or 0)
+            except Exception:
+                score = 0
+            return approved and privacy_safe and score >= 8
+
         if not image_paths:
-            moments_dir = os.path.join(BASE_DIR, "moments")
             all_moments = sorted(glob.glob(os.path.join(moments_dir, "**", "*.jpg"), recursive=True), key=os.path.getmtime, reverse=True)
-            all_moments = [p for p in all_moments if "rejected_backup" not in p]
+            all_moments = [p for p in all_moments if "rejected_backup" not in p and _is_privacy_approved_moment(p)]
             image_paths = all_moments[:60]
+        else:
+            image_paths = [p for p in image_paths if os.path.exists(p) and "rejected_backup" not in p and _is_privacy_approved_moment(p)]
 
         valid_paths = [p for p in image_paths if os.path.exists(p)]
         if len(valid_paths) < 2:
-            raise ValueError("Cần ít nhất 2 ảnh để tạo video kỷ niệm.")
+            raise ValueError("Cần ít nhất 2 ảnh đạt chuẩn riêng tư & thẩm mỹ AI (>= 8/10) để tạo video kỷ niệm.")
 
         # Sort chronologically for nice progression
         valid_paths.sort(key=os.path.getmtime)

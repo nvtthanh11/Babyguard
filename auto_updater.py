@@ -169,11 +169,12 @@ class AutoUpdateWorker(threading.Thread):
                     if chunk:
                         f.write(chunk)
 
+            real_base_dir = os.path.realpath(self.base_dir)
             with zipfile.ZipFile(temp_zip, "r") as zf:
                 for member in zf.namelist():
                     norm_path = member.replace("\\", "/").strip("/")
-                    parts = norm_path.split("/")
-                    if not parts:
+                    parts = [p for p in norm_path.split("/") if p]
+                    if not parts or ".." in parts:
                         continue
                     # Bỏ qua nếu thuộc danh mục bảo vệ dữ liệu người dùng
                     if parts[0] in PROTECTED_ITEMS:
@@ -186,20 +187,21 @@ class AutoUpdateWorker(threading.Thread):
                         if not rel_path:
                             continue
                         target_path = os.path.join(self.base_dir, rel_path)
-                        if member.endswith("/"):
-                            os.makedirs(target_path, exist_ok=True)
-                        else:
-                            os.makedirs(os.path.dirname(target_path), exist_ok=True)
-                            with zf.open(member) as src, open(target_path, "wb") as dst:
-                                shutil.copyfileobj(src, dst)
                     else:
                         target_path = os.path.join(self.base_dir, norm_path)
-                        if member.endswith("/"):
-                            os.makedirs(target_path, exist_ok=True)
-                        else:
-                            os.makedirs(os.path.dirname(target_path), exist_ok=True)
-                            with zf.open(member) as src, open(target_path, "wb") as dst:
-                                shutil.copyfileobj(src, dst)
+
+                    # Bảo vệ chống Zip Slip (Path Traversal) tuyệt đối
+                    real_target = os.path.realpath(target_path)
+                    if os.path.commonpath([real_base_dir, real_target]) != real_base_dir:
+                        print(f"[AutoUpdate] 🚫 Từ chối giải nén đường dẫn không hợp lệ (Zip Slip): {member}")
+                        continue
+
+                    if member.endswith("/"):
+                        os.makedirs(real_target, exist_ok=True)
+                    else:
+                        os.makedirs(os.path.dirname(real_target), exist_ok=True)
+                        with zf.open(member) as src, open(real_target, "wb") as dst:
+                            shutil.copyfileobj(src, dst)
 
             # Cập nhật tệp version.json tại chỗ
             v_file = os.path.join(self.base_dir, "version.json")

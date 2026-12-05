@@ -42,6 +42,12 @@ class LocalFaceAnalyzer:
         self.last_pain_score = 0.0
         self.last_yawn_score = 0.0
         self.last_head_yaw_3d = "center"
+        self.last_head_yaw_deg = 0.0
+        self.last_raw_yaw_deg = 0.0
+
+        # Per-home camera calibration (crib_spine_angle_deg: angle to rotate crop so baby's head is upright)
+        self.crib_spine_angle_deg = 0.0
+        self.neutral_yaw_deg = 0.0
 
         # 1. Khởi tạo YuNet (nhẹ, dùng để crop mặt & dự phòng ban đêm)
         if os.path.exists(self.model_path) and hasattr(cv2, "FaceDetectorYN"):
@@ -69,7 +75,7 @@ class LocalFaceAnalyzer:
                 opts = mp_vision.FaceLandmarkerOptions(
                     base_options=base_opts,
                     output_face_blendshapes=True,
-                    output_facial_transformation_matrixes=False,
+                    output_facial_transformation_matrixes=True,
                     num_faces=1,
                     min_face_detection_confidence=0.35,
                     min_face_presence_confidence=0.35,
@@ -83,7 +89,44 @@ class LocalFaceAnalyzer:
     def is_ready(self) -> bool:
         return (self.detector is not None) or (self.mp_landmarker is not None)
 
-    def _run_mediapipe_on_crop(self, frame: np.ndarray, fx: int, fy: int, fw: int, fh: int) -> Optional[dict]:
+    def set_calibration(self, crib_spine_angle_deg: float = 0.0, neutral_yaw_deg: float = 0.0):
+        """Áp dụng góc xoay trục cơ thể bé và độ lệch Yaw trung tính từ bước hiệu chuẩn camera."""
+        try:
+            self.crib_spine_angle_deg = float(crib_spine_angle_deg or 0.0)
+        except Exception:
+            self.crib_spine_angle_deg = 0.0
+        try:
+            self.neutral_yaw_deg = float(neutral_yaw_deg or 0.0)
+        except Exception:
+            self.neutral_yaw_deg = 0.0
+
+    @staticmethod
+    def _rotate_crop_upright(crop: np.ndarray, angle_deg: float) -> np.ndarray:
+        """Xoay vùng cắt khuôn mặt về tư thế thẳng đứng trước khi đưa vào MediaPipe FaceLandmarker."""
+        a = float(angle_deg) % 360.0
+        if a < 5.0 or a > 355.0:
+            return crop
+        if 85.0 <= a <= 95.0:
+            return cv2.rotate(crop, cv2.ROTATE_90_COUNTERCLOCKWISE)
+        if 175.0 <= a <= 185.0:
+            return cv2.rotate(crop, cv2.ROTATE_180)
+        if 265.0 <= a <= 275.0:
+            return cv2.rotate(crop, cv2.ROTATE_90_CLOCKWISE)
+        ch, cw = crop.shape[:2]
+        M = cv2.getRotationMatrix2D((cw * 0.5, ch * 0.5), a, 1.0)
+        return cv2.warpAffine(crop, M, (cw, ch), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+
+    def _run_mediapipe_on_crop(
+        self,
+        frame: np.ndarray,
+        fx: int,
+        fy: int,
+        fw: int,
+        fh: int,
+        orient: Optional[str] = None,
+        crib_spine_angle_deg: Optional[float] = None,
+        neutral_yaw_deg: Optional[float] = None,
+    ) -> Optional[dict]:
         """Chạy MediaPipe FaceLandmarker trên vùng cắt mở rộng quanh mặt bé (tối đa 4 FPS -> cực nhẹ CPU)."""
         if self.mp_landmarker is None or frame is None:
             return None
@@ -102,6 +145,13 @@ class LocalFaceAnalyzer:
             crop = frame[y1:y2, x1:x2]
             if crop.size == 0 or crop.shape[0] < 32 or crop.shape[1] < 32:
                 return None
+
+            # Xoay crop về thẳng đứng dựa theo hiệu chuẩn góc nôi hoặc hướng YuNet 90°
+            rot_deg = float(self.crib_spine_angle_deg if crib_spine_angle_deg is None else crib_spine_angle_deg)
+            if abs(rot_deg) < 5.0 and orient in ("90_ccw", "90_cw"):
+                rot_deg = 90.0 if orient == "90_ccw" else 270.0
+            if abs(rot_deg) >= 5.0:
+                crop = self._rotate_crop_upright(crop, rot_deg)
 
             rgb_crop = cv2.cvtColor(crop, cv2.COLOR_BGR2RGB)
             mp_img = self._mp_module.Image(image_format=self._mp_module.ImageFormat.SRGB, data=rgb_crop)
@@ -147,9 +197,29 @@ class LocalFaceAnalyzer:
             while self.yawn_timestamps and self.yawn_timestamps[0] < cutoff_15m:
                 self.yawn_timestamps.popleft()
 
-            # 4. Góc nghiêng đầu 3D (so sánh khoảng cách mũi tới má trái / má phải trên lưới 478 điểm)
+            # 4. Góc nghiêng đầu 3D chuẩn Euler Yaw từ facial_transformation_matrixes (có bù neutral_yaw_deg)
+            yaw_offset = float(self.neutral_yaw_deg if neutral_yaw_deg is None else neutral_yaw_deg)
+            raw_yaw_deg = None
             head_yaw_3d = "center"
-            if res.face_landmarks and len(res.face_landmarks) > 0:
+            mats = getattr(res, "facial_transformation_matrixes", None)
+            if mats and len(mats) > 0:
+                try:
+                    mat = np.asarray(mats[0], dtype=np.float64).reshape((4, 4))
+                    # Euler Yaw quanh trục Y (độ) trong hệ tọa độ camera 3D của MediaPipe
+                    raw_yaw_deg = float(np.degrees(np.arctan2(mat[0, 2], mat[2, 2])))
+                except Exception:
+                    raw_yaw_deg = None
+
+            if raw_yaw_deg is not None:
+                true_yaw_deg = raw_yaw_deg - yaw_offset
+                if true_yaw_deg > 16.0:
+                    head_yaw_3d = "right"
+                elif true_yaw_deg < -16.0:
+                    head_yaw_3d = "left"
+                self.last_raw_yaw_deg = round(raw_yaw_deg, 1)
+                self.last_head_yaw_deg = round(true_yaw_deg, 1)
+            elif res.face_landmarks and len(res.face_landmarks) > 0:
+                # Dự phòng 2D bằng khoảng cách mũi tới má trái / má phải trên lưới 478 điểm
                 lms = res.face_landmarks[0]
                 if len(lms) > 454:
                     nose_x = lms[1].x
@@ -158,11 +228,15 @@ class LocalFaceAnalyzer:
                     d_left = abs(nose_x - left_cheek_x)
                     d_right = abs(right_cheek_x - nose_x)
                     denom = max(1e-4, d_left + d_right)
-                    yaw_ratio = (d_left - d_right) / denom  # > 0.22 nghiêng phải, < -0.22 nghiêng trái
-                    if yaw_ratio > 0.22:
+                    yaw_ratio = (d_left - d_right) / denom
+                    est_raw_deg = yaw_ratio * 65.0
+                    true_yaw_deg = est_raw_deg - yaw_offset
+                    if true_yaw_deg > 14.5:
                         head_yaw_3d = "right"
-                    elif yaw_ratio < -0.22:
+                    elif true_yaw_deg < -14.5:
                         head_yaw_3d = "left"
+                    self.last_raw_yaw_deg = round(est_raw_deg, 1)
+                    self.last_head_yaw_deg = round(true_yaw_deg, 1)
 
             self.last_pain_score = pain_score
             self.last_yawn_score = yawn_score
@@ -179,6 +253,8 @@ class LocalFaceAnalyzer:
                 "is_in_pain": is_in_pain,
                 "pain_score": pain_score,
                 "head_yaw_3d": head_yaw_3d,
+                "head_yaw_deg": self.last_head_yaw_deg,
+                "raw_yaw_deg": self.last_raw_yaw_deg,
                 "mp_active": True,
             }
             self.mp_cached_result = parsed
@@ -186,7 +262,16 @@ class LocalFaceAnalyzer:
         except Exception:
             return None
 
-    def analyze_from_landmarks(self, frame: np.ndarray, bbox: Any = None, landmarks: Any = None, conf: float = 0.8) -> Dict[str, Any]:
+    def analyze_from_landmarks(
+        self,
+        frame: np.ndarray,
+        bbox: Any = None,
+        landmarks: Any = None,
+        conf: float = 0.8,
+        orient: Optional[str] = None,
+        crib_spine_angle_deg: Optional[float] = None,
+        neutral_yaw_deg: Optional[float] = None,
+    ) -> Dict[str, Any]:
         """
         Phân tích kết hợp MediaPipe 478 điểm 3D (ưu tiên) + YuNet 5 điểm (dự phòng ban đêm).
         """
@@ -202,6 +287,8 @@ class LocalFaceAnalyzer:
             "is_in_pain": False,
             "pain_score": 0.0,
             "head_yaw_3d": "center",
+            "head_yaw_deg": 0.0,
+            "raw_yaw_deg": 0.0,
             "mp_active": False,
             "face_box": None,
             "landmarks": None,
@@ -229,7 +316,12 @@ class LocalFaceAnalyzer:
                 fx, fy, fw, fh = int(min(re[0], le[0]) - 20), int(min(re[1], le[1]) - 20), 80, 80
 
             # 1. Thử phân tích 3D bằng MediaPipe FaceLandmarker trước (chính xác nhất!)
-            mp_res = self._run_mediapipe_on_crop(frame, fx, fy, fw, fh)
+            mp_res = self._run_mediapipe_on_crop(
+                frame, fx, fy, fw, fh,
+                orient=orient,
+                crib_spine_angle_deg=crib_spine_angle_deg,
+                neutral_yaw_deg=neutral_yaw_deg,
+            )
             if mp_res is not None:
                 is_smiling = mp_res["is_smiling"]
                 smile_score = mp_res["smile_score"]
@@ -263,6 +355,8 @@ class LocalFaceAnalyzer:
                     "is_in_pain": mp_res["is_in_pain"],
                     "pain_score": mp_res["pain_score"],
                     "head_yaw_3d": mp_res["head_yaw_3d"],
+                    "head_yaw_deg": mp_res.get("head_yaw_deg", 0.0),
+                    "raw_yaw_deg": mp_res.get("raw_yaw_deg", 0.0),
                     "mp_active": True,
                     "face_box": [fx, fy, fx + fw, fy + fh],
                     "landmarks": {

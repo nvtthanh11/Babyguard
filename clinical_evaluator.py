@@ -466,13 +466,21 @@ def synthesize_care_conclusions(
     age_profile: dict = None,
     growth_data: dict = None,
     vaccine_info: dict = None,
+    wonder_week: dict = None,
+    trend_7d: dict = None,
+    care_log: dict = None,
+    env_stats: dict = None,
+    face_3d_stats: dict = None,
 ) -> dict:
     """
     BỘ TỔNG HỢP LIÊN KẾT CHÉO (Cross-Module Pediatric Synthesizer):
     Kết nối Hô hấp (Ho/Nhịp thở) + Tiêu hóa (Sặc/Trớ) + Nằm nghiêng đầu + Tư thế ngủ +
-    Giấc ngủ & Tummy Time + Tăng trưởng WHO + Lịch Tiêm chủng -> Đưa ra kết luận chăm sóc
-    & danh sách cụ thể những điểm Ba Mẹ CẦN ĐỂ Ý NHẤT hôm nay.
+    Giấc ngủ & Tummy Time + Tăng trưởng WHO + Lịch Tiêm chủng + v3.0 (Wonder Weeks,
+    Xu hướng 7 ngày, Sổ tay /bu /ta /sot, Môi trường dB/Ánh sáng, Face 3D Pain/Yawn)
+    -> Đưa ra kết luận chăm sóc & danh sách cụ thể những điểm Ba Mẹ CẦN ĐỂ Ý NHẤT hôm nay.
     """
+    import baby_profile as _bp
+
     priority_watches = []  # [{"level": "CRITICAL"|"WARNING"|"INFO", "icon": "🔴"|"🟡"|"🟢", "title": ..., "detail": ...}]
     care_actions = []
 
@@ -483,6 +491,13 @@ def synthesize_care_conclusions(
     ho = health_eval.get("head_orientation", {})
     sp = health_eval.get("safe_sleep", {})
     st = health_eval.get("sleep_tummy", {})
+
+    std = (age_profile or {}).get("clinical_standards") or _bp.get_age_clinical_standards(
+        int((age_profile or {}).get("total_days", 60)),
+        int((age_profile or {}).get("months", 2)),
+    )
+    tummy_label = st.get("tummy_benchmark") or std["tummy_label_vi"]
+    total_days = int((age_profile or {}).get("total_days", 60))
 
     has_resp_issue = (
         cg.get("status") in ("ABNORMAL", "BORDERLINE")
@@ -574,7 +589,7 @@ def synthesize_care_conclusions(
         })
         care_actions.append(
             f"Đổi chiều đầu-chân khi đặt bé ngủ ngửa và đặt đồ chơi/nguồn sáng phía {opp} lúc bé thức; "
-            f"tăng thời gian Tummy Time ({st.get('tummy_benchmark', '15-30 phút/ngày')}) để giảm áp lực lên xương sọ."
+            f"tăng thời gian Tummy Time ({tummy_label}) để giảm áp lực lên xương sọ."
         )
 
     # 4. AN TOÀN GIẤC NGỦ (LẬT SẤP / CHE MẶT) ↔ GIAI ĐOẠN PHÁT TRIỂN
@@ -609,6 +624,84 @@ def synthesize_care_conclusions(
             "detail": detail_reflux,
         })
 
+    # 5b. TÍCH HỢP CHỈ SỐ v3.0: SỐT (/sot), XU HƯỚNG 7 NGÀY, MÔI TRƯỜNG PHÒNG (dB), FACE 3D (PAIN) & WONDER WEEKS
+    if care_log:
+        max_temp = care_log.get("max_temp_c") or care_log.get("latest_temp_c")
+        if max_temp is not None:
+            try:
+                temp_f = float(max_temp)
+                if temp_f >= 38.0:
+                    if _bp.is_under_3_months(total_days):
+                        priority_watches.insert(0, {
+                            "level": "CRITICAL",
+                            "icon": "🔴",
+                            "title": f"SỐT {temp_f:.1f}°C ở trẻ dưới 3 tháng tuổi (Chuẩn WHO/AAP)",
+                            "detail": (
+                                f"Thân nhiệt cao nhất ghi nhận {temp_f:.1f}°C. Theo khuyến cáo WHO/AAP cho trẻ dưới 3 tháng tuổi, "
+                                "khi bé sốt ≥ 38.0°C cần đưa đi khám Bác sĩ Nhi sớm để đánh giá nguyên nhân, không tự ý dùng thuốc hạ sốt."
+                            ),
+                        })
+                        care_actions.insert(0, "Đưa bé khám Bác sĩ Nhi sớm khi sốt ≥ 38.0°C ở trẻ < 3 tháng tuổi; giữ thoáng mát và tăng cữ bú.")
+                    else:
+                        priority_watches.append({
+                            "level": "CRITICAL" if temp_f >= 38.5 else "WARNING",
+                            "icon": "🔴" if temp_f >= 38.5 else "🟡",
+                            "title": f"Ghi nhận sốt {temp_f:.1f}°C trong chu kỳ 24h",
+                            "detail": "Theo dõi thân nhiệt mỗi 2–4 giờ, tăng cữ bú bù dịch và đưa bé khám nếu sốt cao không hạ, li bì hoặc thở nhanh.",
+                        })
+                        care_actions.append("Theo dõi thân nhiệt định kỳ, mặc thoáng mát và tăng cữ bú bù nước cho bé.")
+                elif temp_f >= 37.5:
+                    priority_watches.append({
+                        "level": "WARNING",
+                        "icon": "🟡",
+                        "title": f"Ấm đầu / Sốt nhẹ ({temp_f:.1f}°C)",
+                        "detail": "Nới lỏng quần áo, kiểm tra nhiệt độ phòng (24–26°C) và đo lại thân nhiệt sau 1–2 giờ.",
+                    })
+            except Exception:
+                pass
+
+    if trend_7d and trend_7d.get("alerts"):
+        for ta in (trend_7d.get("alerts") or [])[:2]:
+            priority_watches.append({
+                "level": "WARNING",
+                "icon": ta.get("icon", "📈"),
+                "title": ta.get("title", "Biến động so với đường chuẩn 7 ngày"),
+                "detail": ta.get("detail", ""),
+            })
+
+    if env_stats:
+        amb_db = float(env_stats.get("ambient_db", 0.0) or 0.0)
+        loud_mins = float(env_stats.get("noise_loud_minutes", 0.0) or 0.0)
+        is_loud = bool(env_stats.get("noise_too_loud", False)) or amb_db > 55.0 or loud_mins >= 15.0
+        if is_loud:
+            loud_desc = f"{amb_db:.0f} dB" + (f" (ồn > 55 dB trong ~{loud_mins:.0f}p)" if loud_mins > 0 else "")
+            priority_watches.append({
+                "level": "WARNING",
+                "icon": "🔊",
+                "title": f"Độ ồn phòng ngủ cao ({loud_desc} / chuẩn AAP ≤ 50 dB)",
+                "detail": "Môi trường ồn trên 55 dB dễ làm bé giật mình nông giấc và giảm thời lượng ngủ sâu NREM.",
+            })
+            care_actions.append("Giảm độ ồn phòng ngủ xuống dưới 50 dB (đặt máy tiếng ồn trắng cách nôi ≥ 2m nếu dùng).")
+
+    if face_3d_stats:
+        pain_peak = float(face_3d_stats.get("pain_peak", face_3d_stats.get("pain_score", 0.0)) or 0.0)
+        is_pain = bool(face_3d_stats.get("is_in_pain", False)) or pain_peak >= 0.6
+        if is_pain:
+            priority_watches.append({
+                "level": "WARNING",
+                "icon": "😣",
+                "title": f"Biểu cảm nhăn mặt khó chịu / đau tăng cao (chỉ số {pain_peak:.2f})",
+                "detail": "Camera 3D ghi nhận biểu cảm nhăn mặt kéo dài. Ba mẹ kiểm tra đầy hơi/colic, tã ẩm, nhiệt độ phòng hoặc dấu hiệu mọc răng/sau tiêm.",
+            })
+
+    if wonder_week and wonder_week.get("status") == "IN_LEAP":
+        priority_watches.append({
+            "level": "INFO",
+            "icon": wonder_week.get("badge", "🌊"),
+            "title": wonder_week.get("title_vi", "Đang trong Tuần Khủng Hoảng (Wonder Weeks)"),
+            "detail": wonder_week.get("detail_vi", ""),
+        })
+
     # 6. NẾU TẤT CẢ ĐỀU ỔN ĐỊNH -> ĐƯA RA HƯỚNG DẪN CHỦ ĐỘNG THEO ĐỘ TUỔI
     if not priority_watches:
         priority_watches.append({
@@ -623,7 +716,7 @@ def synthesize_care_conclusions(
         if len(care_actions) < 3 and dev.get("safety_milestone_watch_vi"):
             care_actions.append(dev["safety_milestone_watch_vi"])
         if len(care_actions) < 3 and st.get("tummy_status") in ("BORDERLINE", "UNRECORDED"):
-            care_actions.append(f"Duy trì tập Tummy Time khi bé thức vui ({st.get('tummy_benchmark', '15-30 phút/ngày')}) và luân phiên đổi hướng đầu khi ngủ.")
+            care_actions.append(f"Duy trì tập Tummy Time khi bé thức vui ({tummy_label}) và luân phiên đổi hướng đầu khi ngủ.")
 
     # Deduplicate care_actions keeping order
     dedup_actions = []
@@ -655,13 +748,22 @@ def evaluate_full_daily_health(
     age_profile: dict = None,
     growth_data: dict = None,
     vaccine_info: dict = None,
+    wonder_week: dict = None,
+    trend_7d: dict = None,
+    care_log: dict = None,
+    env_stats: dict = None,
+    face_3d_stats: dict = None,
 ) -> dict:
     """
     Tổng hợp TOÀN DIỆN bảng đối chiếu quy chuẩn quốc tế cho báo cáo nhi khoa 24h
     và tạo Kết luận Chăm sóc Liên kết chéo (Cross-Module Care Plan).
     """
+    import baby_profile as _bp
     if age_months is None:
-        age_months = max(0, int(age_days) // 30)
+        if isinstance(age_profile, dict) and age_profile.get("months") is not None:
+            age_months = int(age_profile["months"])
+        else:
+            age_months = max(0, int(age_days) // 30)
 
     whimper_eval = evaluate_whimper_count(whimper_count, age_days)
     cough_eval = evaluate_cough_count(cough_count, age_days)
@@ -688,11 +790,22 @@ def evaluate_full_daily_health(
         camera_offline_h=camera_offline_hours,
     )
 
+    # Kiểm tra sốt >= 38.0°C trong care_log
+    fever_critical = False
+    if care_log:
+        mt = care_log.get("max_temp_c") or care_log.get("latest_temp_c")
+        try:
+            if mt is not None and float(mt) >= 38.0 and (_bp.is_under_3_months(age_days) or float(mt) >= 38.5):
+                fever_critical = True
+        except Exception:
+            pass
+
     # Đánh giá chung toàn bộ thể trạng
     overall_status = "TỐT"
     overall_color = "success"
     if (
-        choke_eval["status"] == "EMERGENCY"
+        fever_critical
+        or choke_eval["status"] == "EMERGENCY"
         or cough_eval["status"] == "ABNORMAL"
         or resp_eval["status"] == "TACHYPNEA"
         or whimper_eval["status"] == "ELEVATED"
@@ -707,6 +820,7 @@ def evaluate_full_daily_health(
         or choke_eval["status"] == "BORDERLINE"
         or head_eval["status"] == "BORDERLINE"
         or safe_sleep_eval["status"] == "WARNING"
+        or bool((trend_7d or {}).get("alerts"))
     ):
         overall_status = "THEO DÕI & CHĂM SÓC THÊM"
         overall_color = "warning"
@@ -727,5 +841,10 @@ def evaluate_full_daily_health(
         age_profile=age_profile,
         growth_data=growth_data,
         vaccine_info=vaccine_info,
+        wonder_week=wonder_week,
+        trend_7d=trend_7d,
+        care_log=care_log,
+        env_stats=env_stats,
+        face_3d_stats=face_3d_stats,
     )
     return result
