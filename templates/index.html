@@ -643,20 +643,20 @@
                                     <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
                                     <span id="hud-pose-text" class="truncate">Đang nhận diện tư thế...</span>
                                 </div>
-                                <div id="hud-surface-badge" class="pointer-events-auto bg-slate-950/85 backdrop-blur-md border border-emerald-500/40 text-emerald-300 text-[10px] sm:text-xs font-semibold px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full flex items-center gap-1.5 shadow-lg truncate" title="Loại bề mặt an toàn đang giám sát">
-                                    <span class="text-xs">🛡️</span>
+                                <div id="hud-surface-badge" class="pointer-events-auto bg-black/75 backdrop-blur-md border border-white/10 text-zinc-200 text-[10px] sm:text-xs font-medium px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full flex items-center gap-1.5 shadow-lg truncate" title="Loại bề mặt an toàn đang giám sát">
+                                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
                                     <span id="hud-surface-text" class="truncate">Vùng đệm an toàn</span>
                                 </div>
                             </div>
 
                             <!-- Real-time Vital Badge -->
                             <div class="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
-                                <div class="bg-slate-950/85 backdrop-blur-md border border-cyan-500/30 text-cyan-300 text-[10.5px] sm:text-xs font-semibold px-2 py-1 sm:px-3 sm:py-1.5 rounded-full flex items-center gap-1 shadow-lg">
-                                    <span>🫁</span>
+                                <div class="bg-black/75 backdrop-blur-md border border-white/10 text-zinc-200 text-[10.5px] sm:text-xs font-medium px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full flex items-center gap-1.5 shadow-lg tabular">
+                                    <i data-lucide="wind" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
                                     <span id="hud-breathing">-- RPM</span>
                                 </div>
-                                <div class="bg-slate-950/85 backdrop-blur-md border border-slate-700/70 text-slate-300 text-[10.5px] sm:text-xs font-semibold px-2 py-1 sm:px-3 sm:py-1.5 rounded-full flex items-center gap-1 shadow-lg">
-                                    <span>🔊</span>
+                                <div class="bg-black/75 backdrop-blur-md border border-white/10 text-zinc-200 text-[10.5px] sm:text-xs font-medium px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full flex items-center gap-1.5 shadow-lg tabular">
+                                    <i data-lucide="volume-2" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
                                     <span id="hud-sound">0%</span>
                                 </div>
                             </div>
@@ -696,20 +696,20 @@
                             <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
                                 <!-- 5 Primary Action Buttons: Equal 5-col Grid on Mobile, Flex Row on Desktop -->
                                 <div class="grid grid-cols-5 sm:flex sm:items-center gap-1 sm:gap-2 w-full sm:w-auto">
-                                    <!-- 1. Push-to-Talk Intercom -->
-                                    <button id="talkback-btn" class="h-11 sm:h-9 px-0.5 sm:px-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold shadow-md shadow-emerald-500/20 transition active:scale-95 select-none flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 w-full sm:w-auto" title="Nhấn và giữ để nói trực tiếp về phòng bé">
+                                    <!-- 1. Push-to-Talk Intercom (shadcn/ui Monochrome Primary) -->
+                                    <button id="talkback-btn" class="h-11 sm:h-9 px-0.5 sm:px-3.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-semibold transition active:scale-95 select-none flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-2 w-full sm:w-auto" title="Nhấn và giữ để nói trực tiếp về phòng bé">
                                         <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                                             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
                                             <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
                                             <line x1="12" x2="12" y1="19" y2="22"/>
                                         </svg>
-                                        <span id="talkback-label" class="text-[10px] sm:text-xs font-bold leading-none truncate max-w-full"><span class="sm:hidden">Nói</span><span class="hidden sm:inline">Nói Với Bé</span></span>
+                                        <span id="talkback-label" class="text-[10px] sm:text-xs font-semibold leading-none truncate max-w-full"><span class="sm:hidden">Nói</span><span class="hidden sm:inline">Nói Với Bé</span></span>
                                     </button>
 
                                     <!-- 2. Live Audio Listen -->
-                                    <button id="live-audio-btn" onclick="toggleLiveAudio()" class="h-11 sm:h-9 px-0.5 sm:px-3 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-200 transition font-medium select-none flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 w-full sm:w-auto" title="Bật/Tắt nghe âm thanh trực tiếp từ phòng bé">
-                                        <span id="live-audio-icon" class="text-sm">🔇</span>
-                                        <span id="live-audio-label" class="text-[10px] sm:text-xs font-semibold leading-none truncate max-w-full"><span class="sm:hidden">Nghe</span><span class="hidden sm:inline">Nghe Phòng</span></span>
+                                    <button id="live-audio-btn" onclick="toggleLiveAudio()" class="h-11 sm:h-9 px-0.5 sm:px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 transition font-medium select-none flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 w-full sm:w-auto" title="Bật/Tắt nghe âm thanh trực tiếp từ phòng bé">
+                                        <span id="live-audio-icon" class="inline-flex items-center"><i data-lucide="volume-x" class="w-3.5 h-3.5 text-zinc-400"></i></span>
+                                        <span id="live-audio-label" class="text-[10px] sm:text-xs font-medium leading-none truncate max-w-full"><span class="sm:hidden">Nghe</span><span class="hidden sm:inline">Nghe Phòng</span></span>
                                     </button>
 
                                     <!-- 3. Instant Snapshot -->
@@ -801,87 +801,87 @@
                         </div>
                     </div>
 
-                    <!-- Quick Parent Health Log Bar (Ghi nhận nhanh sự kiện lâm sàng) -->
-                    <div class="p-2.5 sm:p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800/80 backdrop-blur-md space-y-2 shadow-lg">
+                    <!-- Quick Parent Health Log Bar (Pure shadcn/ui Monochrome 1-Tap) -->
+                    <div class="p-3 sm:p-4 rounded-2xl bg-cardbg border border-bordercol space-y-2.5">
                         <div class="flex items-center justify-between">
-                            <span class="text-[11px] sm:text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                                <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
-                                <span>Ghi Nhận Y Tế Nhanh:</span>
+                            <span class="text-xs font-semibold text-zinc-200 flex items-center gap-2">
+                                <i data-lucide="clipboard-plus" class="w-3.5 h-3.5 text-zinc-400"></i>
+                                <span>Ghi Nhận Y Tế Nhanh</span>
                             </span>
-                            <span class="text-[10px] text-slate-200">1 chạm lưu sổ</span>
+                            <span class="text-[11px] text-zinc-500">1 chạm lưu sổ</span>
                         </div>
-                        <div class="grid grid-cols-5 gap-1 sm:gap-2 w-full">
-                            <button onclick="quickLogHealthEvent('cough')" class="h-11 sm:h-auto py-1 px-0.5 sm:py-2 sm:px-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 text-xs font-semibold border border-slate-700/70 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 shadow-sm w-full" title="Ghi nhận cơn ho của bé">
-                                <span class="text-sm sm:text-xs">💨</span>
-                                <span class="text-[9.5px] sm:text-xs leading-none truncate max-w-full">Bé Ho</span>
+                        <div class="grid grid-cols-5 gap-1.5 sm:gap-2 w-full">
+                            <button onclick="quickLogHealthEvent('cough')" class="h-11 sm:h-9 px-1 sm:px-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 text-zinc-200 text-xs font-medium border border-zinc-800 transition flex flex-col sm:flex-row items-center justify-center gap-1 w-full" title="Ghi nhận cơn ho của bé">
+                                <i data-lucide="wind" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                                <span class="text-[10px] sm:text-xs leading-none truncate max-w-full">Bé Ho</span>
                             </button>
-                            <button onclick="quickLogHealthEvent('choke')" class="h-11 sm:h-auto py-1 px-0.5 sm:py-2 sm:px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 text-amber-300 text-xs font-semibold border border-amber-500/30 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 shadow-sm w-full" title="Ghi nhận bé bị sặc sữa / ngộp">
-                                <span class="text-sm sm:text-xs">🥛</span>
-                                <span class="text-[9.5px] sm:text-xs leading-none truncate max-w-full">Sặc Sữa</span>
+                            <button onclick="quickLogHealthEvent('choke')" class="h-11 sm:h-9 px-1 sm:px-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 text-zinc-200 text-xs font-medium border border-zinc-800 transition flex flex-col sm:flex-row items-center justify-center gap-1 w-full" title="Ghi nhận bé bị sặc sữa / ngộp">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                                <span class="text-[10px] sm:text-xs leading-none truncate max-w-full">Sặc Sữa</span>
                             </button>
-                            <button onclick="quickLogHealthEvent('spit_up')" class="h-11 sm:h-auto py-1 px-0.5 sm:py-2 sm:px-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 text-rose-300 text-xs font-semibold border border-rose-500/30 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 shadow-sm w-full" title="Ghi nhận bé trớ / ọc sữa sau bú">
-                                <span class="text-sm sm:text-xs">🍼</span>
-                                <span class="text-[9.5px] sm:text-xs leading-none truncate max-w-full">Trớ Sữa</span>
+                            <button onclick="quickLogHealthEvent('spit_up')" class="h-11 sm:h-9 px-1 sm:px-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 text-zinc-200 text-xs font-medium border border-zinc-800 transition flex flex-col sm:flex-row items-center justify-center gap-1 w-full" title="Ghi nhận bé trớ / ọc sữa sau bú">
+                                <i data-lucide="droplets" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                                <span class="text-[10px] sm:text-xs leading-none truncate max-w-full">Trớ Sữa</span>
                             </button>
-                            <button onclick="quickLogHealthEvent('feed')" class="h-11 sm:h-auto py-1 px-0.5 sm:py-2 sm:px-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-95 text-cyan-300 text-xs font-semibold border border-cyan-500/30 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 shadow-sm w-full" title="Ghi nhận cữ bú sữa">
-                                <span class="text-sm sm:text-xs">🍼</span>
-                                <span class="text-[9.5px] sm:text-xs leading-none truncate max-w-full">Cữ Bú</span>
+                            <button onclick="quickLogHealthEvent('feed')" class="h-11 sm:h-9 px-1 sm:px-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 text-zinc-200 text-xs font-medium border border-zinc-800 transition flex flex-col sm:flex-row items-center justify-center gap-1 w-full" title="Ghi nhận cữ bú sữa">
+                                <i data-lucide="milk" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                                <span class="text-[10px] sm:text-xs leading-none truncate max-w-full">Cữ Bú</span>
                             </button>
-                            <button onclick="quickLogHealthEvent('burp')" class="h-11 sm:h-auto py-1 px-0.5 sm:py-2 sm:px-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 active:scale-95 text-emerald-300 text-xs font-semibold border border-emerald-500/30 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1 shadow-sm w-full" title="Ghi nhận vỗ ợ hơi cho bé">
-                                <span class="text-sm sm:text-xs">👶</span>
-                                <span class="text-[9.5px] sm:text-xs leading-none truncate max-w-full">Ợ Hơi</span>
+                            <button onclick="quickLogHealthEvent('burp')" class="h-11 sm:h-9 px-1 sm:px-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 active:scale-95 text-zinc-200 text-xs font-medium border border-zinc-800 transition flex flex-col sm:flex-row items-center justify-center gap-1 w-full" title="Ghi nhận vỗ ợ hơi cho bé">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                                <span class="text-[10px] sm:text-xs leading-none truncate max-w-full">Ợ Hơi</span>
                             </button>
                         </div>
                     </div>
 
-                    <!-- Quick Vitals Under Video: Cân Đối 2 Cột Trên Cả Điện Thoại Lẫn Máy Tính -->
-                    <div class="grid grid-cols-2 gap-2 sm:gap-4">
-                        <!-- Card: Chuyển Động Hô Hấp Lồng Ngực (Contactless Optical Chest Motion) -->
-                        <div class="p-3 sm:p-5 rounded-2xl sm:rounded-3xl bg-cardbg border border-bordercol flex flex-col justify-between shadow-sm">
-                            <div class="space-y-1 sm:space-y-2">
+                    <!-- Quick Vitals Under Video: Monochrome Clinical 2-Col -->
+                    <div class="grid grid-cols-2 gap-2.5 sm:gap-4">
+                        <!-- Card: Chuyển Động Hô Hấp Lồng Ngực -->
+                        <div class="p-3.5 sm:p-4 rounded-2xl bg-cardbg border border-bordercol flex flex-col justify-between">
+                            <div class="space-y-2">
                                 <div class="flex items-center justify-between gap-1">
-                                    <div class="flex items-center gap-1.5 sm:gap-2.5">
-                                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-300 text-sm sm:text-base shrink-0">
-                                            🫁
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 shrink-0">
+                                            <i data-lucide="wind" class="w-3.5 h-3.5"></i>
                                         </div>
                                         <div>
-                                            <span class="font-bold text-xs sm:text-sm text-slate-200 block leading-tight">Hô Hấp</span>
-                                            <span class="text-[9px] sm:text-[10px] text-slate-200 hidden xs:block">Quang học DSP</span>
+                                            <span class="font-semibold text-xs sm:text-sm text-zinc-100 block leading-tight">Hô Hấp</span>
+                                            <span class="text-[10px] text-zinc-500 hidden xs:block">Quang học DSP</span>
                                         </div>
                                     </div>
-                                    <span id="vital-breathing-status" class="text-[9.5px] sm:text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 sm:px-2 rounded-full border border-emerald-500/20 whitespace-nowrap">Đang đo...</span>
+                                    <span id="vital-breathing-status" class="text-[10px] sm:text-[11px] font-medium text-zinc-300 bg-zinc-900 px-2 py-0.5 rounded-md border border-zinc-800 whitespace-nowrap">Đang đo...</span>
                                 </div>
-                                <div class="flex items-baseline gap-1.5 pt-1 sm:pt-2">
-                                    <span id="vital-breathing-bpm" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-cyan-300">--</span>
-                                    <span class="text-[10px] sm:text-xs text-slate-200 font-medium">RPM</span>
+                                <div class="flex items-baseline gap-1.5 pt-1">
+                                    <span id="vital-breathing-bpm" class="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-50 tabular">--</span>
+                                    <span class="text-xs text-zinc-500 font-medium">RPM</span>
                                 </div>
                             </div>
-                            <p class="text-[10px] sm:text-[11px] text-slate-200 leading-relaxed border-t border-slate-800/80 pt-2 hidden sm:block">Đo dao động phập phồng lồng ngực qua bộ lọc Butterworth 28–75 RPM (bám theo trục cơ thể bé).</p>
+                            <p class="text-[11px] text-zinc-500 leading-relaxed border-t border-zinc-800/80 pt-2 mt-2 hidden sm:block">Đo dao động lồng ngực qua bộ lọc Butterworth (WHO 25–50 RPM).</p>
                         </div>
 
                         <!-- Card: Âm Thanh & Tiếng Khóc / Ho -->
-                        <div class="p-3 sm:p-5 rounded-2xl sm:rounded-3xl bg-cardbg border border-bordercol flex flex-col justify-between shadow-sm">
-                            <div class="space-y-1 sm:space-y-2">
+                        <div class="p-3.5 sm:p-4 rounded-2xl bg-cardbg border border-bordercol flex flex-col justify-between">
+                            <div class="space-y-2">
                                 <div class="flex items-center justify-between gap-1">
-                                    <div class="flex items-center gap-1.5 sm:gap-2.5">
-                                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-300 text-sm sm:text-base shrink-0">
-                                            🎙️
+                                    <div class="flex items-center gap-2">
+                                        <div class="w-7 h-7 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 shrink-0">
+                                            <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
                                         </div>
-                                        <span class="font-bold text-xs sm:text-sm text-slate-200 leading-tight">Âm Thanh</span>
+                                        <span class="font-semibold text-xs sm:text-sm text-zinc-100 leading-tight">Âm Thanh</span>
                                     </div>
-                                    <span id="vital-sound-label" class="text-[9.5px] sm:text-[11px] font-semibold text-slate-300 bg-slate-800 px-1.5 py-0.5 sm:px-2 rounded-full border border-slate-700 whitespace-nowrap">Yên tĩnh</span>
+                                    <span id="vital-sound-label" class="text-[10px] sm:text-[11px] font-medium text-zinc-300 bg-zinc-900 px-2 py-0.5 rounded-md border border-zinc-800 whitespace-nowrap">Yên tĩnh</span>
                                 </div>
-                                <div class="space-y-1 pt-1 sm:pt-2">
-                                    <div class="flex justify-between text-[10px] sm:text-xs text-slate-200">
-                                        <span>Khóc: <b id="vital-cry-pct" class="text-slate-200">0%</b></span>
-                                        <span>Ho: <b id="vital-cough-pct" class="text-slate-200">0%</b></span>
+                                <div class="space-y-1.5 pt-1">
+                                    <div class="flex justify-between text-[11px] text-zinc-400 tabular">
+                                        <span>Khóc: <b id="vital-cry-pct" class="text-zinc-100">0%</b></span>
+                                        <span>Ho: <b id="vital-cough-pct" class="text-zinc-100">0%</b></span>
                                     </div>
-                                    <div class="w-full bg-slate-800 h-1.5 sm:h-2 rounded-full overflow-hidden">
-                                        <div id="vital-sound-bar" class="bg-gradient-to-r from-emerald-500 to-amber-500 h-full w-[10%] transition-all duration-300"></div>
+                                    <div class="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden border border-zinc-800">
+                                        <div id="vital-sound-bar" class="bg-zinc-200 h-full w-[10%] transition-all duration-300"></div>
                                     </div>
                                 </div>
                             </div>
-                            <p class="text-[10px] sm:text-[11px] text-slate-200 leading-relaxed border-t border-slate-800/80 pt-2 hidden sm:block">Google YAMNet AI bóc tách tiếng khóc, ho sặc & tự bật tiếng ồn trắng dỗ bé.</p>
+                            <p class="text-[11px] text-zinc-500 leading-relaxed border-t border-zinc-800/80 pt-2 mt-2 hidden sm:block">YAMNet ONNX bóc tách tiếng khóc, ho sặc &amp; dỗ bé tự động.</p>
                         </div>
                     </div>
                 </div>
@@ -889,50 +889,50 @@
                 <!-- Live Vitals & Quick Insights Sidebar (col-span-1) -->
                 <div class="space-y-3.5 sm:space-y-4">
                     
-                    <!-- Card: Chu Kỳ Giấc Ngủ & Theo Dõi Lúc Bé Thức (24/7 Dual-Mode) -->
-                    <div class="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-cardbg border border-purple-500/25 space-y-2.5 sm:space-y-3">
+                    <!-- Card: Chu Kỳ Giấc Ngủ & Theo Dõi Lúc Bé Thức (Monochrome Obsidian) -->
+                    <div class="p-4 rounded-2xl bg-cardbg border border-bordercol space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 sm:gap-2.5">
-                                <div id="vital-sleep-card-icon" class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-300 text-sm sm:text-base shrink-0">
-                                    😴
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div id="vital-sleep-card-icon" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 shrink-0">
+                                    <i data-lucide="moon" class="w-4 h-4"></i>
                                 </div>
-                                <div>
-                                    <span id="vital-sleep-card-title" class="font-bold text-xs sm:text-sm text-slate-200 block leading-tight">Chu Kỳ Ngủ & Thức Chơi</span>
-                                    <span id="vital-sleep-start-sub" class="text-[9.5px] sm:text-[10px] text-purple-300/80">Theo dõi 24/7 cả lúc ngủ lẫn lúc thức</span>
+                                <div class="min-w-0">
+                                    <span id="vital-sleep-card-title" class="font-semibold text-xs sm:text-sm text-zinc-100 block leading-tight truncate">Chu Kỳ Giấc Ngủ</span>
+                                    <span id="vital-sleep-start-sub" class="text-[11px] text-zinc-500 block truncate">Theo dõi 24/7 cả ngủ &amp; thức</span>
                                 </div>
                             </div>
-                            <span id="vital-sleep-stage" class="text-[9.5px] sm:text-[10px] font-bold text-purple-300 bg-purple-500/15 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-purple-500/30 whitespace-nowrap">Chu kỳ 1 • Ngủ sâu</span>
+                            <span id="vital-sleep-stage" class="text-[10.5px] font-medium text-zinc-300 bg-zinc-900 px-2.5 py-1 rounded-md border border-zinc-800 whitespace-nowrap shrink-0">Đang cập nhật</span>
                         </div>
 
                         <div class="flex items-baseline justify-between pt-0.5">
                             <div class="flex items-baseline gap-1.5">
-                                <span id="vital-current-nap" class="text-xl sm:text-2xl font-extrabold tracking-tight text-purple-300">28 phút</span>
-                                <span id="vital-current-nap-unit" class="text-[11px] sm:text-xs text-slate-200 font-medium">liên tục</span>
+                                <span id="vital-current-nap" class="text-2xl font-semibold tracking-tight text-zinc-50 tabular">0 phút</span>
+                                <span id="vital-current-nap-unit" class="text-xs text-zinc-400">liên tục</span>
                             </div>
-                            <span id="vital-cycle-minute-label" class="text-[10px] sm:text-[11px] font-bold text-emerald-300">Phút 28/50</span>
+                            <span id="vital-cycle-minute-label" class="text-[11px] font-medium text-zinc-400 tabular">Phút 0/50</span>
                         </div>
 
-                        <!-- Thanh tiến trình Chu kỳ ngủ (50p) hoặc Cửa sổ thức (90p) -->
-                        <div class="space-y-1">
-                            <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden border border-slate-800">
-                                <div id="vital-sleep-cycle-bar" class="bg-gradient-to-r from-purple-500 via-indigo-400 to-emerald-400 h-full w-[56%] transition-all duration-500"></div>
+                        <!-- Thanh tiến trình Chu kỳ ngủ -->
+                        <div class="space-y-2">
+                            <div class="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden border border-zinc-800">
+                                <div id="vital-sleep-cycle-bar" class="bg-zinc-200 h-full w-[56%] transition-all duration-500"></div>
                             </div>
-                            <div class="grid grid-cols-2 gap-1.5 pt-1 text-[10.5px] sm:text-[11px]">
-                                <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2 py-1.5 flex items-center justify-between">
-                                    <span id="vital-box1-label" class="text-slate-200">🌊 Ngủ sâu:</span>
-                                    <b id="vital-deep-pct" class="text-cyan-300">55%</b>
+                            <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+                                <div class="bg-zinc-950/80 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                    <span id="vital-box1-label" class="text-zinc-400">Ngủ sâu:</span>
+                                    <b id="vital-deep-pct" class="text-zinc-100 tabular">55%</b>
                                 </div>
-                                <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2 py-1.5 flex items-center justify-between">
-                                    <span id="vital-box2-label" class="text-slate-200">✨ Ngủ REM:</span>
-                                    <b id="vital-rem-pct" class="text-purple-300">45%</b>
+                                <div class="bg-zinc-950/80 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                    <span id="vital-box2-label" class="text-zinc-400">Ngủ REM:</span>
+                                    <b id="vital-rem-pct" class="text-zinc-100 tabular">45%</b>
                                 </div>
-                                <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2 py-1.5 flex items-center justify-between">
-                                    <span class="text-slate-200">📊 Hôm nay:</span>
-                                    <b id="vital-total-sleep-today" class="text-emerald-300">10.5h</b>
+                                <div class="bg-zinc-950/80 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                    <span class="text-zinc-400">Hôm nay:</span>
+                                    <b id="vital-total-sleep-today" class="text-zinc-100 tabular">0h</b>
                                 </div>
-                                <div class="bg-slate-950/70 border border-slate-800/80 rounded-xl px-2 py-1.5 flex items-center justify-between">
-                                    <span id="vital-box4-label" class="text-slate-200">⚡ Vận động:</span>
-                                    <b id="vital-rem-twitches" class="text-amber-300">0 lần</b>
+                                <div class="bg-zinc-950/80 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                    <span id="vital-box4-label" class="text-zinc-400">Vận động:</span>
+                                    <b id="vital-rem-twitches" class="text-zinc-100 tabular">0 lần</b>
                                 </div>
                             </div>
                         </div>
@@ -954,49 +954,49 @@
                         </button>
                     </div>
 
-                    <!-- Card: Trợ Lý Phân Tích & Giám Sát Tracking Gemini AI -->
-                    <div class="p-3.5 sm:p-5 rounded-2xl sm:rounded-3xl bg-cardbg border border-indigo-500/25 space-y-2.5 sm:space-y-3">
+                    <!-- Card: Trợ Lý Phân Tích & Giám Sát Tracking Gemini AI (Monochrome Obsidian) -->
+                    <div class="p-4 rounded-2xl bg-cardbg border border-bordercol space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2">
-                                <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-300 text-sm sm:text-base shrink-0">
-                                    ✨
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <div class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-300 shrink-0">
+                                    <i data-lucide="sparkles" class="w-4 h-4"></i>
                                 </div>
-                                <div>
-                                    <span class="font-bold text-xs sm:text-sm text-slate-200 block leading-tight">Chuyên Gia Gemini AI</span>
-                                    <span id="vital-gemini-model-sub" class="text-[9.5px] sm:text-[10px] text-indigo-300/80 font-mono">Pool 9 Model Flash Free</span>
+                                <div class="min-w-0">
+                                    <span class="font-semibold text-xs sm:text-sm text-zinc-100 block leading-tight truncate">Chuyên Gia Gemini AI</span>
+                                    <span id="vital-gemini-model-sub" class="text-[10.5px] text-zinc-500 font-mono block truncate">Pool Model Flash Free</span>
                                 </div>
                             </div>
-                            <span id="vital-gemini-badge" class="text-[9.5px] sm:text-[10px] font-bold text-amber-300 bg-amber-500/10 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border border-amber-500/25 whitespace-nowrap">Đang kiểm tra...</span>
+                            <span id="vital-gemini-badge" class="text-[10.5px] font-medium text-zinc-300 bg-zinc-900 px-2.5 py-1 rounded-md border border-zinc-800 whitespace-nowrap shrink-0">Đang kiểm tra...</span>
                         </div>
 
                         <!-- Bộ đếm Request Free & Pool Model -->
-                        <div class="p-2 sm:p-2.5 rounded-2xl bg-slate-950/70 border border-slate-800/90 space-y-1.5 text-[10.5px] sm:text-[11px]">
-                            <div class="flex items-center justify-between text-slate-300">
-                                <span class="text-slate-200">⚡ Đã gọi API:</span>
-                                <span id="vital-gemini-usage-count" class="font-bold text-emerald-300">0 lần (1p qua) • 0 hôm nay</span>
+                        <div class="p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 space-y-1.5 text-[11px]">
+                            <div class="flex items-center justify-between text-zinc-400">
+                                <span>Đã gọi API:</span>
+                                <span id="vital-gemini-usage-count" class="font-medium text-zinc-100 tabular">0 lần • 0 hôm nay</span>
                             </div>
-                            <div class="flex items-center justify-between text-slate-300">
-                                <span class="text-slate-200">🔋 Hạn mức Free Pool:</span>
-                                <span id="vital-gemini-pool-status" class="font-semibold text-cyan-300">9/9 Model sẵn sàng</span>
+                            <div class="flex items-center justify-between text-zinc-400">
+                                <span>Hạn mức Free Pool:</span>
+                                <span id="vital-gemini-pool-status" class="font-medium text-zinc-100 tabular">Sẵn sàng</span>
                             </div>
-                            <div class="flex items-center justify-between text-slate-300 pt-1 border-t border-slate-800/80">
-                                <span class="text-slate-200">🎯 Giám sát Tracking:</span>
-                                <span id="vital-gemini-tracking-badge" class="font-bold text-indigo-300">Tự động khi rảnh</span>
+                            <div class="flex items-center justify-between text-zinc-400 pt-1.5 border-t border-zinc-800/80">
+                                <span>Giám sát Tracking:</span>
+                                <span id="vital-gemini-tracking-badge" class="font-medium text-zinc-100">Tự động khi rảnh</span>
                             </div>
                         </div>
 
-                        <p id="vital-gemini-opinion" class="text-[10.5px] sm:text-[11px] text-slate-300 leading-relaxed bg-indigo-500/5 border border-indigo-500/15 rounded-xl p-2 sm:p-2.5">
-                            Tự động tận dụng Request Free khi rảnh để kiểm tra & hiệu chỉnh khung Tracking AI Local, đánh giá cảnh báo và lọc ảnh riêng tư.
+                        <p id="vital-gemini-opinion" class="text-[11px] text-zinc-400 leading-relaxed bg-zinc-950/60 border border-zinc-800/70 rounded-xl p-2.5">
+                            Tự động kiểm tra &amp; hiệu chỉnh khung Tracking AI Local, đánh giá cảnh báo và bảo vệ riêng tư.
                         </p>
 
                         <!-- Nút bấm kiểm tra nhanh & Mở Sổ Đo WHO -->
-                        <div class="grid grid-cols-2 gap-1.5 sm:gap-2 pt-0.5">
-                            <button onclick="quickProbeGeminiHealth()" id="btn-probe-gemini" class="px-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10.5px] sm:text-[11px] font-semibold transition flex items-center justify-center gap-1 active:scale-95 truncate">
-                                <span>🔄</span>
+                        <div class="grid grid-cols-2 gap-2 pt-0.5">
+                            <button onclick="quickProbeGeminiHealth()" id="btn-probe-gemini" class="h-8 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-medium transition flex items-center justify-center gap-1.5 active:scale-95 truncate">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
                                 <span class="truncate">Kiểm tra API</span>
                             </button>
-                            <button onclick="openGrowthModal()" class="px-2 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10.5px] sm:text-[11px] font-bold transition flex items-center justify-center gap-1 active:scale-95 truncate">
-                                <span>📏</span>
+                            <button onclick="openGrowthModal()" class="h-8 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 text-xs font-medium transition flex items-center justify-center gap-1.5 active:scale-95 truncate">
+                                <i data-lucide="ruler" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
                                 <span class="truncate">Sổ Đo WHO</span>
                             </button>
                         </div>
@@ -10619,11 +10619,72 @@
                 try { window.lucide.createIcons(); } catch (e) {}
             }
         }
+        // Monochrome Luxury Runtime Sanitizer: strips dynamically injected colored emojis
+        const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]+/gu;
+        function enforceMonochromeUI() {
+            const textIds = [
+                'v3-wonder-pill', 'v3-env-pill', 'v3-face3d-pill', 'v3-cry-pill',
+                'ptz-status-label', 'vital-box1-label', 'vital-box2-label', 'vital-box4-label',
+                'vital-wake-hint', 'vital-gemini-badge', 'vital-gemini-tracking-badge',
+                'vital-gemini-opinion', 'hud-surface-text', 'vital-sleep-stage', 'header-breathing-pill'
+            ];
+            for (const id of textIds) {
+                const el = document.getElementById(id);
+                if (el && el.textContent && EMOJI_RE.test(el.textContent)) {
+                    el.textContent = el.textContent.replace(EMOJI_RE, '').replace(/\s{2,}/g, ' ').trim();
+                }
+            }
+            // Keep vector SVG icons on theme / language / sleep card / license buttons
+            const themeIcon = document.getElementById('header-theme-icon');
+            if (themeIcon && !themeIcon.querySelector('svg')) {
+                const isDark = document.documentElement.classList.contains('dark');
+                themeIcon.innerHTML = `<i data-lucide="${isDark ? 'moon' : 'sun'}" class="w-4 h-4"></i>`;
+                initLucideSafe();
+            }
+            const langFlag = document.getElementById('header-lang-flag');
+            if (langFlag && !langFlag.querySelector('svg')) {
+                langFlag.innerHTML = '<i data-lucide="globe" class="w-3.5 h-3.5 text-zinc-400"></i>';
+                initLucideSafe();
+            }
+            const sleepIcon = document.getElementById('vital-sleep-card-icon');
+            if (sleepIcon && !sleepIcon.querySelector('svg')) {
+                sleepIcon.innerHTML = '<i data-lucide="moon" class="w-4 h-4 text-zinc-300"></i>';
+                initLucideSafe();
+            }
+            const licIcon = document.getElementById('header-license-icon');
+            if (licIcon && !licIcon.querySelector('svg')) {
+                licIcon.innerHTML = '<i data-lucide="key-round" class="w-3.5 h-3.5 text-zinc-300"></i>';
+                initLucideSafe();
+            }
+            const liveAudioIcon = document.getElementById('live-audio-icon');
+            if (liveAudioIcon && !liveAudioIcon.querySelector('svg')) {
+                const isMuted = (liveAudioIcon.textContent || '').includes('🔇');
+                liveAudioIcon.innerHTML = `<i data-lucide="${isMuted ? 'volume-x' : 'volume-2'}" class="w-3.5 h-3.5 text-zinc-400"></i>`;
+                initLucideSafe();
+            }
+            // Tone down loud amber vaccine pill & rainbow gemini badge to refined monochrome
+            const vacBadge = document.getElementById('nav-vaccine-badge');
+            if (vacBadge) {
+                vacBadge.className = vacBadge.className
+                    .replace(/bg-amber-\S+|text-amber-\S+|border-amber-\S+/g, '')
+                    + ' bg-zinc-800 text-zinc-200 border-zinc-700';
+            }
+            const gemBadge = document.getElementById('vital-gemini-badge');
+            if (gemBadge) {
+                gemBadge.className = 'text-[10.5px] font-medium text-zinc-200 bg-zinc-900 px-2.5 py-1 rounded-md border border-zinc-800 whitespace-nowrap shrink-0';
+            }
+            const gemTrack = document.getElementById('vital-gemini-tracking-badge');
+            if (gemTrack) {
+                gemTrack.className = 'font-medium text-zinc-100';
+            }
+        }
         if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', initLucideSafe);
+            document.addEventListener('DOMContentLoaded', () => { initLucideSafe(); enforceMonochromeUI(); });
         } else {
             initLucideSafe();
+            enforceMonochromeUI();
         }
+        setInterval(enforceMonochromeUI, 1200);
 
         // 1-Click Security Link Rotation (Revokes all old shared Telegram links)
         window.rotateSecurityLink = async function() {
