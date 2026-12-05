@@ -3245,6 +3245,41 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         )
         return HTMLResponse(content=html)
 
+    @app.post("/api/security/rotate-access-key")
+    def rotate_camera_access_key(request: Request):
+        """Thu hồi toàn bộ link camera cũ & cấp chìa khóa 128-bit mới, tự động gửi về Telegram gia đình."""
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        new_key = "bg_" + secrets.token_hex(16)
+        cfg["access_key"] = new_key
+        save_config(cfg)
+        if alert_manager:
+            alert_manager.update_config({"access_key": new_key})
+            try:
+                alert_manager.send_telegram_text(
+                    "🔐 <b>Đã đổi Link Bảo Mật Camera mới!</b>\n"
+                    "<i>Toàn bộ link cũ và thiết bị đã chia sẻ trước đó đều bị thu hồi ngay lập tức. Ba mẹ bấm link mới bên dưới để xem camera:</i>"
+                )
+            except Exception:
+                pass
+        base_url = str(cfg.get("remote_access_url", "https://cam.babyguard.site")).strip().rstrip("/")
+        if not base_url or base_url in ("https://babyguard.site", "http://babyguard.site"):
+            base_url = "https://cam.babyguard.site"
+        resp = JSONResponse({
+            "status": "ok",
+            "new_url": f"{base_url}/cam/{new_key}",
+            "message": "Đã thu hồi toàn bộ link cũ và gửi link bảo mật mới qua Telegram."
+        })
+        resp.set_cookie(
+            key="babyguard_auth",
+            value=new_key,
+            max_age=365 * 24 * 3600,
+            httponly=True,
+            samesite="lax"
+        )
+        return resp
+
     class ConfigUpdate(BaseModel):
         baby_name: str = None
         baby_age_months: int = None

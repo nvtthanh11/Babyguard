@@ -22,11 +22,13 @@
             }
         })();
     </script>
-    <!-- Google Fonts: Plus Jakarta Sans -->
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.0/dist/echarts.min.js"></script>
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="/static/js/peerjs.min.js"></script>
     <script>
@@ -35,13 +37,13 @@
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        sans: ['"Inter"', '"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
                     },
                     colors: {
-                        obsidian: '#0B0D14',
-                        cardbg: '#131722',
-                        cardhover: '#191E2C',
-                        bordercol: '#1E2330',
+                        obsidian: '#09090B',
+                        cardbg: '#111114',
+                        cardhover: '#18181B',
+                        bordercol: '#27272A',
                         safe: '#34D399',
                         danger: '#FB7185',
                         warning: '#FBBF24',
@@ -54,9 +56,10 @@
     </script>
     <style>
         body {
-            background-color: #0B0D14;
-            color: #F8FAFC;
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #09090B;
+            color: #FAFAFA;
+            font-family: 'Inter', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-feature-settings: "cv02", "cv03", "cv04", "cv11";
             -webkit-tap-highlight-color: transparent;
         }
         .safe-area-pb {
@@ -73,21 +76,55 @@
         }
         /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0B0D14; }
-        ::-webkit-scrollbar-thumb { background: #1E2330; border-radius: 9999px; }
-        ::-webkit-scrollbar-thumb:hover { background: #334155; }
+        ::-webkit-scrollbar-track { background: #09090B; }
+        ::-webkit-scrollbar-thumb { background: #27272A; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3F3F46; }
 
         /* =========================================================================
-           BETTER-COLORS + COLOR-THEORY: 60-30-10 MONOCHROME STUDIO DARK SYSTEM
-           - 60% Neutral Canvas:   #0B0D12
-           - 30% Neutral Surfaces: #14171F (hover #1B1F2A) + 1px hairline border
-           - 10% Semantic Only:    Safe (#34D399) / Warning (#FBBF24) / Danger (#FB7185) / Accent (#38BDF8)
-           - Zero Rainbow Gradients, Zero Neon Borders, Zero Layout Changes
+           SHADCN/UI OBSIDIAN CLINICAL DARK SYSTEM (Demo 1 + Apache ECharts)
+           - Canvas:   #09090B | Cards: #111114 | Elevated: #18181B | Border: #27272A
+           - Crisp 1px hairlines, tabular numbers, zero emoji clutter, zero wrapping bugs
            ========================================================================= */
         html.dark body {
-            background-color: #0B0D12 !important;
-            color: #E2E8F0 !important;
+            background-color: #09090B !important;
+            color: #FAFAFA !important;
         }
+        html.dark .bg-obsidian,
+        html.dark .bg-obsidian\/85,
+        html.dark .bg-obsidian\/95 {
+            background-color: rgba(9, 9, 11, 0.92) !important;
+        }
+        html.dark .bg-cardbg,
+        html.dark .bg-slate-900\/80,
+        html.dark .bg-slate-900\/90,
+        html.dark .bg-slate-950\/90 {
+            background-color: #111114 !important;
+        }
+        html.dark .border-bordercol,
+        html.dark .border-slate-800,
+        html.dark .border-slate-800\/80 {
+            border-color: #27272A !important;
+        }
+        html.dark .camera-action-bar button {
+            white-space: nowrap;
+        }
+        /* Fix contrast on any light-tinted pills in Dark Mode */
+        html.dark .bg-white,
+        html.dark .bg-slate-100 {
+            background-color: #18181B !important;
+            color: #FAFAFA !important;
+            border-color: #27272A !important;
+        }
+        .sh-chart-card {
+            background: #111114;
+            border: 1px solid #27272A;
+            border-radius: 16px;
+        }
+        html.light .sh-chart-card {
+            background: #FFFFFF;
+            border: 1px solid #E4E4E7;
+        }
+        .tabular { font-variant-numeric: tabular-nums; }
         html.dark .bg-obsidian {
             background-color: #0B0D12 !important;
         }
@@ -412,72 +449,79 @@
         <span id="toast-msg">Đã cập nhật</span>
     </div>
 
-    <!-- Header Navigation -->
-    <header class="sticky top-0 z-40 bg-obsidian/85 backdrop-blur-xl border-b border-bordercol px-3 sm:px-4 lg:px-8 py-2.5 sm:py-3.5 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-gradient-to-tr from-emerald-500/20 to-teal-400/20 border border-emerald-500/30 flex items-center justify-center text-lg sm:text-xl shadow-inner shrink-0">
-                👶
+    <!-- Header Navigation (shadcn/ui Obsidian Dark + Lucide 1.5px Icons) -->
+    <header class="sticky top-0 z-40 bg-obsidian/90 backdrop-blur-xl border-b border-bordercol px-3 sm:px-4 lg:px-8 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0 shrink-0">
+            <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-zinc-100 text-zinc-950 flex items-center justify-center shadow-sm shrink-0">
+                <i data-lucide="shield-check" class="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.2]"></i>
             </div>
             <div class="min-w-0">
-                <div class="flex items-center gap-1.5 sm:gap-2">
-                    <span class="font-bold text-sm sm:text-base tracking-tight text-slate-100 whitespace-nowrap">BabyGuard<span class="text-emerald-400">.AI</span></span>
-                    <span class="hidden md:inline-block text-[10px] uppercase font-semibold tracking-wider bg-emerald-500/15 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">Commercial Hybrid</span>
+                <div class="flex items-center gap-1.5">
+                    <span class="font-semibold text-sm sm:text-[15px] tracking-tight text-zinc-50 whitespace-nowrap">BabyGuard<span class="text-emerald-400">.AI</span></span>
+                    <span class="hidden xl:inline-block text-[10px] uppercase font-medium tracking-wider bg-zinc-900 text-zinc-400 px-2 py-0.5 rounded-md border border-zinc-800 whitespace-nowrap">v3.0 Pro</span>
                 </div>
-                <p id="header-baby-subtitle" class="text-[10px] sm:text-[11px] text-slate-200 font-medium truncate">Bảo bọc bé Siu 24/7</p>
+                <p id="header-baby-subtitle" class="text-[11px] text-zinc-400 font-medium truncate max-w-[150px] sm:max-w-[220px]">Đang kết nối hồ sơ bé...</p>
             </div>
         </div>
 
-        <!-- Center Baby Status Pill (Desktop & Tablet) -->
-        <div id="header-status-pill" class="hidden md:flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-slate-900/90 border border-slate-800 text-xs text-slate-300 shadow-sm shrink-0">
+        <!-- Center Baby Status Pill (Wide Desktop) -->
+        <div id="header-status-pill" class="hidden xl:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800 text-xs text-zinc-300 shrink-0">
             <span class="w-2 h-2 rounded-full bg-emerald-400 pulse-subtle"></span>
-            <span id="header-baby-status" class="font-medium text-slate-200">Đang quét phòng bé...</span>
-            <span class="text-slate-600">•</span>
-            <span id="header-sleep-nap" class="text-slate-200">Giấc ngủ: --</span>
-            <span class="text-slate-600">•</span>
-            <span id="header-breathing-pill" class="text-cyan-400 font-medium">🫁 -- RPM</span>
+            <span id="header-baby-status" class="font-medium text-zinc-100 whitespace-nowrap">Đang quét phòng bé...</span>
+            <span class="text-zinc-600">•</span>
+            <span id="header-sleep-nap" class="text-zinc-300 whitespace-nowrap tabular">Giấc ngủ: --</span>
+            <span class="text-zinc-600">•</span>
+            <span class="inline-flex items-center gap-1 text-sky-400 font-medium whitespace-nowrap tabular">
+                <i data-lucide="wind" class="w-3.5 h-3.5"></i>
+                <span id="header-breathing-pill">-- RPM</span>
+            </span>
         </div>
 
-        <!-- Right Quick Controls (Clean & Minimalist: Max 6 items on Desktop, 4 on Mobile) -->
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <!-- 1. Primary Highlight Button: Kết Nối Điện Thoại (Quét QR, 4G & Tải App) -->
-            <button onclick="openMobileHubModal()" class="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl bg-gradient-to-r from-teal-500/20 to-emerald-500/20 hover:from-teal-500/35 hover:to-emerald-500/35 border border-teal-500/40 text-[11px] sm:text-xs font-bold text-teal-300 transition active:scale-95 shadow-sm" title="Kết Nối Điện Thoại (Quét Mã QR, Xem Từ Xa 4G & Cài App)">
-                <span class="text-xs sm:text-sm">📱</span>
-                <span class="hidden xs:inline sm:inline">Kết Nối</span>
+        <!-- Right Quick Controls (Clean shadcn/ui Toolbar) -->
+        <div class="flex items-center gap-1.5 shrink-0">
+            <!-- 1. Primary Highlight Button: Kết Nối Điện Thoại -->
+            <button onclick="openMobileHubModal()" class="flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition active:scale-95 whitespace-nowrap" title="Kết Nối Điện Thoại (Quét Mã QR, Xem Từ Xa 4G & Cài App)">
+                <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+                <span class="hidden sm:inline">Kết Nối</span>
             </button>
 
             <!-- 2. License Status Pill -->
-            <button onclick="openLicenseModal()" id="header-license-btn" class="flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-xl bg-cardbg hover:bg-cardhover border border-indigo-500/30 text-[11px] sm:text-xs font-semibold text-indigo-300 transition" title="Bản quyền phần mềm BabyGuard AI">
-                <span id="header-license-icon">🔑</span>
-                <span id="header-license-text" class="hidden md:inline">Bản quyền</span>
+            <button onclick="openLicenseModal()" id="header-license-btn" class="flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition whitespace-nowrap" title="Bản quyền phần mềm BabyGuard AI">
+                <span id="header-license-icon" class="inline-flex items-center"><i data-lucide="key-round" class="w-3.5 h-3.5 text-zinc-300"></i></span>
+                <span id="header-license-text" class="hidden xl:inline">Bản quyền</span>
             </button>
 
             <!-- 3. Music Icon -->
-            <button onclick="toggleMusicModal()" class="p-1.5 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-amber-400 hover:text-amber-300 transition text-xs sm:text-sm" title="Nhạc ru & Tiếng ồn trắng">
-                🎵
+            <button onclick="toggleMusicModal()" class="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition inline-flex items-center justify-center" title="Nhạc ru & Tiếng ồn trắng">
+                <i data-lucide="music" class="w-4 h-4"></i>
             </button>
 
             <!-- 4. Theme Toggle (Desktop) -->
-            <button onclick="toggleTheme()" id="header-theme-btn" class="hidden sm:flex p-2 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition items-center justify-center text-sm shadow-sm" title="Chuyển chế độ Sáng / Tối (Light / Dark Mode)">
-                <span id="header-theme-icon">🌙</span>
+            <button onclick="toggleTheme()" id="header-theme-btn" class="hidden sm:inline-flex h-9 w-9 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition items-center justify-center" title="Chuyển chế độ Sáng / Tối">
+                <span id="header-theme-icon" class="inline-flex items-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
             </button>
 
             <!-- 5. Language Switcher (Desktop) -->
-            <button onclick="toggleAppLanguage()" id="header-lang-btn" class="hidden sm:flex px-2.5 py-2 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-xs font-bold text-slate-200 transition items-center gap-1.5" title="Chuyển đổi Ngôn ngữ (VI / EN)">
-                <span id="header-lang-flag">🇻🇳</span>
+            <button onclick="toggleAppLanguage()" id="header-lang-btn" class="hidden md:inline-flex h-9 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-200 transition items-center gap-1" title="Chuyển đổi Ngôn ngữ (VI / EN)">
+                <span id="header-lang-flag" class="inline-flex items-center"><i data-lucide="globe" class="w-3.5 h-3.5 text-zinc-400"></i></span>
                 <span id="header-lang-label">VI</span>
             </button>
 
-            <!-- 5.5 Camera Angle Calibration Wizard & 1-Click Doctor PDF Report (v3.0) -->
-            <button onclick="openCalibrationModal()" id="header-calib-btn" class="p-1.5 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition text-xs sm:text-sm" title="Quét góc đặt Camera & Vị trí nằm của Bé (Hiệu chuẩn 3D)">
-                📐
+            <!-- 5.5 Camera Angle Calibration Wizard, Security Link Rotate & Doctor PDF Report (v3.0) -->
+            <button onclick="openCalibrationModal()" id="header-calib-btn" class="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition inline-flex items-center justify-center" title="Hiệu chuẩn góc Camera 3D">
+                <i data-lucide="scan-face" class="w-4 h-4"></i>
             </button>
-            <a href="/api/health/doctor-report" target="_blank" class="p-1.5 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition text-xs sm:text-sm" title="Xuất Hồ sơ PDF 1-Click khi đưa Bé đi khám Bác sĩ Nhi">
-                📄
+            <button onclick="rotateSecurityLink()" id="header-rotate-key-btn" class="hidden sm:inline-flex h-9 w-9 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-emerald-400 hover:text-emerald-300 transition items-center justify-center" title="Đổi Link Bảo Mật Camera mới (Thu hồi mọi thiết bị cũ)">
+                <i data-lucide="lock-keyhole" class="w-4 h-4"></i>
+            </button>
+            <a href="/api/health/doctor-report" target="_blank" class="h-8 sm:h-9 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 hover:text-white transition inline-flex items-center gap-1.5 text-xs font-medium whitespace-nowrap" title="Xuất Hồ sơ PDF chuẩn WHO/AAP khi đưa Bé đi khám Bác sĩ Nhi">
+                <i data-lucide="file-text" class="w-3.5 h-3.5 text-sky-400"></i>
+                <span class="hidden lg:inline">Báo cáo Bác sĩ</span>
             </a>
 
             <!-- 6. Settings Hub (Desktop & Mobile) -->
-            <button onclick="openSettingsModal()" class="p-1.5 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition text-xs sm:text-sm" title="Cài đặt Hệ thống & Hồ sơ Bé">
-                ⚙️
+            <button onclick="openSettingsModal()" class="h-8 w-8 sm:h-9 sm:w-9 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white transition inline-flex items-center justify-center" title="Cài đặt Hệ thống & Hồ sơ Bé">
+                <i data-lucide="settings" class="w-4 h-4"></i>
             </button>
 
             <!-- Hidden Safe Elements to preserve DOM API references -->
@@ -491,67 +535,72 @@
     </header>
 
     <!-- v3.0 Live Insights Compact Strip (Wonder Weeks • Room Light/dB • Face 3D • Cry Translator) -->
-    <div id="v3-insights-strip" class="border-b border-bordercol bg-cardbg/70 px-3 sm:px-4 py-1.5">
-        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
-            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                <span id="v3-wonder-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-200">🌊 Đang tải Wonder Weeks...</span>
-                <span id="v3-env-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-300">💡 -- • 🔊 -- dB</span>
-                <span id="v3-face3d-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-300">😊 3D: --</span>
-                <span id="v3-cry-pill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 font-semibold"></span>
+    <div id="v3-insights-strip" class="border-b border-bordercol bg-[#0C0C0F] px-3 sm:px-4 py-1.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+            <div class="flex flex-wrap items-center gap-2">
+                <span id="v3-wonder-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300">Đang tải Wonder Weeks...</span>
+                <span id="v3-env-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300 tabular">Phòng: -- dB</span>
+                <span id="v3-face3d-pill" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-300">3D: --</span>
+                <span id="v3-cry-pill" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-200 font-medium"></span>
             </div>
-            <button onclick="openCalibrationModal()" id="v3-calib-banner-btn" class="text-[11px] text-vital hover:underline font-medium">📐 Hiệu chuẩn góc Camera</button>
+            <div class="flex items-center gap-3">
+                <button onclick="openCalibrationModal()" id="v3-calib-banner-btn" class="inline-flex items-center gap-1 text-[11px] text-sky-400 hover:text-sky-300 font-medium whitespace-nowrap">
+                    <i data-lucide="scan-face" class="w-3.5 h-3.5"></i>
+                    <span>Hiệu chuẩn góc Camera</span>
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Monthly Height & Weight Reminder Banner -->
-    <div id="monthly-growth-reminder-banner" class="bg-gradient-to-r from-emerald-950/80 via-teal-950/70 to-slate-900 border-b border-emerald-500/30 px-4 py-2.5 hidden">
+    <div id="monthly-growth-reminder-banner" class="bg-zinc-900/90 border-b border-emerald-500/30 px-4 py-2.5 hidden">
         <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 text-xs flex-wrap">
             <div class="flex items-center gap-2.5">
-                <span class="text-base animate-bounce">📏</span>
+                <i data-lucide="ruler" class="w-4 h-4 text-emerald-400 shrink-0"></i>
                 <div>
-                    <span class="font-bold text-emerald-300" id="growth-reminder-title">Nhắc nhở kỳ đo Chiều cao & Cân nặng tháng này</span>
-                    <span class="text-slate-300 text-[11px] block sm:inline sm:ml-2" id="growth-reminder-desc">Đã đến kỳ bổ sung số đo tháng mới để AI đối chiếu chuẩn tăng trưởng WHO.</span>
+                    <span class="font-semibold text-emerald-300" id="growth-reminder-title">Nhắc nhở kỳ đo Chiều cao & Cân nặng tháng này</span>
+                    <span class="text-zinc-300 text-[11px] block sm:inline sm:ml-2" id="growth-reminder-desc">Đã đến kỳ bổ sung số đo tháng mới để AI đối chiếu chuẩn tăng trưởng WHO.</span>
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="openGrowthModal()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold transition shadow">
-                    📝 Cập Nhật Ngay
+                <button onclick="openGrowthModal()" class="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-950 font-semibold transition">
+                    Cập Nhật Ngay
                 </button>
-                <button onclick="dismissGrowthReminder()" class="text-slate-200 hover:text-white px-2 py-1" title="Đóng nhắc nhở">✕</button>
+                <button onclick="dismissGrowthReminder()" class="text-zinc-400 hover:text-white px-2 py-1" title="Đóng nhắc nhở">✕</button>
             </div>
         </div>
     </div>
 
-    <!-- Navigation Tabs -->
+    <!-- Navigation Tabs (Clean Lucide Vector Icons, Zero Emojis) -->
     <nav class="bg-obsidian border-b border-bordercol/80 px-4 lg:px-8">
-        <div class="flex gap-2 overflow-x-auto py-2.5 no-scrollbar text-xs font-semibold">
-            <button onclick="switchTab('live')" id="tab-btn-live" class="tab-btn px-4 py-2 rounded-xl bg-cardbg text-emerald-400 border border-emerald-500/30 flex items-center gap-2 whitespace-nowrap transition">
-                <span>📹</span>
-                <span>Camera & Vệ sĩ AI</span>
+        <div class="flex gap-1.5 overflow-x-auto py-2 no-scrollbar text-xs font-medium">
+            <button onclick="switchTab('live')" id="tab-btn-live" class="tab-btn px-3.5 py-2 rounded-lg bg-zinc-900 text-zinc-50 border border-zinc-800 flex items-center gap-2 whitespace-nowrap transition">
+                <i data-lucide="video" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <span>Camera & Tổng quan</span>
             </button>
-            <button onclick="switchTab('toggles')" id="tab-btn-toggles" class="tab-btn px-4 py-2 rounded-xl bg-transparent text-slate-200 hover:text-slate-200 hover:bg-slate-900 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
-                <span>🎛️</span>
-                <span>Bật / Tắt Tính Năng AI</span>
+            <button onclick="switchTab('toggles')" id="tab-btn-toggles" class="tab-btn px-3.5 py-2 rounded-lg bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                <span>Bật / Tắt AI</span>
             </button>
-            <button onclick="switchTab('sleep')" id="tab-btn-sleep" class="tab-btn px-4 py-2 rounded-xl bg-transparent text-slate-200 hover:text-slate-200 hover:bg-slate-900 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
-                <span>📊</span>
-                <span>Giấc Ngủ Chuẩn AAP</span>
+            <button onclick="switchTab('sleep')" id="tab-btn-sleep" class="tab-btn px-3.5 py-2 rounded-lg bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
+                <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+                <span>Giấc Ngủ AAP</span>
             </button>
-            <button onclick="switchTab('growth')" id="tab-btn-growth" class="tab-btn px-4 py-2 rounded-xl bg-transparent text-slate-200 hover:text-slate-200 hover:bg-slate-900 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
-                <span>📏</span>
-                <span>Sổ Đo Tăng Trưởng WHO</span>
+            <button onclick="switchTab('growth')" id="tab-btn-growth" class="tab-btn px-3.5 py-2 rounded-lg bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
+                <i data-lucide="ruler" class="w-3.5 h-3.5"></i>
+                <span>Tăng Trưởng WHO</span>
             </button>
-            <button onclick="switchTab('vaccine')" id="tab-btn-vaccine" class="tab-btn px-4 py-2 rounded-xl bg-transparent text-slate-200 hover:text-slate-200 hover:bg-slate-900 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
-                <span>💉</span>
-                <span>Sổ Tiêm Chủng</span>
-                <span id="nav-vaccine-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full animate-pulse">!</span>
+            <button onclick="switchTab('vaccine')" id="tab-btn-vaccine" class="tab-btn px-3.5 py-2 rounded-lg bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
+                <i data-lucide="syringe" class="w-3.5 h-3.5"></i>
+                <span>Tiêm Chủng</span>
+                <span id="nav-vaccine-badge" class="hidden px-1.5 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full">!</span>
             </button>
-            <button onclick="switchTab('moments')" id="tab-btn-moments" class="tab-btn px-4 py-2 rounded-xl bg-transparent text-slate-200 hover:text-slate-200 hover:bg-slate-900 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
-                <span>📸</span>
-                <span>Khoảnh Khắc Đáng Yêu</span>
+            <button onclick="switchTab('moments')" id="tab-btn-moments" class="tab-btn px-3.5 py-2 rounded-lg bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
+                <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                <span>Khoảnh Khắc</span>
             </button>
-            <button onclick="switchTab('recordings')" id="tab-btn-recordings" class="tab-btn px-4 py-2 rounded-xl bg-transparent text-slate-200 hover:text-slate-200 hover:bg-slate-900 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
-                <span>📁</span>
+            <button onclick="switchTab('recordings')" id="tab-btn-recordings" class="tab-btn px-3.5 py-2 rounded-lg bg-transparent text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900/70 border border-transparent flex items-center gap-2 whitespace-nowrap transition">
+                <i data-lucide="folder-video" class="w-3.5 h-3.5"></i>
                 <span>Video Sự Kiện</span>
             </button>
         </div>
@@ -643,8 +692,8 @@
                         </div>
 
                         <!-- Action Bar Under Video: Symmetrical 5-Col Grid on Mobile, Balanced Flex on Desktop -->
-                        <div class="camera-action-bar p-2 sm:px-4 sm:py-3 bg-slate-950/90 backdrop-blur-xl border-t border-bordercol">
-                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div class="camera-action-bar p-2 sm:px-3.5 sm:py-2.5 bg-slate-950/90 backdrop-blur-xl border-t border-bordercol">
+                            <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-2">
                                 <!-- 5 Primary Action Buttons: Equal 5-col Grid on Mobile, Flex Row on Desktop -->
                                 <div class="grid grid-cols-5 sm:flex sm:items-center gap-1 sm:gap-2 w-full sm:w-auto">
                                     <!-- 1. Push-to-Talk Intercom -->
@@ -690,63 +739,62 @@
                                 </div>
 
                                 <!-- Desktop Right Group: Setup & Crib Alignment -->
-                                <div class="hidden sm:flex items-center gap-2">
+                                <div class="hidden sm:flex items-center gap-2 shrink-0">
                                     <!-- Gemini AI Auto-Calibrate Crib Status Badge -->
-                                    <button id="btn-ai-calibrate" onclick="autoCalibrateCribWithGemini()" class="h-9 px-3 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 transition font-semibold flex items-center gap-1.5" title="Hệ thống tự động căn chỉnh khung nôi & giường bằng AI định kỳ">
+                                    <button id="btn-ai-calibrate" onclick="autoCalibrateCribWithGemini()" class="h-9 px-3 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 transition font-medium text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Hệ thống tự động căn chỉnh khung nôi & giường bằng AI định kỳ">
                                         <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
-                                        <span class="hidden md:inline">Tự Động Căn Nôi: Bật</span>
-                                        <span class="md:hidden">AI Nôi</span>
+                                        <span class="hidden xl:inline">Tự Căn Nôi: Bật</span>
+                                        <span class="xl:hidden">AI Nôi</span>
                                     </button>
                                     <!-- Toggle Safe Zone Edit Button -->
-                                    <button id="btn-toggle-safe-zone-edit" onclick="toggleSafeZoneEditor()" class="h-9 px-2.5 sm:px-3 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition font-medium flex items-center gap-1.5" title="Chỉnh tay 4 góc khung an toàn">
-                                        <svg class="w-4 h-4 shrink-0 text-slate-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M6 2v14a2 2 0 0 0 2 2h14"/><path d="M18 22V8a2 2 0 0 0-2-2H2"/>
-                                        </svg>
-                                        <span class="inline text-[11px] sm:text-xs font-semibold">Khung Nôi</span>
+                                    <button id="btn-toggle-safe-zone-edit" onclick="toggleSafeZoneEditor()" class="h-9 px-2.5 sm:px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-200 hover:text-white transition font-medium text-xs flex items-center gap-1.5 whitespace-nowrap shrink-0" title="Chỉnh tay 4 góc khung an toàn">
+                                        <i data-lucide="crop" class="w-3.5 h-3.5 shrink-0 text-zinc-300"></i>
+                                        <span>Khung Nôi</span>
                                     </button>
                                 </div>
                             </div>
 
                             <!-- Mobile-Only Subtle Secondary Row for Safe Zone & AI Crib (Preserves DOM ID for Mobile) -->
-                            <div class="sm:hidden flex items-center justify-between pt-2 mt-2 border-t border-slate-800/60 text-[11px]">
-                                <button id="btn-ai-calibrate-mob" onclick="autoCalibrateCribWithGemini()" class="text-emerald-400 font-semibold flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 active:scale-95 transition">
+                            <div class="sm:hidden flex items-center justify-between pt-2 mt-2 border-t border-zinc-800/80 text-[11px]">
+                                <button id="btn-ai-calibrate-mob" onclick="autoCalibrateCribWithGemini()" class="text-emerald-400 font-medium flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 active:scale-95 transition whitespace-nowrap">
                                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
                                     <span>Tự căn nôi: Bật</span>
                                 </button>
-                                <button onclick="toggleSafeZoneEditor()" class="text-slate-300 font-medium flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-slate-900 border border-slate-800 active:scale-95 transition">
-                                    <span>📐 Chỉnh khung tay</span>
+                                <button onclick="toggleSafeZoneEditor()" class="text-zinc-300 font-medium flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-zinc-900 border border-zinc-800 active:scale-95 transition whitespace-nowrap">
+                                    <i data-lucide="crop" class="w-3 h-3"></i>
+                                    <span>Chỉnh khung tay</span>
                                 </button>
                             </div>
 
                             <!-- BẢNG ĐIỀU KHIỂN XOAY CAMERA 360° (PTZ D-PAD) & AUTO-TRACKING -->
-                            <div id="ptz-control-bar" class="mt-2.5 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div id="ptz-control-bar" class="mt-2.5 pt-2.5 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
                                 <div class="flex items-center gap-2">
-                                    <span id="ptz-status-badge" class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700 text-slate-200 font-semibold text-[11px] flex items-center gap-1.5" title="Trạng thái hỗ trợ xoay camera qua phần mềm">
-                                        <span id="ptz-status-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                                        <span id="ptz-status-label">🔒 Cam cố định (Không hỗ trợ xoay)</span>
+                                    <span id="ptz-status-badge" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 font-medium text-[11px] flex items-center gap-1.5 whitespace-nowrap" title="Trạng thái hỗ trợ xoay camera qua phần mềm">
+                                        <span id="ptz-status-dot" class="w-1.5 h-1.5 rounded-full bg-zinc-500"></span>
+                                        <span id="ptz-status-label">Cam cố định (Không hỗ trợ xoay)</span>
                                     </span>
-                                    <button id="btn-ptz-autotrack" onclick="togglePtzAutoTrack()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700/80 text-slate-200 font-semibold text-[11px] flex items-center gap-1 transition opacity-45 cursor-not-allowed" title="Tự động xoay camera bám theo em bé khi bé di chuyển">
-                                        <span>🎯</span>
+                                    <button id="btn-ptz-autotrack" onclick="togglePtzAutoTrack()" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 font-medium text-[11px] flex items-center gap-1.5 transition opacity-45 cursor-not-allowed whitespace-nowrap" title="Tự động xoay camera bám theo em bé khi bé di chuyển">
+                                        <i data-lucide="crosshair" class="w-3 h-3"></i>
                                         <span id="ptz-autotrack-text">Tự xoay theo bé: Tắt</span>
                                     </button>
                                 </div>
 
                                 <!-- Cụm núm xoay D-Pad 4 hướng + Home -->
                                 <div id="ptz-dpad-group" class="flex items-center gap-1 opacity-40 transition-opacity" title="Camera hiện tại là loại cố định hoặc không mở giao thức ONVIF PTZ nên nút xoay được làm mờ">
-                                    <button type="button" onclick="sendPtzMove('left')" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 active:scale-95 transition">
-                                        <span>⬅️</span><span class="hidden md:inline">Trái</span>
+                                    <button type="button" onclick="sendPtzMove('left')" class="h-7 px-2 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium text-[11px] flex items-center gap-1 active:scale-95 transition">
+                                        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Trái</span>
                                     </button>
-                                    <button type="button" onclick="sendPtzMove('up')" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 active:scale-95 transition">
-                                        <span>⬆️</span><span class="hidden md:inline">Lên</span>
+                                    <button type="button" onclick="sendPtzMove('up')" class="h-7 px-2 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium text-[11px] flex items-center gap-1 active:scale-95 transition">
+                                        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Lên</span>
                                     </button>
-                                    <button type="button" onclick="sendPtzMove('down')" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 active:scale-95 transition">
-                                        <span>⬇️</span><span class="hidden md:inline">Xuống</span>
+                                    <button type="button" onclick="sendPtzMove('down')" class="h-7 px-2 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium text-[11px] flex items-center gap-1 active:scale-95 transition">
+                                        <i data-lucide="arrow-down" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Xuống</span>
                                     </button>
-                                    <button type="button" onclick="sendPtzMove('right')" class="h-8 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-xs flex items-center gap-1 active:scale-95 transition">
-                                        <span>➡️</span><span class="hidden md:inline">Phải</span>
+                                    <button type="button" onclick="sendPtzMove('right')" class="h-7 px-2 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium text-[11px] flex items-center gap-1 active:scale-95 transition">
+                                        <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Phải</span>
                                     </button>
-                                    <button type="button" onclick="sendPtzMove('home')" class="h-8 px-2.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 font-bold text-xs flex items-center gap-1 active:scale-95 transition" title="Quay về vị trí trung tâm nôi">
-                                        <span>🏠</span><span class="hidden sm:inline">Về Nôi</span>
+                                    <button type="button" onclick="sendPtzMove('home')" class="h-7 px-2 rounded-md bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-zinc-200 font-medium text-[11px] flex items-center gap-1 active:scale-95 transition" title="Quay về vị trí trung tâm nôi">
+                                        <i data-lucide="home" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Về Nôi</span>
                                     </button>
                                 </div>
                             </div>
@@ -892,15 +940,17 @@
                         <p id="vital-wake-hint" class="text-[10px] sm:text-[11px] text-slate-200 leading-relaxed">Bé đang trong chu kỳ phục hồi năng lượng và phát triển thể chất.</p>
 
                         <!-- Nút Chuyển nhanh sang Tab Giấc Ngủ Chuẩn AAP -->
-                        <button type="button" onclick="switchTab('sleep')" class="w-full mt-1 sm:mt-2 py-2 sm:py-2.5 px-3 rounded-2xl bg-gradient-to-r from-purple-500/15 via-indigo-500/15 to-purple-500/15 hover:from-purple-500/25 hover:to-indigo-500/25 border border-purple-500/30 hover:border-purple-500/50 text-purple-200 text-xs font-semibold flex items-center justify-between transition-all group cursor-pointer shadow-sm">
-                            <div class="flex items-center gap-2 text-left">
-                                <span class="text-sm sm:text-base p-1 sm:p-1.5 rounded-xl bg-purple-500/20 border border-purple-500/30 flex-shrink-0">🩺</span>
-                                <div class="leading-tight">
-                                    <div class="text-[10.5px] sm:text-[11px] font-bold text-purple-100">Cẩm Nang & Dòng Thời Gian Giấc Ngủ</div>
-                                    <div class="text-[9.5px] sm:text-[10px] text-purple-300/80">Xem chi tiết tại tab <span class="font-bold text-purple-200 whitespace-nowrap">Giấc Ngủ AAP</span></div>
+                        <button type="button" onclick="switchTab('sleep')" class="w-full mt-1 sm:mt-2 py-2 sm:py-2.5 px-3 rounded-xl !bg-zinc-900 hover:!bg-zinc-800 border !border-zinc-800 text-zinc-100 text-xs font-medium flex items-center justify-between transition-all group cursor-pointer">
+                            <div class="flex items-center gap-2.5 text-left min-w-0">
+                                <span class="w-7 h-7 rounded-lg bg-zinc-800 border border-zinc-700 flex items-center justify-center flex-shrink-0 text-sky-400">
+                                    <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+                                </span>
+                                <div class="leading-tight min-w-0">
+                                    <div class="text-[11px] font-semibold text-zinc-100 truncate">Cẩm Nang &amp; Dòng Thời Gian Giấc Ngủ</div>
+                                    <div class="text-[10px] text-zinc-400 truncate">Xem chi tiết tại tab <span class="font-medium text-zinc-200">Giấc Ngủ AAP</span></div>
                                 </div>
                             </div>
-                            <span class="text-purple-300 group-hover:translate-x-1 transition-transform font-bold text-sm flex-shrink-0 ml-1">➔</span>
+                            <i data-lucide="chevron-right" class="w-4 h-4 text-zinc-400 group-hover:translate-x-0.5 transition-transform flex-shrink-0 ml-1"></i>
                         </button>
                     </div>
 
@@ -952,6 +1002,52 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+
+            <!-- v3.0 LIVE APACHE ECHARTS CLINICAL TELEMETRY PANEL (Real-Time Data) -->
+            <div id="v3-clinical-charts-panel" class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="activity" class="w-4 h-4 text-sky-400"></i>
+                        <h3 class="text-sm font-semibold text-zinc-100">Biểu đồ theo dõi trực quan (WHO / AAP)</h3>
+                    </div>
+                    <a href="/api/health/doctor-report" target="_blank" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-[11px] font-medium text-zinc-200 transition whitespace-nowrap">
+                        <i data-lucide="printer" class="w-3.5 h-3.5 text-sky-400"></i>
+                        <span>In Hồ Sơ Bác Sĩ (A4)</span>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
+                    <!-- Chart 1: Live Breathing BPM + WHO Safe Band -->
+                    <div class="sh-chart-card p-4 lg:col-span-5">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-semibold text-zinc-200">Nhịp thở trực tiếp (lần/phút)</span>
+                            <span class="text-[10.5px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded whitespace-nowrap">WHO 25–50</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-400 mb-2 tabular" id="v3-chart-bpm-sub">Đang đồng bộ cảm biến nhịp thở...</div>
+                        <div id="v3-echart-bpm" class="w-full h-44"></div>
+                    </div>
+
+                    <!-- Chart 2: 3D Head Orientation (AAP Plagiocephaly Prevention) -->
+                    <div class="sh-chart-card p-4 lg:col-span-3">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-semibold text-zinc-200">Nghiêng đầu 3D (AAP)</span>
+                            <span class="text-[10.5px] text-sky-400 whitespace-nowrap" id="v3-chart-head-badge">Chống bẹt đầu</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-400 mb-2 truncate" id="v3-chart-head-sub">Phân bổ Trái / Giữa / Phải</div>
+                        <div id="v3-echart-head" class="w-full h-44"></div>
+                    </div>
+
+                    <!-- Chart 3: 7-Day Sleep & Cough Trend -->
+                    <div class="sh-chart-card p-4 lg:col-span-4">
+                        <div class="flex items-center justify-between gap-2 mb-1">
+                            <span class="text-xs font-semibold text-zinc-200">Xu hướng 7 ngày: Ngủ &amp; Ho</span>
+                            <span class="text-[10.5px] text-zinc-400 whitespace-nowrap">Chu kỳ 07:00</span>
+                        </div>
+                        <div class="text-[11px] text-zinc-400 mb-2 truncate" id="v3-chart-7d-sub">Giờ ngủ (cột) • Số lần ho (đường)</div>
+                        <div id="v3-echart-7day" class="w-full h-44"></div>
+                    </div>
                 </div>
             </div>
 
@@ -10514,5 +10610,195 @@
             </div>
         </div>
     </div>
+
+    <!-- v3.0 Obsidian Lucide Icons + Real-Time Apache ECharts + Security Link Rotation -->
+    <script>
+    (function() {
+        function initLucideSafe() {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                try { window.lucide.createIcons(); } catch (e) {}
+            }
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initLucideSafe);
+        } else {
+            initLucideSafe();
+        }
+
+        // 1-Click Security Link Rotation (Revokes all old shared Telegram links)
+        window.rotateSecurityLink = async function() {
+            if (!confirm('Bạn có chắc muốn đổi Link Bảo Mật Camera mới?\n\nToàn bộ link cũ và thiết bị đã chia sẻ trước đó sẽ bị thu hồi quyền xem ngay lập tức, và link mới sẽ được gửi tự động vào Telegram của gia đình.')) {
+                return;
+            }
+            try {
+                const res = await fetch('/api/security/rotate-access-key', { method: 'POST' });
+                const data = await res.json();
+                if (res.ok && data.status === 'ok') {
+                    alert('✅ ' + (data.message || 'Đã đổi link bảo mật thành công!') + '\n\nLink mới: ' + data.new_url);
+                } else {
+                    alert('⚠️ Không thể đổi link bảo mật: ' + (data.error || 'Lỗi xác thực'));
+                }
+            } catch (e) {
+                alert('⚠️ Lỗi kết nối máy chủ khi đổi link bảo mật.');
+            }
+        };
+
+        // Live Apache ECharts Initialization (Real Data from /api/status & /api/sleep_summary)
+        let chartBpm = null, chartHead = null, chart7Day = null;
+        const bpmSeriesTimes = [];
+        const bpmSeriesVals = [];
+
+        function getChartPalette() {
+            const isDark = document.documentElement.classList.contains('dark');
+            return {
+                axis: isDark ? '#71717A' : '#52525B',
+                split: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)',
+                tipBg: isDark ? '#18181B' : '#FFFFFF',
+                tipBorder: isDark ? '#27272A' : '#E4E4E7',
+                tipText: isDark ? '#FAFAFA' : '#09090B',
+                legend: isDark ? '#A1A1AA' : '#52525B'
+            };
+        }
+
+        function initV3Charts() {
+            if (typeof echarts === 'undefined') return;
+            const elBpm = document.getElementById('v3-echart-bpm');
+            const elHead = document.getElementById('v3-echart-head');
+            const el7d = document.getElementById('v3-echart-7day');
+            if (!elBpm || !elHead || !el7d) return;
+
+            chartBpm = echarts.init(elBpm);
+            chartHead = echarts.init(elHead);
+            chart7Day = echarts.init(el7d);
+
+            renderV3Charts(null, null);
+            refreshV3ChartsData();
+            setInterval(refreshV3ChartsData, 15000);
+            window.addEventListener('resize', () => {
+                if (chartBpm) chartBpm.resize();
+                if (chartHead) chartHead.resize();
+                if (chart7Day) chart7Day.resize();
+            });
+        }
+
+        function renderV3Charts(statusData, sleepData) {
+            const p = getChartPalette();
+
+            // 1. Breathing Rate Chart
+            const curBpm = statusData && statusData.breathing_rate ? Number(statusData.breathing_rate) : 0;
+            const nowLabel = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            if (curBpm > 0) {
+                bpmSeriesTimes.push(nowLabel);
+                bpmSeriesVals.push(Number(curBpm.toFixed(1)));
+                if (bpmSeriesTimes.length > 16) { bpmSeriesTimes.shift(); bpmSeriesVals.shift(); }
+            }
+            const hist = (sleepData && Array.isArray(sleepData.daily_history)) ? sleepData.daily_history : [];
+            const bpmLabels = bpmSeriesVals.length >= 2
+                ? bpmSeriesTimes
+                : (hist.length ? hist.slice(0, 7).reverse().map(d => (d.date || '').slice(5)) : ['00h','04h','08h','12h','16h','20h']);
+            const bpmData = bpmSeriesVals.length >= 2
+                ? bpmSeriesVals
+                : (hist.length ? hist.slice(0, 7).reverse().map(d => Number(d.avg_bpm || 0) || null) : [null, null, null, null, null, null]);
+
+            const bpmSub = document.getElementById('v3-chart-bpm-sub');
+            if (bpmSub) {
+                bpmSub.textContent = curBpm > 0
+                    ? `Hiện tại: ${curBpm.toFixed(1)} nhịp/phút • Vùng xanh: An toàn theo tuổi`
+                    : 'Đang chờ bé nằm yên trong nôi để đo nhịp thở quang học...';
+            }
+
+            if (chartBpm) {
+                chartBpm.setOption({
+                    tooltip: { trigger: 'axis', backgroundColor: p.tipBg, borderColor: p.tipBorder, textStyle: { color: p.tipText, fontSize: 12 } },
+                    grid: { left: 30, right: 10, top: 12, bottom: 22 },
+                    xAxis: { type: 'category', data: bpmLabels, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: p.axis, fontSize: 10 } },
+                    yAxis: { type: 'value', min: 15, max: 60, splitLine: { lineStyle: { color: p.split } }, axisLabel: { color: p.axis, fontSize: 10 } },
+                    series: [{
+                        name: 'Nhịp thở', type: 'line', smooth: true, connectNulls: true, symbolSize: 5,
+                        data: bpmData,
+                        itemStyle: { color: '#38BDF8' },
+                        lineStyle: { color: '#38BDF8', width: 2.5 },
+                        areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(56,189,248,0.22)'},{offset:1,color:'rgba(56,189,248,0.0)'}]) },
+                        markArea: { silent: true, itemStyle: { color: 'rgba(16,185,129,0.09)' }, data: [[{ yAxis: 25 }, { yAxis: 50 }]] }
+                    }]
+                });
+            }
+
+            // 2. 3D Head Orientation Donut (AAP Plagiocephaly)
+            const ho = (sleepData && sleepData.head_orientation) || (statusData && statusData.head_orientation) || {};
+            const hasHo = ho && (ho.has_data || (Number(ho.left_pct || 0) + Number(ho.center_pct || 0) + Number(ho.right_pct || 0)) > 0);
+            const lPct = hasHo ? Math.round(Number(ho.left_pct || 0)) : 33;
+            const cPct = hasHo ? Math.round(Number(ho.center_pct || 0)) : 34;
+            const rPct = hasHo ? Math.round(Number(ho.right_pct || 0)) : 33;
+            const headSub = document.getElementById('v3-chart-head-sub');
+            if (headSub) {
+                headSub.textContent = hasHo
+                    ? `Trái ${lPct}% • Giữa ${cPct}% • Phải ${rPct}%`
+                    : 'Đang tích lũy góc nghiêng đầu 3D hôm nay...';
+            }
+            if (chartHead) {
+                chartHead.setOption({
+                    tooltip: { trigger: 'item', backgroundColor: p.tipBg, borderColor: p.tipBorder, textStyle: { color: p.tipText, fontSize: 12 }, formatter: '{b}: {c}%' },
+                    legend: {
+                        bottom: 0, itemWidth: 8, itemHeight: 8, icon: 'circle',
+                        textStyle: { color: p.legend, fontSize: 10 },
+                        formatter: n => ({ 'Trái': `Trái ${lPct}%`, 'Giữa': `Giữa ${cPct}%`, 'Phải': `Phải ${rPct}%` }[n] || n)
+                    },
+                    series: [{
+                        type: 'pie', radius: ['52%', '74%'], center: ['50%', '42%'],
+                        label: { show: false }, labelLine: { show: false },
+                        data: [
+                            { value: lPct, name: 'Trái', itemStyle: { color: '#52525B' } },
+                            { value: cPct, name: 'Giữa', itemStyle: { color: '#34D399' } },
+                            { value: rPct, name: 'Phải', itemStyle: { color: '#38BDF8' } }
+                        ]
+                    }]
+                });
+            }
+
+            // 3. 7-Day Sleep & Cough Dual-Axis Chart
+            const days7 = hist.slice(0, 7).reverse();
+            const dLabels = days7.length ? days7.map(d => (d.date || '').slice(5)) : ['Hôm nay'];
+            const dSleep = days7.length
+                ? days7.map(d => Number(d.total_sleep_hours || 0))
+                : [Number(((sleepData && sleepData.total_sleep_hours) || 0).toFixed(1))];
+            const dCough = days7.length
+                ? days7.map(d => Number(d.cough_count || 0))
+                : [Number((statusData && statusData.cough_count_today) || 0)];
+
+            if (chart7Day) {
+                chart7Day.setOption({
+                    tooltip: { trigger: 'axis', backgroundColor: p.tipBg, borderColor: p.tipBorder, textStyle: { color: p.tipText, fontSize: 12 } },
+                    grid: { left: 30, right: 26, top: 14, bottom: 22 },
+                    xAxis: { type: 'category', data: dLabels, axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: p.axis, fontSize: 10 } },
+                    yAxis: [
+                        { type: 'value', splitLine: { lineStyle: { color: p.split } }, axisLabel: { color: p.axis, fontSize: 10, formatter: '{value}h' } },
+                        { type: 'value', minInterval: 1, splitLine: { show: false }, axisLabel: { color: p.axis, fontSize: 10 } }
+                    ],
+                    series: [
+                        { name: 'Giờ ngủ (h)', type: 'bar', barMaxWidth: 22, itemStyle: { color: '#38BDF8', borderRadius: [4,4,0,0] }, data: dSleep },
+                        { name: 'Số lần ho', type: 'line', yAxisIndex: 1, smooth: true, symbolSize: 5, itemStyle: { color: '#FBBF24' }, lineStyle: { width: 2, color: '#FBBF24' }, data: dCough }
+                    ]
+                });
+            }
+        }
+
+        async function refreshV3ChartsData() {
+            try {
+                const [stRes, slRes] = await Promise.all([
+                    fetch('/api/status').then(r => r.ok ? r.json() : null).catch(() => null),
+                    fetch('/api/sleep_summary').then(r => r.ok ? r.json() : null).catch(() => null)
+                ]);
+                renderV3Charts(stRes, slRes);
+            } catch (e) {}
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => setTimeout(initV3Charts, 300));
+        } else {
+            setTimeout(initV3Charts, 300);
+        }
+    })();
+    </script>
 </body>
 </html>

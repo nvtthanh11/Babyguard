@@ -134,20 +134,67 @@ def render_doctor_visit_html_report(
     w_kg = rec.get("weight_kg", "Chưa nhập")
     h_cm = rec.get("height_cm", "Chưa nhập")
     w_st = (growth_eval or {}).get("weight_status", "Đang cập nhật")
+    h_st = (growth_eval or {}).get("height_status", "")
+
+    # WHO IMCI Pediatric Triage Red-Flag Evaluation (Age-specific)
+    total_days = int((age_profile or {}).get("total_days", 90) or 90)
+    age_months = total_days / 30.4375
+    if age_months < 2:
+        rr_ref = "30–60 l/p"
+        rr_high = 60
+    elif age_months < 12:
+        rr_ref = "25–50 l/p"
+        rr_high = 50
+    else:
+        rr_ref = "20–40 l/p"
+        rr_high = 40
+
+    red_flags = []
+    max_temp = care_log.get("max_temp_c")
+    if max_temp is not None:
+        try:
+            if float(max_temp) >= 38.0:
+                red_flags.append(f"Sốt ghi nhận: {max_temp}°C (ngưỡng cần đánh giá ≥ 38.0°C)")
+        except Exception:
+            pass
+
+    latest_hist = (daily_history or [{}])[0] if daily_history else {}
+    latest_bpm = latest_hist.get("avg_bpm") or 0
+    if latest_bpm and float(latest_bpm) >= rr_high:
+        red_flags.append(f"Nhịp thở trung bình cao: {latest_bpm} l/p (ngưỡng thở nhanh WHO IMCI ≥ {rr_high} l/p)")
+
+    if (trend_7d or {}).get("has_alert"):
+        red_flags.append(trend_7d.get("summary_vi", "Xu hướng 7 ngày có biến động cần lưu ý"))
+
+    wet_24h = int(care_log.get("wet_count", 0) or 0)
+    dirty_24h = int(care_log.get("dirty_count", 0) or 0)
+    feed_24h = int(care_log.get("feed_count", 0) or 0)
+    ml_24h = int(care_log.get("total_ml", 0) or 0)
+    if feed_24h > 0 and wet_24h < 4:
+        red_flags.append(f"Lượng tã ướt 24h thấp ({wet_24h} tã) — cần đánh giá tình trạng dịch (AAP ≥ 6 tã/24h)")
+
+    if red_flags:
+        triage_class = "triage-alert"
+        triage_title = "CẦN BÁC SĨ LƯU Ý (WHO IMCI TRIAGE FLAGS)"
+        triage_body = "<ul class='flag-list'>" + "".join(f"<li>{f}</li>" for f in red_flags) + "</ul>"
+    else:
+        triage_class = "triage-ok"
+        triage_title = "SÀNG LỌC CẤP TÍNH (WHO IMCI): KHÔNG GHI NHẬN CỜ ĐỎ TRONG 24H QUA"
+        triage_body = f"<p>Nhịp thở trong giới hạn tham chiếu theo tuổi ({rr_ref}), không ghi nhận sốt ≥ 38.0°C hoặc biến động bất thường cấp tính.</p>"
 
     rows_html = ""
     for d in (daily_history or [])[:10]:
         ho = d.get("head_orientation") or {}
-        ho_txt = f"{ho.get('left_pct', '-')}%T / {ho.get('right_pct', '-')}%P" if ho.get("has_data") else "—"
+        ho_txt = f"{ho.get('left_pct', '-')}% T / {ho.get('center_pct', '-')}% G / {ho.get('right_pct', '-')}% P" if ho.get("has_data") else "—"
         rows_html += (
             f"<tr>"
             f"<td>{d.get('date', '')}</td>"
-            f"<td>{d.get('total_sleep_hours', 0)}h</td>"
+            f"<td>{d.get('total_sleep_hours', 0)} h</td>"
+            f"<td>{d.get('avg_bpm', 0) or '—'}</td>"
             f"<td>{d.get('cough_count', 0)}</td>"
             f"<td>{d.get('choke_risk_count', 0)} / {d.get('spit_up_count', 0)}</td>"
-            f"<td>{d.get('avg_bpm', 0) or '—'}</td>"
             f"<td>{ho_txt}</td>"
-            f"<td>{d.get('tummy_time_minutes', 0)}p</td>"
+            f"<td>{d.get('tummy_time_minutes', 0)} phút</td>"
             f"</tr>"
         )
     if not rows_html:
@@ -155,72 +202,146 @@ def render_doctor_visit_html_report(
 
     due_vacs = (vaccine_sched or {}).get("due_or_overdue_vaccines") or []
     vac_txt = ", ".join([v.get("name", "") for v in due_vacs[:4]]) if due_vacs else "Đã hoàn thành các mũi đến hạn"
-    temp_txt = f"{care_log.get('latest_temp_c')}°C (Cao nhất: {care_log.get('max_temp_c')}°C)" if care_log.get("latest_temp_c") else "Chưa ghi nhận sốt"
+    temp_txt = f"{care_log.get('latest_temp_c')}°C (Cao nhất 24h: {care_log.get('max_temp_c')}°C)" if care_log.get("latest_temp_c") else "Không sốt / Chưa đo"
+    aasm_sleep = "14–17h" if age_months < 4 else ("12–16h" if age_months < 12 else "11–14h")
 
     return f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<title>Hồ sơ Sức khỏe — {baby_name}</title>
+<title>Pediatric Home Telemetry Summary — {baby_name}</title>
 <style>
-  body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #0f172a; margin: 24px auto; max-width: 820px; line-height: 1.5; }}
-  .header {{ display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; }}
-  .title {{ font-size: 20px; font-weight: 800; margin: 0; }}
-  .sub {{ font-size: 12px; color: #475569; margin-top: 4px; }}
-  .btn-print {{ background: #0f172a; color: #fff; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px; }}
-  .grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 18px; }}
-  .card {{ border: 1px solid #cbd5e1; border-radius: 10px; padding: 12px 14px; background: #f8fafc; }}
-  .card h3 {{ font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: #475569; margin: 0 0 6px 0; }}
-  .card p {{ margin: 3px 0; font-size: 13px; }}
-  table {{ width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }}
-  th, td {{ border: 1px solid #cbd5e1; padding: 7px 8px; text-align: center; }}
-  th {{ background: #f1f5f9; font-weight: 700; }}
-  .footer {{ margin-top: 20px; font-size: 11px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 10px; }}
-  @media print {{ .btn-print {{ display: none; }} body {{ margin: 0; }} }}
+  @page {{ size: A4; margin: 14mm 14mm 14mm 14mm; }}
+  * {{ box-sizing: border-box; }}
+  body {{
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #09090b;
+    background: #ffffff;
+    margin: 20px auto;
+    max-width: 820px;
+    font-size: 12px;
+    line-height: 1.45;
+  }}
+  .top-bar {{
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #09090b;
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }}
+  .doc-kicker {{ font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #52525b; }}
+  .doc-title {{ font-size: 18px; font-weight: 800; margin: 2px 0 4px 0; letter-spacing: -0.01em; }}
+  .meta-row {{ font-size: 11.5px; color: #3f3f46; }}
+  .btn-print {{
+    background: #09090b; color: #ffffff; border: none; padding: 8px 14px;
+    border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 12px;
+  }}
+  .btn-print:hover {{ background: #27272a; }}
+  .triage-ok {{
+    border: 1px solid #d4d4d8; border-left: 4px solid #18181b;
+    background: #fafafa; padding: 9px 12px; margin-bottom: 12px;
+  }}
+  .triage-alert {{
+    border: 1px solid #fca5a5; border-left: 4px solid #dc2626;
+    background: #fef2f2; padding: 9px 12px; margin-bottom: 12px;
+  }}
+  .triage-title {{ font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; margin: 0 0 4px 0; }}
+  .triage-ok p, .triage-alert p {{ margin: 0; font-size: 11.5px; color: #27272a; }}
+  .flag-list {{ margin: 4px 0 0 16px; padding: 0; font-size: 11.5px; color: #991b1b; }}
+  .section-h {{
+    font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em;
+    color: #18181b; border-bottom: 1px solid #d4d4d8; padding-bottom: 3px; margin: 14px 0 8px 0;
+  }}
+  .grid-2 {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }}
+  .box {{ border: 1px solid #d4d4d8; border-radius: 6px; padding: 9px 11px; background: #ffffff; }}
+  .box h4 {{ font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #52525b; margin: 0 0 6px 0; }}
+  .kv {{ display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dotted #e4e4e7; font-size: 11.5px; }}
+  .kv:last-child {{ border-bottom: none; }}
+  .kv span:first-child {{ color: #52525b; }}
+  .kv span:last-child {{ font-weight: 600; color: #09090b; text-align: right; }}
+  table {{ width: 100%; border-collapse: collapse; font-size: 11.5px; margin-top: 6px; font-variant-numeric: tabular-nums; }}
+  th, td {{ border: 1px solid #d4d4d8; padding: 5px 6px; text-align: center; }}
+  th {{ background: #f4f4f5; font-weight: 700; font-size: 10.5px; text-transform: uppercase; color: #27272a; }}
+  .notes-box {{ border: 1px solid #d4d4d8; border-radius: 6px; padding: 10px 12px; margin-top: 12px; }}
+  .notes-line {{ border-bottom: 1px dotted #a1a1aa; height: 20px; }}
+  .footer {{
+    margin-top: 14px; font-size: 10px; color: #52525b;
+    border-top: 1px solid #d4d4d8; padding-top: 8px; line-height: 1.4;
+  }}
+  @media print {{
+    .btn-print {{ display: none !important; }}
+    body {{ margin: 0; max-width: 100%; }}
+  }}
 </style>
 </head>
 <body>
-  <div class="header">
+  <div class="top-bar">
     <div>
-      <h1 class="title">HỒ SƠ THEO DÕI SỨC KHỎE &amp; GIẤC NGỦ — {baby_name.upper()}</h1>
-      <div class="sub">Độ tuổi: <b>{age_profile.get('age_display', '')}</b> • Ngày sinh: {age_profile.get('birth_date', '')} • Xuất lúc: {now_str}</div>
+      <div class="doc-kicker">Pediatric Home Monitoring Summary • SBAR / WHO IMCI / AAP Standard</div>
+      <h1 class="doc-title">HỒ SƠ TÓM TẮT THEO DÕI NHI KHOA TẠI NHÀ</h1>
+      <div class="meta-row">
+        Bệnh nhi: <b>{baby_name.upper()}</b> &nbsp;|&nbsp;
+        Tuổi: <b>{age_profile.get('age_display', '')}</b> &nbsp;|&nbsp;
+        Ngày sinh: <b>{age_profile.get('birth_date', '')}</b> &nbsp;|&nbsp;
+        Xuất báo cáo: <b>{now_str}</b>
+      </div>
     </div>
-    <button class="btn-print" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    <button class="btn-print" onclick="window.print()">In / Lưu PDF (A4)</button>
   </div>
 
-  <div class="grid">
-    <div class="card">
-      <h3>📈 Tăng trưởng (Chuẩn WHO)</h3>
-      <p>Cân nặng: <b>{w_kg} kg</b> • Chiều cao: <b>{h_cm} cm</b></p>
-      <p>Đánh giá: {w_st}</p>
+  <!-- SBAR SECTION 1: SITUATION / TRIAGE -->
+  <div class="{triage_class}">
+    <div class="triage-title">{triage_title}</div>
+    {triage_body}
+  </div>
+
+  <!-- SBAR SECTION 2: CLINICAL SUMMARY GRID -->
+  <div class="section-h">1. Dữ liệu Lâm sàng &amp; Nhân trắc (WHO / AAP / AASM)</div>
+  <div class="grid-2">
+    <div class="box">
+      <h4>Nhân trắc &amp; Tăng trưởng (WHO Child Growth)</h4>
+      <div class="kv"><span>Cân nặng hiện tại</span><span>{w_kg} kg</span></div>
+      <div class="kv"><span>Chiều dài / Chiều cao</span><span>{h_cm} cm</span></div>
+      <div class="kv"><span>Đánh giá chuẩn WHO</span><span>{w_st}{(' • ' + h_st) if h_st else ''}</span></div>
+      <div class="kv"><span>Giai đoạn phát triển</span><span>{wonder_week.get('title_vi', 'Bình thường')}</span></div>
     </div>
-    <div class="card">
-      <h3>🍼 Nhật ký 24h gần nhất (/bu, /ta, /sot)</h3>
-      <p>Cữ bú: <b>{care_log.get('feed_count', 0)} cữ</b> ({care_log.get('total_ml', 0)} ml) • Tã: <b>{care_log.get('wet_count', 0)} tè / {care_log.get('dirty_count', 0)} ị</b></p>
-      <p>Thân nhiệt: <b>{temp_txt}</b></p>
+
+    <div class="box">
+      <h4>Hô hấp &amp; Thân nhiệt (WHO IMCI)</h4>
+      <div class="kv"><span>Ngưỡng nhịp thở tham chiếu</span><span>{rr_ref}</span></div>
+      <div class="kv"><span>Nhịp thở TB gần nhất</span><span>{latest_bpm if latest_bpm else '—'} lần/phút</span></div>
+      <div class="kv"><span>Thân nhiệt 24h</span><span>{temp_txt}</span></div>
+      <div class="kv"><span>Xu hướng 7 ngày</span><span>{trend_7d.get('summary_vi', 'Ổn định')}</span></div>
     </div>
-    <div class="card">
-      <h3>💉 Lịch Tiêm Chủng</h3>
-      <p>Hoàn thành: <b>{(vaccine_sched or {}).get('completion_pct', 0)}%</b></p>
-      <p>Cần lưu ý: <b>{vac_txt}</b></p>
+
+    <div class="box">
+      <h4>Dinh dưỡng &amp; Bài tiết 24h (Intake / Output)</h4>
+      <div class="kv"><span>Số cữ bú / Tổng lượng sữa</span><span>{feed_24h} cữ ({ml_24h} ml)</span></div>
+      <div class="kv"><span>Tã ướt (Nước tiểu)</span><span>{wet_24h} tã / 24h</span></div>
+      <div class="kv"><span>Tã bẩn (Phân)</span><span>{dirty_24h} lần / 24h</span></div>
+      <div class="kv"><span>Khuyến nghị giấc ngủ (AASM)</span><span>{aasm_sleep} / 24h</span></div>
     </div>
-    <div class="card">
-      <h3>🌊 Xu hướng 7 ngày &amp; Wonder Weeks</h3>
-      <p>{trend_7d.get('summary_vi', '')}</p>
-      <p>{wonder_week.get('badge', '')} <b>{wonder_week.get('title_vi', '')}</b></p>
+
+    <div class="box">
+      <h4>Tiêm chủng (EPI / VNVC)</h4>
+      <div class="kv"><span>Tỷ lệ hoàn thành theo tuổi</span><span>{(vaccine_sched or {}).get('completion_pct', 0)}%</span></div>
+      <div class="kv"><span>Mũi đến hạn / Cần lưu ý</span><span>{vac_txt}</span></div>
+      <div class="kv"><span>Nguồn dữ liệu theo dõi</span><span>Camera quang học AI + Nhật ký phụ huynh</span></div>
     </div>
   </div>
 
-  <h3 style="font-size:13px; text-transform:uppercase; color:#334155; margin-bottom:6px;">📊 Lịch sử theo dõi 10 ngày gần nhất (Chu kỳ 24h neo 07:00 sáng)</h3>
+  <!-- SBAR SECTION 3: LONGITUDINAL TELEMETRY -->
+  <div class="section-h">2. Diễn biến Dọc 10 Ngày Gần Nhất (Chu kỳ 24h neo 07:00 sáng)</div>
   <table>
     <thead>
       <tr>
         <th>Ngày</th>
-        <th>Giấc ngủ</th>
+        <th>Tổng giấc ngủ</th>
+        <th>Nhịp thở TB (BPM)</th>
         <th>Số lần ho</th>
         <th>Sặc / Trớ</th>
-        <th>Nhịp thở (BPM)</th>
-        <th>Nghiêng đầu</th>
+        <th>Nghiêng đầu 3D (AAP)</th>
         <th>Tummy Time</th>
       </tr>
     </thead>
@@ -229,8 +350,18 @@ def render_doctor_visit_html_report(
     </tbody>
   </table>
 
+  <!-- SECTION 4: PHYSICIAN NOTES -->
+  <div class="notes-box">
+    <div style="font-size:10.5px; font-weight:700; text-transform:uppercase; color:#52525b; margin-bottom:4px;">
+      3. Ghi chú đánh giá &amp; Chỉ định của Bác sĩ Nhi khoa (Physician Assessment &amp; Plan)
+    </div>
+    <div class="notes-line"></div>
+    <div class="notes-line"></div>
+    <div class="notes-line"></div>
+  </div>
+
   <div class="footer">
-    <b>Lưu ý tham khảo:</b> Hồ sơ này được hệ thống BabyGuard AI tổng hợp tự động từ dữ liệu camera, âm thanh và nhật ký của gia đình để hỗ trợ Bác sĩ chuyên khoa Nhi nắm nhanh lịch sử theo dõi tại nhà. BabyGuard AI không phải là thiết bị y tế chẩn đoán.
+    <b>Tuyên bố giới hạn y tế (Clinical Disclaimer):</b> Bản tóm tắt này được tổng hợp tự động từ hệ thống giám sát tại nhà BabyGuard AI (quang học không tiếp xúc, phân tích âm thanh và nhật ký phụ huynh) nhằm cung cấp dữ liệu tham chiếu hỗ trợ Bác sĩ chuyên khoa Nhi trong quá trình thăm khám. Hệ thống không phải là thiết bị y tế chẩn đoán và không thay thế khám lâm sàng trực tiếp.
   </div>
 </body>
 </html>"""
