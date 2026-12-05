@@ -395,6 +395,14 @@
                 <span id="header-lang-label">VI</span>
             </button>
 
+            <!-- 5.5 Camera Angle Calibration Wizard & 1-Click Doctor PDF Report (v3.0) -->
+            <button onclick="openCalibrationModal()" id="header-calib-btn" class="p-1.5 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition text-xs sm:text-sm" title="Quét góc đặt Camera & Vị trí nằm của Bé (Hiệu chuẩn 3D)">
+                📐
+            </button>
+            <a href="/api/health/doctor-report" target="_blank" class="p-1.5 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition text-xs sm:text-sm" title="Xuất Hồ sơ PDF 1-Click khi đưa Bé đi khám Bác sĩ Nhi">
+                📄
+            </a>
+
             <!-- 6. Settings Hub (Desktop & Mobile) -->
             <button onclick="openSettingsModal()" class="p-1.5 sm:p-2.5 rounded-xl bg-cardbg hover:bg-cardhover border border-bordercol text-slate-300 hover:text-white transition text-xs sm:text-sm" title="Cài đặt Hệ thống & Hồ sơ Bé">
                 ⚙️
@@ -409,6 +417,19 @@
             </div>
         </div>
     </header>
+
+    <!-- v3.0 Live Insights Compact Strip (Wonder Weeks • Room Light/dB • Face 3D • Cry Translator) -->
+    <div id="v3-insights-strip" class="border-b border-bordercol bg-cardbg/70 px-3 sm:px-4 py-1.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                <span id="v3-wonder-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-200">🌊 Đang tải Wonder Weeks...</span>
+                <span id="v3-env-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-300">💡 -- • 🔊 -- dB</span>
+                <span id="v3-face3d-pill" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-slate-300">😊 3D: --</span>
+                <span id="v3-cry-pill" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-200 font-semibold"></span>
+            </div>
+            <button onclick="openCalibrationModal()" id="v3-calib-banner-btn" class="text-[11px] text-vital hover:underline font-medium">📐 Hiệu chuẩn góc Camera</button>
+        </div>
+    </div>
 
     <!-- Monthly Height & Weight Reminder Banner -->
     <div id="monthly-growth-reminder-banner" class="bg-gradient-to-r from-emerald-950/80 via-teal-950/70 to-slate-900 border-b border-emerald-500/30 px-4 py-2.5 hidden">
@@ -10282,7 +10303,144 @@
                     switchMobileRole('station');
                 }
             }
+            pollV3Insights();
+            setInterval(pollV3Insights, 8000);
         });
+
+        async function pollV3Insights() {
+            try {
+                const r = await fetch('/api/insights/v3');
+                if (!r.ok) return;
+                const d = await r.json();
+                if (!d || !d.success) return;
+                const ww = d.wonder_weeks || {};
+                const env = d.environment || {};
+                const f3 = d.face_3d || {};
+                const cry = d.cry_translation;
+
+                const wwEl = document.getElementById('v3-wonder-pill');
+                if (wwEl && ww.title_vi) wwEl.textContent = `${ww.badge || '🌊'} ${ww.title_vi}`;
+
+                const envEl = document.getElementById('v3-env-pill');
+                if (envEl) {
+                    const nightTag = env.night_enhance_active ? ' • 🌙 CLAHE' : '';
+                    envEl.textContent = `💡 Sáng ${env.room_brightness ?? '--'} • 🔊 ${env.ambient_db ?? '--'} dB${nightTag}`;
+                }
+
+                const f3El = document.getElementById('v3-face3d-pill');
+                if (f3El) {
+                    const painTxt = f3.is_in_pain ? '😣 Nhăn đau' : (f3.is_yawning ? '🥱 Đang ngáp' : '😊 Êm ái');
+                    f3El.textContent = `${painTxt} • Đầu: ${f3.head_orientation_vi || 'Chính giữa'} • Ngáp: ${f3.yawn_count_15m ?? 0}`;
+                }
+
+                const cryEl = document.getElementById('v3-cry-pill');
+                if (cryEl) {
+                    if (cry && cry.label_vi) {
+                        cryEl.textContent = `${cry.icon || '🗣️'} Gợi ý tiếng khóc: ${cry.label_vi} (${cry.confidence_pct || 0}%)`;
+                        cryEl.classList.remove('hidden');
+                    } else {
+                        cryEl.classList.add('hidden');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        async function openCalibrationModal() {
+            const modal = document.getElementById('v3-calibration-modal');
+            if (!modal) return;
+            modal.classList.remove('hidden');
+            try {
+                const r = await fetch('/api/calibration');
+                if (r.ok) {
+                    const d = await r.json();
+                    const cal = d.calibration || {};
+                    if (cal.mount_preset) document.getElementById('cal-mount-preset').value = cal.mount_preset;
+                    if (cal.crib_spine_angle_deg !== undefined) document.getElementById('cal-spine-angle').value = String(cal.crib_spine_angle_deg);
+                    if (cal.neutral_yaw_deg !== undefined) document.getElementById('cal-neutral-yaw').value = String(cal.neutral_yaw_deg);
+                    document.getElementById('cal-status-text').textContent = cal.calibrated
+                        ? `✅ Đã hiệu chuẩn (${cal.mount_preset || 'mặc định'}, xoay ${cal.crib_spine_angle_deg || 0}°)`
+                        : '⚠️ Chưa hiệu chuẩn — hãy chọn đúng góc lắp camera của nhà bạn để đo hướng đầu & nhịp thở chuẩn xác nhất!';
+                }
+            } catch (e) {}
+        }
+
+        function closeCalibrationModal() {
+            const modal = document.getElementById('v3-calibration-modal');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        async function saveCameraCalibration() {
+            const btn = document.getElementById('cal-save-btn');
+            const stEl = document.getElementById('cal-status-text');
+            if (btn) btn.disabled = true;
+            try {
+                const payload = {
+                    mount_preset: document.getElementById('cal-mount-preset').value,
+                    crib_spine_angle_deg: parseFloat(document.getElementById('cal-spine-angle').value || '0'),
+                    neutral_yaw_deg: parseFloat(document.getElementById('cal-neutral-yaw').value || '0'),
+                    calibrated: true
+                };
+                const r = await fetch('/api/calibration', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const res = await r.json();
+                if (r.ok && res.success) {
+                    if (stEl) stEl.textContent = '✅ Đã lưu & áp dụng góc đặt Camera thành công!';
+                    const bBtn = document.getElementById('v3-calib-banner-btn');
+                    if (bBtn) bBtn.textContent = '✅ Camera đã hiệu chuẩn';
+                    setTimeout(closeCalibrationModal, 900);
+                } else {
+                    if (stEl) stEl.textContent = '❌ Không lưu được: ' + (res.error || r.status);
+                }
+            } catch (e) {
+                if (stEl) stEl.textContent = '❌ Lỗi kết nối máy chủ.';
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
     </script>
+
+    <!-- Camera Angle & Baby Position Calibration Modal (v3.0) -->
+    <div id="v3-calibration-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-2xl bg-cardbg border border-bordercol p-5 space-y-4 shadow-2xl text-slate-100">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold flex items-center gap-2">📐 Quét &amp; Hiệu Chuẩn Góc Đặt Camera</h3>
+                <button onclick="closeCalibrationModal()" class="text-slate-400 hover:text-white text-lg px-2">&times;</button>
+            </div>
+            <p id="cal-status-text" class="text-xs text-slate-300 leading-relaxed">
+                Chọn đúng góc lắp camera của gia đình để hệ thống tự xoay trục cơ thể bé &amp; đo nghiêng đầu 3D chính xác nhất.
+            </p>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block text-slate-300 font-semibold mb-1">1. Vị trí lắp Camera trong phòng:</label>
+                    <select id="cal-mount-preset" class="w-full bg-obsidian border border-bordercol rounded-xl px-3 py-2 text-slate-100">
+                        <option value="angled_side_45">Góc chéo bên hông nôi (30° – 60°)</option>
+                        <option value="overhead_topdown">Chiếu thẳng từ trên trần xuống (75° – 90°)</option>
+                        <option value="head_of_crib">Đặt phía đầu nôi nhìn xuống</option>
+                        <option value="foot_of_crib">Đặt phía chân nôi nhìn lên</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-300 font-semibold mb-1">2. Hướng nằm của Bé trên màn hình Camera:</label>
+                    <select id="cal-spine-angle" class="w-full bg-obsidian border border-bordercol rounded-xl px-3 py-2 text-slate-100">
+                        <option value="0">Đầu bé hướng lên trên (Dọc chuẩn 0°)</option>
+                        <option value="90">Đầu bé nằm ngang hướng sang Phải (90°)</option>
+                        <option value="-90">Đầu bé nằm ngang hướng sang Trái (-90°)</option>
+                        <option value="180">Đầu bé hướng xuống dưới (180°)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-slate-300 font-semibold mb-1">3. Bù độ lệch góc lắp ngang (Neutral Yaw °):</label>
+                    <input id="cal-neutral-yaw" type="number" step="1" min="-45" max="45" value="0" class="w-full bg-obsidian border border-bordercol rounded-xl px-3 py-2 text-slate-100" placeholder="0 (để 0 nếu camera chiếu cân đối)">
+                </div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2">
+                <button onclick="closeCalibrationModal()" class="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] text-xs font-semibold">Đóng</button>
+                <button id="cal-save-btn" onclick="saveCameraCalibration()" class="px-4 py-2 rounded-xl bg-safe text-slate-950 font-bold text-xs hover:opacity-90">💾 Lưu &amp; Áp dụng ngay</button>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
