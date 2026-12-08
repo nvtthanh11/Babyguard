@@ -1,3 +1,4 @@
+from typing import Optional
 import sys
 import os
 import io
@@ -1316,8 +1317,8 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     class PlayMusicRequest(BaseModel):
         filename: str = "Tieng_on_trang_White_Noise.wav"
         loop: bool = True
-        volume: float | None = None
-        adaptive_mic: bool | None = None
+        volume: Optional[float] = None
+        adaptive_mic: Optional[bool] = None
 
     @app.post("/api/music/play")
     def play_music(request: Request, req: PlayMusicRequest):
@@ -1336,10 +1337,10 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         return {"success": success, "status": music_player.get_status()}
 
     class MusicConfigRequest(BaseModel):
-        max_volume_pct: int | None = None
-        target_mic_pct: int | None = None
-        adaptive_mic_mode: bool | None = None
-        selected_lullaby: str | None = None
+        max_volume_pct: Optional[int] = None
+        target_mic_pct: Optional[int] = None
+        adaptive_mic_mode: Optional[bool] = None
+        selected_lullaby: Optional[str] = None
 
     @app.post("/api/music/config")
     def update_music_config(request: Request, req: MusicConfigRequest):
@@ -2977,9 +2978,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     class GrowthRecordPayload(BaseModel):
         weight_kg: float
         height_cm: float
-        head_circ_cm: float | None = None
-        date: str | None = None
-        note: str | None = ""
+        head_circ_cm: Optional[float] = None
+        date: Optional[str] = None
+        note: Optional[str] = ""
 
     @app.post("/api/growth")
     def add_growth_api(request: Request, payload: GrowthRecordPayload):
