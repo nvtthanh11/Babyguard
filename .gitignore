@@ -23,8 +23,7 @@ health_events.json
 *.zip
 *.dmg
 *.pkg
-!docs/download/BabyGuard_Mac.pkg
-!docs/download/BabyGuard_Windows.zip
+!docs/download/BabyGuard_AI.zip
 !docs/download/app.apk
 static/download/
 
