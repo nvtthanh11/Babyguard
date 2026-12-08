@@ -851,17 +851,34 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
     def generate_frames(annotated: bool = True):
         last_good_bytes = None
+        last_sent_seq = -1
+        last_send_ts = 0.0
         consecutive_errors = 0
         while True:
             try:
-                frame = vision_tracker.get_latest_frame(annotated=annotated)
-                if frame is not None and frame.size > 0:
-                    ret, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
-                    if ret:
-                        last_good_bytes = buffer.tobytes()
+                now_t = time.time()
+                if hasattr(vision_tracker, "get_latest_jpeg"):
+                    seq, jpg_bytes = vision_tracker.get_latest_jpeg(annotated=annotated, quality=80)
+                    if jpg_bytes is not None:
+                        last_good_bytes = jpg_bytes
                         consecutive_errors = 0
-                elif last_good_bytes is None:
-                    # Nếu camera chưa có frame nào hoặc đang mở, tạo frame thông báo trạng thái thay vì gửi rỗng
+                        # Chỉ gửi khi có frame mới thực sự (hoặc heartbeat 1.0s giữ kết nối)
+                        if seq != last_sent_seq or (now_t - last_send_ts) >= 1.0:
+                            last_sent_seq = seq
+                            last_send_ts = now_t
+                            yield (b"--frame\r\n"
+                                   b"Content-Type: image/jpeg\r\n\r\n" + last_good_bytes + b"\r\n")
+                        time.sleep(1.0 / 20.0)
+                        continue
+                else:
+                    frame = vision_tracker.get_latest_frame(annotated=annotated)
+                    if frame is not None and frame.size > 0:
+                        ret, buffer = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+                        if ret:
+                            last_good_bytes = buffer.tobytes()
+                            consecutive_errors = 0
+
+                if last_good_bytes is None:
                     placeholder = vision_tracker._make_disconnected_frame("Đang kết nối camera...") if hasattr(vision_tracker, "_make_disconnected_frame") else None
                     if placeholder is not None:
                         ret, buffer = cv2.imencode(".jpg", placeholder, [cv2.IMWRITE_JPEG_QUALITY, 75])
@@ -869,6 +886,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                             last_good_bytes = buffer.tobytes()
 
                 if last_good_bytes is not None:
+                    last_send_ts = now_t
                     yield (b"--frame\r\n"
                            b"Content-Type: image/jpeg\r\n\r\n" + last_good_bytes + b"\r\n")
                 
@@ -904,6 +922,14 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"status": "forbidden", "message": "Yêu cầu mã PIN bảo vệ gia đình để truy cập camera phòng ngủ."}, status_code=401)
         from fastapi import Response
+        if hasattr(vision_tracker, "get_latest_jpeg"):
+            _, jpg_bytes = vision_tracker.get_latest_jpeg(annotated=True, quality=80)
+            if jpg_bytes is not None:
+                return Response(
+                    content=jpg_bytes,
+                    media_type="image/jpeg",
+                    headers={"Cache-Control": "no-cache, no-store, must-revalidate", "Pragma": "no-cache", "Expires": "0"}
+                )
         frame = vision_tracker.get_latest_frame(annotated=True)
         if frame is None or frame.size == 0:
             frame = vision_tracker._make_disconnected_frame() if hasattr(vision_tracker, "_make_disconnected_frame") else None

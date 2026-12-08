@@ -902,63 +902,82 @@ class VisionTracker:
         h, w = frame.shape[:2]
         raw_candidates = []
 
-        # 1. Quét hướng thẳng 0° (Bé nằm dọc) trên ảnh thu nhỏ scale 0.5x cực nhanh (< 10ms)
+        # Tối ưu CPU không giảm chất lượng (Orientation Sticky Cache):
+        # Ưu tiên quét hướng mặt bé vừa thấy ở frame trước; nếu thấy rõ -> bỏ qua 2 lần xoay thừa (giảm 66% CPU YuNet).
+        # Mỗi 10 frame (hoặc khi mất mặt bé) tự động quét đủ cả 3 hướng để không bỏ sót thay đổi hướng / người lớn.
         scale = 0.5
         sw, sh = int(w * scale), int(h * scale)
         small = cv2.resize(frame, (sw, sh))
 
-        self.face_detector.setInputSize((sw, sh))
-        _, faces_0 = self.face_detector.detect(small)
-        if faces_0 is not None:
-            for f in faces_0:
-                rx, ry, rw_b, rh_b = f[:4]
-                conf = float(f[-1])
-                fx = int(rx / scale)
-                fy = int(ry / scale)
-                fw = int(rw_b / scale)
-                fh = int(rh_b / scale)
-                lms_s = f[4:14].reshape((5, 2))
-                lms = (lms_s / scale).astype(np.float32)
-                raw_candidates.append((np.array([fx, fy, fw, fh], dtype=int), conf, lms, "0"))
+        def _scan_orientation(orient_key: str):
+            found = []
+            if orient_key == "0":
+                self.face_detector.setInputSize((sw, sh))
+                _, faces_0 = self.face_detector.detect(small)
+                if faces_0 is not None:
+                    for f in faces_0:
+                        rx, ry, rw_b, rh_b = f[:4]
+                        conf = float(f[-1])
+                        fx, fy = int(rx / scale), int(ry / scale)
+                        fw, fh = int(rw_b / scale), int(rh_b / scale)
+                        lms = (f[4:14].reshape((5, 2)) / scale).astype(np.float32)
+                        found.append((np.array([fx, fy, fw, fh], dtype=int), conf, lms, "0"))
+            elif orient_key == "90_ccw":
+                img_ccw = cv2.rotate(small, cv2.ROTATE_90_COUNTERCLOCKWISE)
+                self.face_detector.setInputSize((sh, sw))
+                _, faces_ccw = self.face_detector.detect(img_ccw)
+                if faces_ccw is not None:
+                    for f in faces_ccw:
+                        rx, ry, rw_b, rh_b = f[:4]
+                        conf = float(f[-1])
+                        fx = int((sw - 1 - (ry + rh_b)) / scale)
+                        fy = int(rx / scale)
+                        fw, fh = int(rh_b / scale), int(rw_b / scale)
+                        lms_rot = f[4:14].reshape((5, 2))
+                        lms = np.zeros((5, 2), dtype=np.float32)
+                        lms[:, 0] = (sw - 1 - lms_rot[:, 1]) / scale
+                        lms[:, 1] = lms_rot[:, 0] / scale
+                        found.append((np.array([fx, fy, fw, fh], dtype=int), conf, lms, "90_ccw"))
+            elif orient_key == "90_cw":
+                img_cw = cv2.rotate(small, cv2.ROTATE_90_CLOCKWISE)
+                self.face_detector.setInputSize((sh, sw))
+                _, faces_cw = self.face_detector.detect(img_cw)
+                if faces_cw is not None:
+                    for f in faces_cw:
+                        rx, ry, rw_b, rh_b = f[:4]
+                        conf = float(f[-1])
+                        fx = int(ry / scale)
+                        fy = int((sh - 1 - (rx + rw_b)) / scale)
+                        fw, fh = int(rh_b / scale), int(rw_b / scale)
+                        lms_rot = f[4:14].reshape((5, 2))
+                        lms = np.zeros((5, 2), dtype=np.float32)
+                        lms[:, 0] = lms_rot[:, 1] / scale
+                        lms[:, 1] = (sh - 1 - lms_rot[:, 0]) / scale
+                        found.append((np.array([fx, fy, fw, fh], dtype=int), conf, lms, "90_cw"))
+            return found
 
-        # 2. Quét hướng nằm ngang (90° CCW: Đầu bên phải - Mình bên trái & 90° CW: Đầu bên trái - Mình bên phải)
-        # 2a. Xoay 90° ngược chiều kim đồng hồ (90° CCW) -> Đầu bé bên phải trở thành thẳng đứng
-        img_ccw = cv2.rotate(small, cv2.ROTATE_90_COUNTERCLOCKWISE)
-        self.face_detector.setInputSize((sh, sw))
-        _, faces_ccw = self.face_detector.detect(img_ccw)
-        if faces_ccw is not None:
-            for f in faces_ccw:
-                rx, ry, rw_b, rh_b = f[:4]
-                conf = float(f[-1])
-                fx = int((sw - 1 - (ry + rh_b)) / scale)
-                fy = int(rx / scale)
-                fw = int(rh_b / scale)
-                fh = int(rw_b / scale)
-                lms_rot = f[4:14].reshape((5, 2))
-                lms = np.zeros((5, 2), dtype=np.float32)
-                for i in range(5):
-                    lms[i, 0] = (sw - 1 - lms_rot[i, 1]) / scale
-                    lms[i, 1] = lms_rot[i, 0] / scale
-                raw_candidates.append((np.array([fx, fy, fw, fh], dtype=int), conf, lms, "90_ccw"))
+        scan_cnt = getattr(self, "_face_scan_counter", 0) + 1
+        self._face_scan_counter = scan_cnt
+        last_orient = getattr(self, "_last_face_orient", None)
+        force_full_scan = (last_orient is None) or (scan_cnt % 10 == 0)
 
-        # 2b. Xoay 90° cùng chiều kim đồng hồ (90° CW) -> Đầu bé bên trái trở thành thẳng đứng
-        img_cw = cv2.rotate(small, cv2.ROTATE_90_CLOCKWISE)
-        self.face_detector.setInputSize((sh, sw))
-        _, faces_cw = self.face_detector.detect(img_cw)
-        if faces_cw is not None:
-            for f in faces_cw:
-                rx, ry, rw_b, rh_b = f[:4]
-                conf = float(f[-1])
-                fx = int(ry / scale)
-                fy = int((sh - 1 - (rx + rw_b)) / scale)
-                fw = int(rh_b / scale)
-                fh = int(rw_b / scale)
-                lms_rot = f[4:14].reshape((5, 2))
-                lms = np.zeros((5, 2), dtype=np.float32)
-                for i in range(5):
-                    lms[i, 0] = lms_rot[i, 1] / scale
-                    lms[i, 1] = (sh - 1 - lms_rot[i, 0]) / scale
-                raw_candidates.append((np.array([fx, fy, fw, fh], dtype=int), conf, lms, "90_cw"))
+        if not force_full_scan:
+            fast_hits = _scan_orientation(last_orient)
+            raw_candidates.extend(fast_hits)
+            # Chỉ dừng sớm nếu có ít nhất 1 khuôn mặt rõ nét nằm trong nôi
+            min_fast_conf = 0.68 if last_orient == "0" else 0.74
+            has_strong_hit = any(
+                c[1] >= min_fast_conf and c[0][2] >= 36 and c[0][3] >= 36
+                and self._is_point_in_safe_zone(c[0][0] + c[0][2] * 0.5, c[0][1] + c[0][3] * 0.5, w, h, margin_px=25.0)
+                for c in fast_hits
+            )
+            if not has_strong_hit:
+                for other_o in ("0", "90_ccw", "90_cw"):
+                    if other_o != last_orient:
+                        raw_candidates.extend(_scan_orientation(other_o))
+        else:
+            for o in ("0", "90_ccw", "90_cw"):
+                raw_candidates.extend(_scan_orientation(o))
 
         if not raw_candidates:
             return None, False, None
@@ -1029,6 +1048,9 @@ class VisionTracker:
         if baby_faces:
             baby_faces.sort(key=lambda x: x["rank_score"], reverse=True)
             best_baby_face = baby_faces[0]
+            self._last_face_orient = best_baby_face.get("orient")
+        else:
+            self._last_face_orient = None
 
         has_adult_face = len(adult_faces) > 0
         best_adult_face = adult_faces[0]["bbox"] if adult_faces else None
@@ -2289,10 +2311,9 @@ class VisionTracker:
                 self.room_light_status_vi = "Ánh sáng ban ngày rõ nét"
 
             if luma < 55.0:
-                lab = cv2.cvtColor(frame, cv2.COLOR_BGR2LAB)
-                l_ch, a_ch, b_ch = cv2.split(lab)
-                l_ch = self.clahe.apply(l_ch)
-                frame = cv2.cvtColor(cv2.merge((l_ch, a_ch, b_ch)), cv2.COLOR_LAB2BGR)
+                ycrcb = cv2.cvtColor(frame, cv2.COLOR_BGR2YCrCb)
+                ycrcb[:, :, 0] = self.clahe.apply(ycrcb[:, :, 0])
+                frame = cv2.cvtColor(ycrcb, cv2.COLOR_YCrCb2BGR)
                 self.night_enhance_active = True
             else:
                 self.night_enhance_active = False
@@ -3299,6 +3320,7 @@ class VisionTracker:
             with self.lock:
                 self.raw_frame = frame
                 self.annotated_frame = annotated
+                self._frame_seq = getattr(self, "_frame_seq", 0) + 1
 
             if self.frame_callback:
                 self._safe_dispatch_callback(self.frame_callback, annotated)
@@ -3430,6 +3452,32 @@ class VisionTracker:
             elif self.raw_frame is not None:
                 return self.raw_frame.copy()
             return None
+
+    def get_latest_jpeg(self, annotated: bool = True, quality: int = 80):
+        """Trả về (frame_seq, jpeg_bytes) có bộ đệm dùng chung giữa mọi thiết bị đang xem để không nén JPEG trùng lặp."""
+        cache = getattr(self, "_jpeg_cache", None)
+        if cache is None:
+            cache = {}
+            self._jpeg_cache = cache
+
+        key = (bool(annotated), int(quality))
+        with self.lock:
+            seq = getattr(self, "_frame_seq", 0)
+            cached = cache.get(key)
+            if cached is not None and cached[0] == seq:
+                return seq, cached[1]
+            frame = self.annotated_frame if (annotated and self.annotated_frame is not None) else self.raw_frame
+            if frame is None or frame.size == 0:
+                return seq, None
+            frame_ref = frame
+
+        ret, buf = cv2.imencode(".jpg", frame_ref, [cv2.IMWRITE_JPEG_QUALITY, int(quality)])
+        if not ret:
+            return seq, None
+        jpg_bytes = buf.tobytes()
+        with self.lock:
+            cache[key] = (seq, jpg_bytes)
+        return seq, jpg_bytes
 
     def set_baby_out_of_crib(self, out_of_crib: bool = True):
         """Đặt trạng thái xác nhận bé đã rời khỏi nôi từ nút bấm Telegram hoặc Web."""
