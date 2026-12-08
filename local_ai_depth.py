@@ -4,13 +4,17 @@ Sử dụng Depth Anything V2 Small (ONNX Runtime) để phát hiện trèo nôi
 """
 
 import os
+import sys
 import cv2
 import time
 import numpy as np
 from typing import Optional, Tuple, Dict, Any, List
 import onnxruntime as ort
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False):
+    BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 class LocalDepthEstimator:
     """Tái tạo không gian độ sâu 3D từ 1 camera 2D thông thường."""

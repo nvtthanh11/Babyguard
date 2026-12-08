@@ -5,12 +5,16 @@ Chạy trực tiếp qua ONNX Runtime siêu nhẹ (< 2ms mỗi chunk).
 """
 
 import os
+import sys
 import time
 import numpy as np
 from typing import Optional, Dict, Any
 import onnxruntime as ort
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False):
+    BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 class LocalAcousticFilter:
     """Phát hiện giọng nói người lớn và lọc âm thanh phòng ngủ."""

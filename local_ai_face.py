@@ -11,13 +11,17 @@ Kết hợp:
 """
 
 import os
+import sys
 import cv2
 import time
 import numpy as np
 from collections import deque
 from typing import Optional, Dict, Any, List
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+if getattr(sys, "frozen", False):
+    BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
+else:
+    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
 class LocalFaceAnalyzer:
