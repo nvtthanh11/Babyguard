@@ -21,12 +21,14 @@ from license_manager import LicenseManager
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
+    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    RESOURCE_DIR = BASE_DIR
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
-YAMNET_MODEL_PATH = os.path.join(BASE_DIR, "models", "yamnet.tflite")
+YAMNET_MODEL_PATH = os.path.join(RESOURCE_DIR, "models", "yamnet.onnx")
 YOLO_MODEL_PATH = os.path.join(BASE_DIR, "models", "yolov8n-pose.pt")
-MUSIC_DIR = os.path.join(BASE_DIR, "music")
+MUSIC_DIR = os.path.join(RESOURCE_DIR, "music")
 SLEEP_DATA_PATH = os.path.join(BASE_DIR, "sleep_data.json")
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
 os.makedirs(LOGS_DIR, exist_ok=True)
@@ -34,7 +36,7 @@ os.makedirs(LOGS_DIR, exist_ok=True)
 
 def load_config():
     if not os.path.exists(CONFIG_PATH):
-        example_cfg = os.path.join(BASE_DIR, "config.example.json")
+        example_cfg = os.path.join(RESOURCE_DIR, "config.example.json")
         if os.path.exists(example_cfg):
             import shutil
             shutil.copyfile(example_cfg, CONFIG_PATH)

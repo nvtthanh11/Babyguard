@@ -59,8 +59,10 @@ class _OnnxPoseResult:
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
+    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    RESOURCE_DIR = BASE_DIR
 
 try:
     from local_ai_face import LocalFaceAnalyzer
@@ -207,7 +209,7 @@ class VisionTracker:
         self.is_swaddled = False
 
         # Face-First Detector (OpenCV YuNet ONNX model)
-        yunet_path = os.path.join(BASE_DIR, "models", "face_detection_yunet.onnx")
+        yunet_path = os.path.join(RESOURCE_DIR, "models", "face_detection_yunet.onnx")
         self.has_face_detector = False
         self.face_detector = None
         if os.path.exists(yunet_path) and hasattr(cv2, "FaceDetectorYN"):
@@ -273,11 +275,11 @@ class VisionTracker:
             print("[VisionTracker] 🚀 Sử dụng CommercialOnnxPoseEngine (YOLOX-Tiny + RTMPose-s ONNX, Apache 2.0, 72.2% AP) làm lõi Pose chính!")
         elif YOLO is not None:
             if not model_path:
-                model_path = os.path.join(BASE_DIR, "models", "yolov8n-pose.pt")
+                model_path = os.path.join(RESOURCE_DIR, "models", "yolov8n-pose.pt")
                 if not os.path.exists(model_path):
                     model_path = os.path.join(BASE_DIR, "yolov8n-pose.pt")
             elif not os.path.isabs(model_path) and not os.path.exists(model_path):
-                alt_path = os.path.join(BASE_DIR, "models", model_path)
+                alt_path = os.path.join(RESOURCE_DIR, "models", model_path)
                 if os.path.exists(alt_path):
                     model_path = alt_path
             print(f"[VisionTracker] Loading YOLOv8-pose fallback from {model_path} on {self.device.upper()}...")

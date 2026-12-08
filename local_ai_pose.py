@@ -21,7 +21,7 @@ import numpy as np
 from typing import Tuple, List, Dict, Any
 
 if getattr(sys, "frozen", False):
-    BASE_DIR = os.path.dirname(sys.executable)
+    BASE_DIR = getattr(sys, "_MEIPASS", os.path.dirname(sys.executable))
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 

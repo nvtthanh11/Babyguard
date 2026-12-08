@@ -22,8 +22,10 @@ except ImportError:
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
+    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    RESOURCE_DIR = BASE_DIR
 
 try:
     from local_ai_audio import LocalAcousticFilter
@@ -128,7 +130,7 @@ class AudioCryDetector:
         self._mel_fb = None
         self.interpreter = None
 
-        onnx_path = os.path.join(BASE_DIR, "models", "yamnet.onnx")
+        onnx_path = os.path.join(RESOURCE_DIR, "models", "yamnet.onnx")
         if self.model_path and str(self.model_path).lower().endswith(".onnx") and os.path.exists(self.model_path):
             onnx_path = self.model_path
         if os.path.exists(onnx_path):
@@ -213,7 +215,7 @@ class AudioCryDetector:
 
     def _load_labels(self):
         try:
-            csv_path = os.path.join(BASE_DIR, "models", "yamnet_class_map.csv")
+            csv_path = os.path.join(RESOURCE_DIR, "models", "yamnet_class_map.csv")
             with open(csv_path) as f:
                 import csv
                 return [r["display_name"] for r in csv.DictReader(f)]

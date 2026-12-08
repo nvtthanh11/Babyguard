@@ -30,8 +30,10 @@ from pydantic import BaseModel
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
+    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    RESOURCE_DIR = BASE_DIR
 
 try:
     from local_ai_crib import LocalCribDetector
@@ -68,11 +70,11 @@ def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, mu
         )
         response.headers["Server"] = "BabyGuard-Secure"
         return response
-    templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+    templates = Jinja2Templates(directory=os.path.join(RESOURCE_DIR, "templates"))
     snapshots_dir = os.path.join(BASE_DIR, "snapshots")
     recordings_dir = os.path.join(BASE_DIR, "recordings")
-    music_dir = os.path.join(BASE_DIR, "music")
-    static_dir = os.path.join(BASE_DIR, "static")
+    music_dir = os.path.join(RESOURCE_DIR, "music")
+    static_dir = os.path.join(RESOURCE_DIR, "static")
     os.makedirs(static_dir, exist_ok=True)
     app.mount("/static", StaticFiles(directory=static_dir), name="static")
 
@@ -513,7 +515,7 @@ def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, mu
 
     @app.api_route("/version.json", methods=["GET", "HEAD"])
     async def get_version_json_manifest():
-        v_file = os.path.join(BASE_DIR, "version.json")
+        v_file = os.path.join(RESOURCE_DIR, "version.json")
         if os.path.exists(v_file):
             return FileResponse(
                 v_file,
@@ -1038,7 +1040,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
     @app.get("/api/system/version")
     def get_system_version():
-        v_file = os.path.join(BASE_DIR, "version.json")
+        v_file = os.path.join(RESOURCE_DIR, "version.json")
         if os.path.exists(v_file):
             try:
                 with open(v_file, "r", encoding="utf-8") as f:
@@ -1050,7 +1052,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     @app.get("/api/system/check_update")
     def check_system_update():
         local_info = {"version": "2.1.0"}
-        v_file = os.path.join(BASE_DIR, "version.json")
+        v_file = os.path.join(RESOURCE_DIR, "version.json")
         if os.path.exists(v_file):
             try:
                 with open(v_file, "r", encoding="utf-8") as f:
