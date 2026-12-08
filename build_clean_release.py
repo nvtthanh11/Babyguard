@@ -42,12 +42,16 @@ EXCLUDED_DIRS = {
     "snapshots",
     "logs",
     "docs",
+    "download",
     "android_project",
     "venv",
     ".venv",
 }
 
-EXCLUDED_EXTS = {".pt", ".pyc", ".log", ".zip", ".mp4", ".xlsx"}
+EXCLUDED_EXTS = {
+    ".pt", ".pyc", ".log", ".zip", ".mp4", ".xlsx",
+    ".dmg", ".pkg", ".apk", ".aab", ".bak",
+}
 
 
 def build_clean_zip(output_path: str = None) -> str:
@@ -61,7 +65,13 @@ def build_clean_zip(output_path: str = None) -> str:
         for root, dirs, files in os.walk(BASE_DIR):
             dirs[:] = [d for d in dirs if d not in EXCLUDED_DIRS and not d.startswith(".")]
             for fname in files:
-                if fname in EXCLUDED_FILES or fname.startswith(".") or fname.startswith("~$"):
+                if (
+                    fname in EXCLUDED_FILES
+                    or fname.startswith(".")
+                    or fname.startswith("~$")
+                    or fname.startswith("demo_")
+                    or ".bak_" in fname
+                ):
                     continue
                 ext = os.path.splitext(fname)[1].lower()
                 if ext in EXCLUDED_EXTS:

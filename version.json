@@ -1,22 +1,22 @@
 {
-  "version": "2.1.0",
-  "name": "BabyGuard AI Commercial Edition",
-  "release_date": "2026-11-01",
+  "version": "3.0.0",
+  "name": "BabyGuard AI v3.0 Commercial Edition",
+  "release_date": "2026-12-08",
   "official_domain": "https://babyguard.site",
   "update_url": "https://babyguard.site/version.json",
   "features": [
-    "Khung Nôi An Toàn 3D Neon cảm ứng trên điện thoại (chạm kéo 4 góc nôi)",
-    "P2P WebRTC Direct Stream độ trễ 0s giữa 2 điện thoại",
-    "Phân tích tiếng khóc & cử động thời gian thực offline trên điện thoại",
-    "Tạo Video Kỷ Niệm âm nhạc tự động lồng nhạc Brahms Lullaby từ khoảnh khắc bé",
-    "Tự động kiểm tra & cập nhật phiên bản mới OTA từ máy chủ chính thức babyguard.site",
-    "Bảo toàn 100% dữ liệu cữ ngủ, video, ảnh kỷ niệm & bản quyền khi nâng cấp"
+    "Lõi AI ONNX 100% thương mại sạch (MIT/Apache 2.0): YOLOX-Tiny + RTMPose-s (72.2% AP) + MediaPipe FaceLandmarker 3D 478 điểm + YAMNet + Silero VAD + Depth Anything V2",
+    "Giao diện Monochrome Obsidian Dark (shadcn/ui + Lucide 1.5px) kèm 3 Biểu đồ Apache ECharts thời gian thực (Nhịp thở WHO, Nghiêng đầu 3D AAP, Xu hướng 7 ngày Ngủ & Ho)",
+    "Hồ sơ khám Nhi khoa 1 trang A4 chuẩn WHO IMCI / AAP Bright Futures / SBAR có thanh sàng lọc cờ đỏ cấp tính theo đúng tháng tuổi",
+    "Bảo mật đa lớp chuẩn thương mại: khóa truy cập Telegram 128-bit riêng từng máy, nút Đổi Link Bảo Mật 1 chạm thu hồi thiết bị cũ, SePay HMAC & chống Zip Slip OTA",
+    "Chuỗi báo cáo Telegram sáng 07:00 gồm 3 tin nhắn tách bạch + 10 lệnh ghi nhanh (/ho, /sac, /bu, /ta, /sot, /ghitro, /oe, /ngu, /truyen, /help)",
+    "Cổng kiểm duyệt ảnh riêng tư 3 lớp Fail-Closed & 100% Local-First tuân thủ Nghị định 13/2023/NĐ-CP"
   ],
   "download_url": "https://babyguard.site/#download",
   "packages": {
-    "windows": "https://babyguard.site/download/BabyGuard_Windows.zip",
-    "mac_dmg": "https://babyguard.site/download/BabyGuard_Mac.dmg",
-    "mac_zip": "https://babyguard.site/download/BabyGuard_Mac.zip",
+    "windows": "https://babyguard.site/download/BabyGuard_AI.zip",
+    "mac_dmg": "https://babyguard.site/download/BabyGuard_AI.zip",
+    "mac_zip": "https://babyguard.site/download/BabyGuard_AI.zip",
     "universal": "https://babyguard.site/download/BabyGuard_AI.zip"
   }
 }

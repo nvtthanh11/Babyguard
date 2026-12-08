@@ -1,0 +1,45 @@
+BABYGUARD AI v3.0 — THIRD-PARTY OPEN-SOURCE LICENSES & ATTRIBUTION NOTICE
+===========================================================================
+
+BabyGuard AI v3.0 Commercial Edition uses exclusively permissive open-source
+libraries and AI models (MIT, Apache 2.0, BSD-3-Clause, ISC, SIL OFL 1.1).
+No GPL or AGPL-licensed components are distributed with this software.
+
+1. PYTHON LIBRARIES
+-------------------
+- ONNX Runtime (https://onnxruntime.ai) — MIT License
+- rtmlib (https://github.com/Tau-J/rtmlib) — Apache License 2.0
+- MediaPipe (https://github.com/google-ai-edge/mediapipe) — Apache License 2.0
+- OpenCV (https://opencv.org) — Apache License 2.0
+- NumPy (https://numpy.org) — BSD-3-Clause License
+- SciPy (https://scipy.org) — BSD-3-Clause License
+- Pillow (https://python-pillow.org) — MIT-CMU (HPND) License
+- python-sounddevice — MIT License
+- FastAPI — MIT License
+- Uvicorn — BSD-3-Clause License
+- Jinja2 — BSD-3-Clause License
+- python-multipart — Apache License 2.0
+- Requests — Apache License 2.0
+- google-genai — Apache License 2.0
+- pywebview — BSD-3-Clause License
+
+2. BUNDLED EDGE AI MODELS
+-------------------------
+- YOLOX-Tiny (Megvii) — Apache License 2.0
+- RTMPose-s (OpenMMLab MMPose) — Apache License 2.0
+- MediaPipe FaceLandmarker — Apache License 2.0
+- YuNet Face Detection (OpenCV Zoo) — MIT License
+- Depth Anything V2 Small — Apache License 2.0
+- Silero VAD — MIT License
+- YAMNet (Google Research) — Apache License 2.0
+
+3. FRONTEND LIBRARIES
+---------------------
+- Tailwind CSS — MIT License
+- Lucide Icons — ISC License
+- Apache ECharts — Apache License 2.0
+- PeerJS — MIT License
+- html5-qrcode — Apache License 2.0
+- Inter / Plus Jakarta Sans Fonts — SIL Open Font License 1.1
+
+All trademarks and copyrights belong to their respective owners.
