@@ -186,12 +186,12 @@ jobs:
         run: |
           $exeFull = (Resolve-Path $env:EXE_PATH).Path
           Write-Host "Starting Windows EXE Smoke Test: $exeFull"
-          $proc = Start-Process -FilePath $exeFull -PassThru
+          $proc = Start-Process -FilePath $exeFull -ArgumentList "--headless" -PassThru
           $ready = $false
           for ($i = 1; $i -le 45; $i++) {
               Start-Sleep -Seconds 1
               if ($proc.HasExited) {
-                  Write-Error "Windows EXE exited prematurely with code $($proc.ExitCode)!"
+                  if (Test-Path "dist/babyguard_crash.log") { Get-Content "dist/babyguard_crash.log" }; if (Test-Path "dist/logs/babyguard_runtime.log") { Get-Content "dist/logs/babyguard_runtime.log" -Tail 40 }; Write-Error "Windows EXE exited prematurely with code $($proc.ExitCode)!"
                   exit 1
               }
               try {
@@ -205,7 +205,7 @@ jobs:
           }
           if (-not $ready) {
               Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-              Write-Error "FAIL: Windows EXE did not serve HTTP 200 on port 8080 within 45s!"
+              if (Test-Path "dist/babyguard_crash.log") { Get-Content "dist/babyguard_crash.log" }; if (Test-Path "dist/logs/babyguard_runtime.log") { Get-Content "dist/logs/babyguard_runtime.log" -Tail 40 }; Write-Error "FAIL: Windows EXE did not serve HTTP 200 on port 8080 within 45s!"
               exit 1
           }
 

@@ -3,6 +3,27 @@ import sys
 import json
 import time
 import signal
+
+# Windows PyInstaller console=False safety guard (prevents uvicorn isatty() NoneType crash & cp1252 emoji UnicodeEncodeError)
+if sys.stdout is None or sys.stderr is None:
+    _fallback_log_dir = os.path.join(
+        os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__)),
+        "logs",
+    )
+    os.makedirs(_fallback_log_dir, exist_ok=True)
+    _fallback_log = open(os.path.join(_fallback_log_dir, "babyguard_runtime.log"), "a", encoding="utf-8", errors="replace", buffering=1)
+    if sys.stdout is None:
+        sys.stdout = _fallback_log
+    if sys.stderr is None:
+        sys.stderr = _fallback_log
+else:
+    for _stream in (sys.stdout, sys.stderr):
+        try:
+            if hasattr(_stream, "reconfigure"):
+                _stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+
 import threading
 from collections import deque
 import uvicorn
