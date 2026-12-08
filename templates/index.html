@@ -2496,7 +2496,18 @@
                         <span>📹</span> Bước 4: Mắt Thần Camera & Micro Thu Âm
                     </div>
                     
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <!-- Chọn nguồn Camera: Trực tiếp (USB/Webcam) hoặc Camera Wi-Fi cùng mạng -->
+                    <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-950/90 border border-slate-800">
+                        <button type="button" id="wz-cam-tab-usb" onclick="switchWizardCameraMode('usb')" class="py-2 px-2 rounded-lg text-xs font-bold transition bg-slate-800 text-white border border-slate-700">
+                            Camera Máy tính / USB
+                        </button>
+                        <button type="button" id="wz-cam-tab-rtsp" onclick="switchWizardCameraMode('rtsp')" class="py-2 px-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-slate-200 border border-transparent">
+                            Quét Camera Wi-Fi (LAN)
+                        </button>
+                    </div>
+
+                    <!-- Panel USB / Webcam -->
+                    <div id="wz-cam-panel-usb" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-semibold text-slate-300 mb-1">Chọn Mắt Thần Camera:</label>
                             <select id="wz-camera-select" onchange="switchWizardCamera()" class="w-full bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
@@ -2508,6 +2519,49 @@
                             <select id="wz-audio-select" class="w-full bg-slate-800 border border-slate-700 focus:border-blue-500 rounded-xl px-3 py-2 text-xs font-bold text-white outline-none">
                                 <option value="0">Micro mặc định</option>
                             </select>
+                        </div>
+                    </div>
+
+                    <!-- Panel Quét & Kết Nối Camera Wi-Fi cùng mạng -->
+                    <div id="wz-cam-panel-rtsp" class="hidden space-y-2.5 p-3 rounded-xl bg-slate-950/70 border border-slate-800">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] text-slate-300 font-semibold">Tìm tự động Imou, Ezviz, Tapo, Hikvision, Yoosee...</span>
+                            <button type="button" id="wz-btn-scan-wifi" onclick="scanWizardWifiCameras()" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 text-xs font-bold whitespace-nowrap transition">
+                                Quét Camera Wi-Fi
+                            </button>
+                        </div>
+                        <div id="wz-wifi-cam-list" class="hidden space-y-1.5 max-h-32 overflow-y-auto"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-400 mb-1">Hãng Camera</label>
+                                <select id="wz-rtsp-brand" onchange="onWizardRtspBrandChange()" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-semibold outline-none">
+                                    <option value="imou">Imou</option>
+                                    <option value="ezviz">Ezviz</option>
+                                    <option value="tapo">TP-Link Tapo</option>
+                                    <option value="hikvision">Hikvision</option>
+                                    <option value="yoosee">Yoosee</option>
+                                    <option value="viettel">Viettel Home</option>
+                                    <option value="custom">Tự nhập link RTSP</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-400 mb-1">Địa chỉ IP / Serial</label>
+                                <input type="text" id="wz-rtsp-ip" autocomplete="off" placeholder="VD: 192.168.1.50" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-emerald-300 font-mono outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-semibold text-slate-400 mb-1">Mật khẩu / Mã đáy Cam</label>
+                                <input type="password" id="wz-rtsp-password" autocomplete="new-password" placeholder="Mã 6 ký tự dưới đáy" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 font-mono outline-none">
+                            </div>
+                        </div>
+                        <div id="wz-rtsp-custom-row" class="hidden">
+                            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Link RTSP đầy đủ</label>
+                            <input type="text" id="wz-rtsp-custom-url" placeholder="rtsp://admin:MATKHAU@192.168.1.50:554/..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-100 font-mono outline-none">
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-0.5">
+                            <span id="wz-rtsp-status" class="text-[11px] text-slate-400">Nhập mật khẩu rồi bấm Kết nối để xem thử.</span>
+                            <button type="button" id="wz-btn-connect-rtsp" onclick="connectWizardWifiCamera()" class="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs whitespace-nowrap transition">
+                                Kết nối & Xem thử
+                            </button>
                         </div>
                     </div>
 
@@ -5646,6 +5700,150 @@
             }
         }
 
+        let wzCameraMode = 'usb';
+        let wzScannedWifiCameras = [];
+        let wzResolvedRtspUrl = '';
+
+        function switchWizardCameraMode(mode) {
+            wzCameraMode = (mode === 'rtsp') ? 'rtsp' : 'usb';
+            const tabUsb = document.getElementById('wz-cam-tab-usb');
+            const tabRtsp = document.getElementById('wz-cam-tab-rtsp');
+            const panelUsb = document.getElementById('wz-cam-panel-usb');
+            const panelRtsp = document.getElementById('wz-cam-panel-rtsp');
+            if (wzCameraMode === 'rtsp') {
+                if (tabRtsp) tabRtsp.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-slate-800 text-white border border-slate-700';
+                if (tabUsb) tabUsb.className = 'py-2 px-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-slate-200 border border-transparent';
+                if (panelUsb) panelUsb.classList.add('hidden');
+                if (panelRtsp) panelRtsp.classList.remove('hidden');
+            } else {
+                if (tabUsb) tabUsb.className = 'py-2 px-2 rounded-lg text-xs font-bold transition bg-slate-800 text-white border border-slate-700';
+                if (tabRtsp) tabRtsp.className = 'py-2 px-2 rounded-lg text-xs font-bold transition text-slate-400 hover:text-slate-200 border border-transparent';
+                if (panelRtsp) panelRtsp.classList.add('hidden');
+                if (panelUsb) panelUsb.classList.remove('hidden');
+            }
+        }
+
+        function onWizardRtspBrandChange() {
+            const brand = document.getElementById('wz-rtsp-brand')?.value || 'imou';
+            const customRow = document.getElementById('wz-rtsp-custom-row');
+            if (customRow) customRow.classList.toggle('hidden', brand !== 'custom');
+        }
+
+        async function scanWizardWifiCameras() {
+            const btn = document.getElementById('wz-btn-scan-wifi');
+            const listEl = document.getElementById('wz-wifi-cam-list');
+            const statusEl = document.getElementById('wz-rtsp-status');
+            if (btn) { btn.disabled = true; btn.innerText = 'Đang quét Wi-Fi...'; }
+            if (listEl) {
+                listEl.classList.remove('hidden');
+                listEl.innerHTML = '<div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-[11px] text-center">Đang dò tìm Camera IP trong cùng mạng Wi-Fi...</div>';
+            }
+            try {
+                const res = await fetch('/api/hardware/scan-wifi-cameras');
+                const d = await res.json();
+                if (d.success && d.cameras && d.cameras.length > 0) {
+                    wzScannedWifiCameras = d.cameras;
+                    if (listEl) {
+                        listEl.innerHTML = d.cameras.map(c => `
+                            <button type="button" onclick="selectWizardWifiCam('${c.ip}', '${c.brand_code || 'imou'}')" class="w-full text-left px-2.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 flex items-center justify-between gap-2 transition">
+                                <div>
+                                    <div class="text-xs font-bold text-emerald-300 font-mono">${c.ip}:${c.port || 554}</div>
+                                    <div class="text-[10px] text-slate-400">${c.brand_hint || 'Camera IP'} ${c.serial ? '• ' + c.serial : ''}</div>
+                                </div>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Chọn</span>
+                            </button>
+                        `).join('');
+                    }
+                    if (statusEl) statusEl.innerText = `Tìm thấy ${d.cameras.length} camera! Bấm chọn rồi nhập mật khẩu.`;
+                } else {
+                    if (listEl) listEl.innerHTML = `<div class="p-2 rounded-lg bg-slate-900 border border-slate-800 text-amber-300 text-[11px]">Không thấy camera tự mở cổng trên mạng ${d.subnet || 'Wi-Fi'}. Bạn có thể nhập thẳng IP camera vào ô bên dưới.</div>`;
+                }
+            } catch (e) {
+                if (listEl) listEl.innerHTML = '<div class="p-2 rounded-lg bg-slate-900 border border-rose-500/30 text-rose-300 text-[11px]">Lỗi khi quét mạng Wi-Fi.</div>';
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = 'Quét Camera Wi-Fi'; }
+            }
+        }
+
+        function selectWizardWifiCam(ip, brandCode) {
+            const ipEl = document.getElementById('wz-rtsp-ip');
+            const brandEl = document.getElementById('wz-rtsp-brand');
+            const pwdEl = document.getElementById('wz-rtsp-password');
+            if (ipEl) ipEl.value = ip;
+            if (brandEl && brandCode) { brandEl.value = brandCode; onWizardRtspBrandChange(); }
+            if (pwdEl) pwdEl.focus();
+            const statusEl = document.getElementById('wz-rtsp-status');
+            if (statusEl) statusEl.innerText = `Đã chọn ${ip} — nhập mật khẩu rồi bấm Kết nối & Xem thử.`;
+        }
+
+        async function connectWizardWifiCamera() {
+            const btn = document.getElementById('wz-btn-connect-rtsp');
+            const statusEl = document.getElementById('wz-rtsp-status');
+            const brand = document.getElementById('wz-rtsp-brand')?.value || 'imou';
+            const ip = document.getElementById('wz-rtsp-ip')?.value.trim() || '';
+            const password = document.getElementById('wz-rtsp-password')?.value.trim() || '';
+            const customUrl = document.getElementById('wz-rtsp-custom-url')?.value.trim() || '';
+
+            if (brand === 'custom' && !customUrl) {
+                if (statusEl) statusEl.innerText = 'Vui lòng nhập link RTSP đầy đủ.';
+                return;
+            }
+            if (brand !== 'custom' && !ip && wzScannedWifiCameras.length === 0) {
+                if (statusEl) statusEl.innerText = 'Vui lòng bấm Quét Camera Wi-Fi hoặc nhập IP camera.';
+                return;
+            }
+
+            if (btn) { btn.disabled = true; btn.innerText = 'Đang kết nối...'; }
+            if (statusEl) statusEl.innerText = 'Đang xác thực & kết nối luồng Camera Wi-Fi...';
+            try {
+                const res = await fetch('/api/hardware/preview-camera', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        source_type: 'rtsp',
+                        brand: brand,
+                        ip: ip,
+                        username: 'admin',
+                        password: password,
+                        rtsp_url: brand === 'custom' ? customUrl : '',
+                        scanned_cameras: wzScannedWifiCameras
+                    })
+                });
+                const d = await res.json();
+                if (d.success && d.resolved_rtsp_url) {
+                    wzResolvedRtspUrl = d.resolved_rtsp_url;
+                    await fetch('/api/config', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            camera_source_type: 'rtsp',
+                            camera_rtsp_url: wzResolvedRtspUrl
+                        })
+                    });
+                    setTimeout(() => {
+                        const previewImg = document.getElementById('wz-camera-preview');
+                        if (previewImg) previewImg.src = '/video_feed?t=' + Date.now();
+                    }, 500);
+                    if (statusEl) {
+                        statusEl.className = 'text-[11px] text-emerald-400 font-semibold';
+                        statusEl.innerText = 'Kết nối Camera Wi-Fi thành công!';
+                    }
+                } else {
+                    if (statusEl) {
+                        statusEl.className = 'text-[11px] text-rose-400';
+                        statusEl.innerText = d.message || 'Không kết nối được — kiểm tra lại IP/mật khẩu.';
+                    }
+                }
+            } catch (e) {
+                if (statusEl) {
+                    statusEl.className = 'text-[11px] text-rose-400';
+                    statusEl.innerText = 'Lỗi kết nối tới Camera Wi-Fi.';
+                }
+            } finally {
+                if (btn) { btn.disabled = false; btn.innerText = 'Kết nối & Xem thử'; }
+            }
+        }
+
         async function wizardFinishAndStart() {
             const btn = document.getElementById('wz-btn-finish');
             if (btn) btn.innerText = 'Đang lưu cấu hình...';
@@ -5676,7 +5874,11 @@
             if (botToken) {
                 updates.telegram_bot_token = botToken;
             }
-            if (camSel && camSel.value !== "") {
+            if (wzCameraMode === 'rtsp' && wzResolvedRtspUrl) {
+                updates.camera_source_type = 'rtsp';
+                updates.camera_rtsp_url = wzResolvedRtspUrl;
+            } else if (camSel && camSel.value !== "") {
+                updates.camera_source_type = 'usb';
                 updates.camera_index = parseInt(camSel.value);
             }
             if (micSel && micSel.value !== "") {
