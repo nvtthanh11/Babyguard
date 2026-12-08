@@ -27,6 +27,15 @@ EXCLUDED_FILES = {
     "babyguard_crash.log",
     "yolov8n-pose.pt",
     "yolov8n.pt",
+    "AI_CONTEXT.md",
+    "UPGRADE_PROGRESS.md",
+    "UPGRADE_ROADMAP_V3.md",
+    "BABYGUARD_AI_V3_FULL_SPEC_SECURITY_PRIVACY_LICENSES.md",
+    "build_clean_release.py",
+    "export_excel_spec.py",
+    "Dong_Goi_Windows_EXE.bat",
+    "BabyGuard AI.spec",
+    "CNAME",
 }
 
 EXCLUDED_DIRS = {

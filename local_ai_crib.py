@@ -7,7 +7,10 @@ import os
 import time
 import numpy as np
 from typing import Optional, Dict, Any, List
-from ultralytics import YOLO
+try:
+    from ultralytics import YOLO
+except ImportError:
+    YOLO = None
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -31,7 +34,7 @@ class LocalCribDetector:
             "detected_objects": []
         }
         
-        if os.path.exists(self.model_path):
+        if YOLO is not None and os.path.exists(self.model_path):
             try:
                 self.model = YOLO(self.model_path)
                 print(f"[LocalCribDetector] Đã tải thành công YOLOv8 Object Detection từ {self.model_path}")

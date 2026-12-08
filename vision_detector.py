@@ -7,7 +7,10 @@ from datetime import datetime
 from collections import deque
 import cv2
 import numpy as np
-import torch
+try:
+    import torch
+except ImportError:
+    torch = None
 from scipy.signal import butter, filtfilt
 from PIL import Image, ImageDraw, ImageFont
 try:
@@ -264,7 +267,7 @@ class VisionTracker:
         self._load_calibration_from_config()
 
         # Select device (Apple Silicon Metal MPS or CPU)
-        self.device = "mps" if torch.backends.mps.is_available() else "cpu"
+        self.device = "mps" if (torch is not None and hasattr(torch, "backends") and torch.backends.mps.is_available()) else "cpu"
         self.model = None
         if self.onnx_pose is not None and self.onnx_pose.is_ready():
             print("[VisionTracker] 🚀 Sử dụng CommercialOnnxPoseEngine (YOLOX-Tiny + RTMPose-s ONNX, Apache 2.0, 72.2% AP) làm lõi Pose chính!")

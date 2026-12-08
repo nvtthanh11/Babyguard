@@ -35,15 +35,15 @@ fi
 
 # 1.2 Kiểm tra thư viện AI, thiếu cái gì tự động cài cái đó
 echo "🔍 Đang kiểm tra các thư viện AI cần thiết..."
-$APP_PYTHON -c "import fastapi, uvicorn, cv2, webview, ultralytics" 2>/dev/null
+$APP_PYTHON -c "import fastapi, uvicorn, cv2, webview, onnxruntime, rtmlib, mediapipe" 2>/dev/null
 if [ $? -ne 0 ]; then
     osascript -e 'display notification "Hệ thống đang tự động chuẩn bị môi trường AI (chỉ 1-2 phút lần đầu)..." with title "BabyGuard AI" subtitle "Đang cấu hình thư viện"' 2>/dev/null || true
     echo "============================================================"
     echo "📦 ĐANG TỰ ĐỘNG CÀI ĐẶT THƯ VIỆN AI (CHỈ MẤT 1 - 2 PHÚT)..."
-    echo "Hệ thống đang tự tải các gói cần thiết: FastAPI, OpenCV, WebView, Ultralytics..."
+    echo "Hệ thống đang tự tải các gói cần thiết: FastAPI, OpenCV, WebView, ONNX Runtime, MediaPipe..."
     echo "============================================================"
     $APP_PIP install --upgrade pip
-    $APP_PIP install -r requirements.txt
+    PYTHONIOENCODING=utf-8 $APP_PIP install --no-compile -r requirements.txt
     $APP_PIP install pywebview pyobjc-framework-WebKit
 fi
 
