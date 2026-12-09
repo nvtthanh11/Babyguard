@@ -300,18 +300,24 @@ class DailyStoryTracker:
         age_stage_name = story.get("age_stage_name", "").strip()
 
         header = (
-            f"📖 <b>[3/3] CÂU CHUYỆN GẮN KẾT &amp; TÂM LÝ TRẺ — {baby_name.upper()}</b>\n"
+            f"📖 <b>[3/3] TÂM LÝ TRẺ &amp; CÂU CHUYỆN GẮN KẾT — {baby_name.upper()}</b>\n"
             f"📅 <i>Ngày: {date_str} | Trụ cột: {theme_name}</i>\n"
             + (f"🧠 <i>Đồng bộ: {age_stage_name}</i>\n" if age_stage_name else "")
             + f"━━━━━━━━━━━━━━━━━━━\n\n"
+        )
+        if lesson:
+            header += (
+                f"🧠 <b>TÂM LÝ PHÁT TRIỂN &amp; CÁCH TƯƠNG TÁC ĐÚNG LỨA TUỔI:</b>\n"
+                f"{lesson}\n\n"
+                f"━━━━━━━━━━━━━━━━━━━\n\n"
+            )
+        header += (
             f"✨ <b>{title.upper()}</b>\n"
             f"🏛 <i>Nguồn: {src}</i>\n"
             + (f"💬 <i>\"{quote}\"</i>\n\n" if quote else "\n")
         )
 
         tail = "\n\n━━━━━━━━━━━━━━━━━━━\n"
-        if lesson:
-            tail += f"🧠 <b>TÂM LÝ PHÁT TRIỂN ĐÚNG LỨA TUỔI:</b>\n{lesson}\n\n"
         if prompt:
             tail += f"🤱 <b>LỜI THỦ THỈ BÊN NÔI CHO {baby_name.upper()}:</b>\n<i>\"{prompt}\"</i>\n"
         if include_pin_footer:

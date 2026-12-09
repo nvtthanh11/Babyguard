@@ -4888,11 +4888,15 @@
             if (!currentVaccineAlert || !currentVaccineAlert.has_urgent_due) return;
             if (activeTab !== 'live') return;
             if (hasDismissedVaccineModalForCamera) return;
+            // Tuyệt đối không hiện popup tiêm chủng khi khách mới chưa hoàn tất Setup Wizard
+            if (!currentConfig || currentConfig.setup_completed === false) return;
+            const wz = document.getElementById('app-setup-wizard');
+            if (wz && !wz.classList.contains('hidden')) return;
 
             const modal = document.getElementById('vaccine-urgent-modal');
             if (!modal) return;
 
-            const babyName = (currentConfig && currentConfig.baby_name) || 'Bé A Siu';
+            const babyName = (currentConfig && currentConfig.baby_name) || 'Bé Yêu';
             const bNameEl = document.getElementById('vac-modal-baby-name');
             if (bNameEl) bNameEl.innerText = babyName;
 
