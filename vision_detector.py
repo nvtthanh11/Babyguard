@@ -285,14 +285,23 @@ class VisionTracker:
             print(f"[VisionTracker] Loading YOLOv8-pose fallback from {model_path} on {self.device.upper()}...")
             self.model = YOLO(model_path)
         
-        # Load Vietnamese TrueType Font
-        font_path = "/System/Library/Fonts/Supplemental/Arial.ttf"
-        if not os.path.exists(font_path):
-            font_path = "/Library/Fonts/Arial Unicode.ttf"
+        # Load Vietnamese TrueType Font (Windows / macOS / Linux)
+        font_candidates = [
+            "C:\\Windows\\Fonts\\arial.ttf",
+            "C:\\Windows\\Fonts\\segoeui.ttf",
+            "C:\\Windows\\Fonts\\tahoma.ttf",
+            "/System/Library/Fonts/Supplemental/Arial.ttf",
+            "/Library/Fonts/Arial Unicode.ttf",
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        ]
+        font_path = next((p for p in font_candidates if os.path.exists(p)), None)
         try:
-            self.font_title = ImageFont.truetype(font_path, 18)
-            self.font_body = ImageFont.truetype(font_path, 15)
-            self.font_small = ImageFont.truetype(font_path, 13)
+            if font_path:
+                self.font_title = ImageFont.truetype(font_path, 18)
+                self.font_body = ImageFont.truetype(font_path, 15)
+                self.font_small = ImageFont.truetype(font_path, 13)
+            else:
+                self.font_title = self.font_body = self.font_small = ImageFont.load_default()
         except Exception as e:
             print(f"[VisionTracker] Warning: font loading failed ({e}), using default")
             self.font_title = self.font_body = self.font_small = ImageFont.load_default()
@@ -3222,6 +3231,12 @@ class VisionTracker:
                 idx = int(target)
                 if sys.platform == "darwin":
                     cap = cv2.VideoCapture(idx, cv2.CAP_AVFOUNDATION)
+                elif sys.platform == "win32":
+                    cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
+                    if not cap or not cap.isOpened():
+                        if cap:
+                            cap.release()
+                        cap = cv2.VideoCapture(idx)
                 else:
                     cap = cv2.VideoCapture(idx)
             

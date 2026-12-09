@@ -11,8 +11,10 @@ import requests
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
+    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    RESOURCE_DIR = BASE_DIR
 
 
 class AlertManager:
@@ -121,7 +123,9 @@ class AlertManager:
 
     def _load_first_aid_protocols(self) -> dict:
         """Tải cơ sở dữ liệu phác đồ sơ cứu chuẩn quốc tế (AHA / AAP / WHO) phục vụ RAG cục bộ."""
-        proto_path = os.path.join(BASE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
+        proto_path = os.path.join(RESOURCE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
+        if not os.path.exists(proto_path):
+            proto_path = os.path.join(BASE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
         try:
             if os.path.exists(proto_path):
                 with open(proto_path, "r", encoding="utf-8") as f:
@@ -823,7 +827,14 @@ class AlertManager:
 
         def _play():
             try:
-                subprocess.run(["afplay", sound_file], check=False)
+                if sys.platform == "darwin":
+                    subprocess.run(["afplay", sound_file], check=False)
+                elif sys.platform == "win32":
+                    import winsound
+                    if event_type == "danger_zone":
+                        winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+                    else:
+                        winsound.MessageBeep(winsound.MB_ICONHAND)
             except Exception:
                 pass
         threading.Thread(target=_play, daemon=True).start()

@@ -53,14 +53,18 @@ class AutoUpdateWorker(threading.Thread):
         self._stop_event.set()
 
     def get_local_version_info(self):
-        v_file = os.path.join(self.base_dir, "version.json")
-        if os.path.exists(v_file):
-            try:
-                with open(v_file, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception:
-                pass
-        return {"version": "2.1.0"}
+        candidates = [
+            os.path.join(getattr(sys, "_MEIPASS", self.base_dir), "version.json"),
+            os.path.join(self.base_dir, "version.json"),
+        ]
+        for v_file in candidates:
+            if os.path.exists(v_file):
+                try:
+                    with open(v_file, "r", encoding="utf-8") as f:
+                        return json.load(f)
+                except Exception:
+                    pass
+        return {"version": "3.0.1"}
 
     def fetch_remote_manifest(self):
         for url in [PRIMARY_VERSION_URL, FALLBACK_VERSION_URL, GITHUB_VERSION_URL]:
@@ -105,6 +109,9 @@ class AutoUpdateWorker(threading.Thread):
             return False
 
         print(f"[AutoUpdate] 🔔 PHÁT HIỆN BẢN CẬP NHẬT MỚI: v{remote_v_str} (Hiện tại: v{local_v_str}) từ {source_url}")
+        if getattr(sys, "frozen", False):
+            print(f"[AutoUpdate] ℹ️ Đang chạy bản đóng gói độc lập (EXE/APP). Vui lòng tải bộ cài mới v{remote_v_str} tại https://babyguard.site.")
+            return False
         print(f"[AutoUpdate] 📦 Đang tự động tải và cài đặt cập nhật Over-The-Air...")
 
         success, msg = self.apply_update(remote_info)

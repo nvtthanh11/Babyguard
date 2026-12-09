@@ -140,7 +140,7 @@ jobs:
           datas = [(s, d) for s, d in datas if os.path.exists(s)] + static_datas
 
           binaries = []
-          for pkg in ('onnxruntime', 'mediapipe', '_sounddevice_data'):
+          for pkg in ('onnxruntime', 'mediapipe', '_sounddevice_data', 'webview', 'pythonnet', 'clr_loader'):
               try: datas += collect_data_files(pkg)
               except Exception: pass
               try: binaries += collect_dynamic_libs(pkg)
@@ -152,7 +152,10 @@ jobs:
               'uvicorn.protocols.websockets', 'uvicorn.protocols.websockets.auto',
               'uvicorn.lifespan', 'uvicorn.lifespan.on',
               'multipart', 'python_multipart', 'rtmlib', 'onnxruntime', 'mediapipe',
-              'sounddevice', 'webview', 'scipy.signal', 'scipy.ndimage', 'PIL.Image',
+              'sounddevice', 'webview', 'webview.platforms.winforms',
+              'webview.platforms.edgechromium', 'webview.platforms.mshtml',
+              'clr', 'pythonnet', 'clr_loader', 'bottle', 'proxy_tools',
+              'ptz_controller', 'scipy.signal', 'scipy.ndimage', 'PIL.Image',
           ]
           try: hiddenimports += collect_submodules('rtmlib')
           except Exception: pass
@@ -186,6 +189,7 @@ jobs:
         run: |
           $exeFull = (Resolve-Path $env:EXE_PATH).Path
           $exeDir = Split-Path -Parent $exeFull
+          $exeProcName = [System.IO.Path]::GetFileNameWithoutExtension($exeFull)
           $summary = @("## Windows EXE Smoke Test Report")
           Write-Host "Starting Windows EXE Smoke Test: $exeFull"
           $proc = Start-Process -FilePath $exeFull -ArgumentList "--headless" -WorkingDirectory $exeDir -PassThru
@@ -210,6 +214,7 @@ jobs:
 
           if (-not $ready) {
               Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+              Get-Process -Name $exeProcName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
               if (-not $failReason) { $failReason = "Timeout: did not serve HTTP 200 on port 8080 within 120s" }
               $summary += "- FAIL: $failReason"
               $crashPath = Join-Path $exeDir "babyguard_crash.log"
@@ -234,6 +239,34 @@ jobs:
           $st = Invoke-WebRequest -Uri "http://127.0.0.1:8080/api/status" -UseBasicParsing -TimeoutSec 5
           $summary += "- PASS: GET /api/status -> HTTP $($st.StatusCode)"
 
+          $runLog = Join-Path $exeDir "logs/babyguard_runtime.log"
+          if (Test-Path $runLog) {
+              $logText = Get-Content $runLog -Encoding UTF8 -Raw
+              $expectedMarkers = @(
+                  "YuNet",
+                  "MediaPipe FaceLandmarker",
+                  "Depth Anything V2",
+                  "YOLOX-Tiny",
+                  "RTMPose-s",
+                  "Silero VAD",
+                  "YAMNet ONNX"
+              )
+              $missingModels = @()
+              foreach ($m in $expectedMarkers) {
+                  if ($logText -notlike "*$m*") { $missingModels += $m }
+              }
+              if ($missingModels.Count -gt 0) {
+                  Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+                  Get-Process -Name $exeProcName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+                  $failReason = "Missing AI models in runtime log: $($missingModels -join ', ')"
+                  $summary += "- FAIL: $failReason"
+                  ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+                  Write-Error $failReason
+                  exit 1
+              }
+              $summary += "- PASS: All 7 local AI ONNX/MediaPipe models loaded cleanly!"
+          }
+
           $secOk = $false
           try {
               $secResp = Invoke-WebRequest -Uri "http://127.0.0.1:8080/api/health/doctor-report" -Headers @{"cf-ray"="smoke-test"; "x-forwarded-for"="1.2.3.4"} -UseBasicParsing -TimeoutSec 5 -SkipHttpErrorCheck
@@ -244,6 +277,7 @@ jobs:
           }
 
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          Get-Process -Name $exeProcName -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
           if (-not $secOk) {
               $summary += "- FAIL: $failReason"
               ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append

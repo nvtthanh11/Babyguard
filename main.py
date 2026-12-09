@@ -6,12 +6,24 @@ import signal
 
 # Windows PyInstaller console=False safety guard (prevents uvicorn isatty() NoneType crash & cp1252 emoji UnicodeEncodeError)
 if sys.stdout is None or sys.stderr is None:
-    _fallback_log_dir = os.path.join(
-        os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__)),
-        "logs",
-    )
-    os.makedirs(_fallback_log_dir, exist_ok=True)
-    _fallback_log = open(os.path.join(_fallback_log_dir, "babyguard_runtime.log"), "a", encoding="utf-8", errors="replace", buffering=1)
+    import tempfile
+    _fallback_log = None
+    _candidate_log_dirs = [
+        os.path.join(
+            os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__)),
+            "logs",
+        ),
+        os.path.join(tempfile.gettempdir(), "BabyGuard_AI", "logs"),
+    ]
+    for _fallback_log_dir in _candidate_log_dirs:
+        try:
+            os.makedirs(_fallback_log_dir, exist_ok=True)
+            _fallback_log = open(os.path.join(_fallback_log_dir, "babyguard_runtime.log"), "a", encoding="utf-8", errors="replace", buffering=1)
+            break
+        except Exception:
+            continue
+    if _fallback_log is None:
+        _fallback_log = open(os.devnull, "w", encoding="utf-8", errors="replace")
     if sys.stdout is None:
         sys.stdout = _fallback_log
     if sys.stderr is None:
@@ -613,7 +625,15 @@ def main():
             daemon=True
         )
         server_thread.start()
-        time.sleep(1.2)
+
+        # Đợi máy chủ Web sẵn sàng trên cổng 127.0.0.1:port (tối đa 10 giây) trước khi mở cửa sổ Webview
+        import socket as _sock
+        for _ in range(65):
+            try:
+                with _sock.create_connection(("127.0.0.1", int(port)), timeout=0.25):
+                    break
+            except Exception:
+                time.sleep(0.15)
 
         try:
             try:
@@ -643,6 +663,9 @@ def main():
 
 
 if __name__ == "__main__":
+    import multiprocessing
+    multiprocessing.freeze_support()
+    _is_headless_run = "--headless" in sys.argv or "--server-only" in sys.argv or os.environ.get("HEADLESS") == "1"
     try:
         main()
     except Exception as e:
@@ -654,7 +677,7 @@ if __name__ == "__main__":
                 f.write(err_msg)
         except Exception:
             pass
-        if sys.platform == "win32":
+        if sys.platform == "win32" and not _is_headless_run:
             try:
                 import ctypes
                 ctypes.windll.user32.MessageBoxW(

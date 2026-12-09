@@ -32,6 +32,8 @@ config.json
 !config.example.json
 .babyguard_license_state
 dist/
+build/
+BabyGuard_Windows.spec
 *.xlsx
 
 # Test and debug fixtures

@@ -19,10 +19,14 @@ import baby_profile
 
 if getattr(sys, 'frozen', False):
     BASE_DIR = os.path.dirname(sys.executable)
+    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
 else:
     BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+    RESOURCE_DIR = BASE_DIR
 
-BENCHMARK_FILE = os.path.join(BASE_DIR, "clinical_guidelines.json")
+BENCHMARK_FILE = os.path.join(RESOURCE_DIR, "clinical_guidelines.json")
+if not os.path.exists(BENCHMARK_FILE):
+    BENCHMARK_FILE = os.path.join(BASE_DIR, "clinical_guidelines.json")
 
 _CACHED_BENCHMARKS = None
 

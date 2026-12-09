@@ -1,12 +1,13 @@
 import sys
 import os
+import math
 import time
 import queue
 import threading
 from collections import deque
 import numpy as np
 import sounddevice as sd
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, resample_poly
 
 try:
     from ai_edge_litert.interpreter import Interpreter
@@ -41,6 +42,8 @@ class AudioCryDetector:
                  ai_enabled: bool = True):
         self.model_path = model_path
         self.sample_rate = sample_rate
+        self.capture_sample_rate = sample_rate
+        self.mic_connected = False
         self.cry_threshold = cry_threshold
         self.cough_threshold = cough_threshold
         self.choke_threshold = choke_threshold
@@ -216,7 +219,7 @@ class AudioCryDetector:
     def _load_labels(self):
         try:
             csv_path = os.path.join(RESOURCE_DIR, "models", "yamnet_class_map.csv")
-            with open(csv_path) as f:
+            with open(csv_path, encoding="utf-8") as f:
                 import csv
                 return [r["display_name"] for r in csv.DictReader(f)]
         except Exception:
@@ -226,9 +229,23 @@ class AudioCryDetector:
         """Called by sounddevice for each chunk of incoming microphone audio."""
         if status:
             pass
+        # Convert to 1D float32 mono
+        audio_mono = (indata[:, 0] if indata.ndim > 1 else indata).astype(np.float32, copy=False)
+        # Resample to model sample_rate (16kHz) if Windows/hardware driver captured at native rate (e.g. 44.1kHz/48kHz)
+        cap_sr = int(getattr(self, "capture_sample_rate", self.sample_rate) or self.sample_rate)
+        if cap_sr != self.sample_rate and len(audio_mono) > 0:
+            try:
+                g = math.gcd(int(self.sample_rate), cap_sr)
+                audio_mono = resample_poly(audio_mono, int(self.sample_rate) // g, cap_sr // g).astype(np.float32)
+            except Exception:
+                target_len = max(1, int(round(len(audio_mono) * self.sample_rate / cap_sr)))
+                audio_mono = np.interp(
+                    np.linspace(0, len(audio_mono) - 1, target_len),
+                    np.arange(len(audio_mono)),
+                    audio_mono
+                ).astype(np.float32)
         # Calculate instant volume (RMS)
-        audio_mono = indata[:, 0] if indata.ndim > 1 else indata
-        rms = float(np.sqrt(np.mean(audio_mono ** 2)))
+        rms = float(np.sqrt(np.mean(audio_mono ** 2))) if len(audio_mono) > 0 else 0.0
         
         with self.lock:
             self.current_volume = rms
@@ -597,54 +614,153 @@ class AudioCryDetector:
             elapsed = time.time() - start_time
             time.sleep(max(0.1, 0.5 - elapsed))
 
+    def _rank_input_candidates(self, preferred_device=None):
+        """Sắp xếp danh sách Micro khả dụng theo độ ưu tiên (hỗ trợ cả Windows MME/WASAPI/WDM-KS và macOS CoreAudio)."""
+        try:
+            all_devs = list(sd.query_devices())
+            hostapis = list(sd.query_hostapis())
+        except Exception as e:
+            print(f"[AudioDetector] ⚠️ Không thể truy vấn danh sách thiết bị âm thanh: {e}")
+            return []
+
+        candidates = []
+        seen = set()
+
+        def _add(idx):
+            if idx is None or idx in seen:
+                return
+            if 0 <= idx < len(all_devs) and all_devs[idx].get("max_input_channels", 0) > 0:
+                seen.add(idx)
+                candidates.append((idx, all_devs[idx]))
+
+        # 1. Thiết bị người dùng chỉ định (nếu có hỗ trợ input)
+        if preferred_device is not None:
+            try:
+                p_idx = int(preferred_device)
+                if 0 <= p_idx < len(all_devs) and all_devs[p_idx].get("max_input_channels", 0) > 0:
+                    _add(p_idx)
+                else:
+                    name = all_devs[p_idx].get("name", p_idx) if 0 <= p_idx < len(all_devs) else p_idx
+                    print(f"[AudioDetector] ⚠️ Cổng âm thanh {p_idx} ({name}) không hỗ trợ đầu vào Micro (0 input). Đang tự động chuyển sang Micro hợp lệ...")
+            except Exception:
+                pass
+
+        # 2. Thiết bị input mặc định của hệ điều hành
+        try:
+            default_dev = sd.default.device[0]
+            if isinstance(default_dev, (int, np.integer)) and int(default_dev) >= 0:
+                _add(int(default_dev))
+        except Exception:
+            pass
+
+        # 3. Chấm điểm thông minh các thiết bị còn lại (ưu tiên Micro thật & MME/WASAPI/DirectSound trước WDM-KS/Bluetooth ảo)
+        scored = []
+        for idx, dev in enumerate(all_devs):
+            if idx in seen or dev.get("max_input_channels", 0) <= 0:
+                continue
+            name = str(dev.get("name", ""))
+            name_low = name.lower()
+            api_name = ""
+            try:
+                api_name = str(hostapis[dev.get("hostapi", 0)].get("name", "")).lower()
+            except Exception:
+                pass
+
+            score = 0
+            # Ưu tiên Host API ổn định trên Windows
+            if "wasapi" in api_name or "mme" in api_name or "directsound" in api_name or "core audio" in api_name:
+                score += 40
+            elif "wdm-ks" in api_name:
+                score += 5
+
+            # Ưu tiên Webcam Mic & Micro thật
+            if any(k in name_low for k in ("brio", "webcam", "camera")):
+                score += 35
+            if any(k in name_low for k in ("microphone", "mic array", "dmic", "usb audio", "micro")):
+                score += 30
+            if "array" in name_low:
+                score += 5
+
+            # Hạ ưu tiên thiết bị ảo / loopback / Bluetooth Hands-Free thường bị ngắt kết nối trên WDM-KS
+            if any(k in name_low for k in ("bthhfenum", "hands-free", "headset", "stereo mix", "pc speaker", "what u hear", "loopback")):
+                score -= 50
+            if name_low.strip() in ("input ()", "input"):
+                score -= 30
+
+            scored.append((score, idx))
+
+        scored.sort(key=lambda x: (-x[0], x[1]))
+        for _, idx in scored:
+            _add(idx)
+
+        return candidates
+
+    def _try_open_stream_on_device(self, dev_idx: int, dev_info: dict):
+        """Thử mở InputStream trên 1 thiết bị với 16kHz trước, sau đó fallback sang native sample_rate & stereo/mono."""
+        max_in = max(1, int(dev_info.get("max_input_channels", 1)))
+        default_sr = int(round(float(dev_info.get("default_samplerate", self.sample_rate) or self.sample_rate)))
+
+        rates = [self.sample_rate]
+        if default_sr not in rates and default_sr >= 8000:
+            rates.append(default_sr)
+        for fallback_sr in (48000, 44100):
+            if fallback_sr not in rates:
+                rates.append(fallback_sr)
+
+        channel_opts = [1]
+        if max_in >= 2:
+            channel_opts.append(2)
+
+        last_err = None
+        for rate in rates:
+            for ch in channel_opts:
+                stream = None
+                try:
+                    self.capture_sample_rate = rate
+                    stream = sd.InputStream(
+                        device=dev_idx,
+                        channels=ch,
+                        samplerate=rate,
+                        blocksize=max(256, int(rate * 0.2)),  # 200ms blocks
+                        callback=self._audio_callback
+                    )
+                    stream.start()
+                    return stream, rate, ch
+                except Exception as e:
+                    last_err = e
+                    if stream is not None:
+                        try:
+                            stream.close()
+                        except Exception:
+                            pass
+        raise last_err or RuntimeError(f"Could not open audio device {dev_idx}")
+
     def start(self):
         if self.is_running:
             return
         self.is_running = True
-        
-        # Determine audio device index if not explicitly passed or if invalid
-        device = self.device_index
-        need_autodetect = (device is None)
-        if device is not None:
+
+        candidates = self._rank_input_candidates(self.device_index)
+        opened = False
+        for idx, dev_info in candidates:
+            dev_name = str(dev_info.get("name", f"Device {idx}")).splitlines()[0]
             try:
-                info = sd.query_devices(device)
-                if info.get("max_input_channels", 0) <= 0:
-                    print(f"[AudioDetector] ⚠️ Cổng âm thanh {device} ({info.get('name')}) không hỗ trợ đầu vào Micro (0 input). Đang tự động chuyển sang Micro hợp lệ...")
-                    need_autodetect = True
-            except Exception:
-                need_autodetect = True
+                stream, rate, ch = self._try_open_stream_on_device(idx, dev_info)
+                self.stream = stream
+                self.device_index = idx
+                self.capture_sample_rate = rate
+                self.mic_connected = True
+                opened = True
+                print(f"[AudioDetector] ✅ Đã kết nối Micro [{idx}] '{dev_name}' ({rate}Hz, {ch}ch -> AI {self.sample_rate}Hz)!")
+                break
+            except Exception as e:
+                print(f"[AudioDetector] ⚠️ Bỏ qua Micro [{idx}] '{dev_name}': {e}")
 
-        if need_autodetect:
-            device = None
-            # 1. Ưu tiên tìm camera/webcam có mic (Brio...)
-            for idx, dev in enumerate(sd.query_devices()):
-                if ("Brio" in dev["name"] or "Camera" in dev["name"] or "Webcam" in dev["name"]) and dev["max_input_channels"] > 0:
-                    device = idx
-                    break
-            # 2. Nếu không tìm thấy, lấy default input device
-            if device is None:
-                try:
-                    default_dev = sd.default.device[0]
-                    if default_dev >= 0 and sd.query_devices(default_dev)["max_input_channels"] > 0:
-                        device = default_dev
-                except Exception:
-                    pass
-            # 3. Quét bất kỳ thiết bị nào có max_input_channels > 0
-            if device is None:
-                for idx, dev in enumerate(sd.query_devices()):
-                    if dev["max_input_channels"] > 0:
-                        device = idx
-                        break
-
-        print(f"[AudioDetector] Starting audio stream on device {device} at {self.sample_rate}Hz...")
-        self.stream = sd.InputStream(
-            device=device,
-            channels=1,
-            samplerate=self.sample_rate,
-            blocksize=int(self.sample_rate * 0.2), # 200ms blocks
-            callback=self._audio_callback
-        )
-        self.stream.start()
+        if not opened:
+            self.stream = None
+            self.mic_connected = False
+            self.top_sound_label = "Chưa kết nối Micro"
+            print("[AudioDetector] ⚠️ Không tìm thấy Micro khả dụng trên hệ thống — tiếp tục chạy ở chế độ chờ (Audio standby).")
 
         self.worker_thread = threading.Thread(target=self._inference_loop, daemon=True)
         self.worker_thread.start()
@@ -653,13 +769,18 @@ class AudioCryDetector:
     def stop(self):
         self.is_running = False
         if self.stream:
-            self.stream.stop()
-            self.stream.close()
+            try:
+                self.stream.stop()
+                self.stream.close()
+            except Exception:
+                pass
+            self.stream = None
+        self.mic_connected = False
         print("[AudioDetector] Audio detector stopped.")
 
     def switch_device(self, new_device_index: int):
-        """Đổi nóng cổng Micro thu âm ngay lập tức."""
-        if new_device_index == self.device_index:
+        """Đổi nóng cổng Micro thu âm ngay lập tức (tự tương thích mọi tần số mẫu Windows/Mac)."""
+        if new_device_index == self.device_index and self.stream is not None:
             return
         try:
             print(f"[AudioDetector] 🔄 Chuyển cổng Micro sang thiết bị số {new_device_index}...")
@@ -669,17 +790,17 @@ class AudioCryDetector:
                     self.stream.close()
                 except Exception:
                     pass
-            self.device_index = int(new_device_index)
-            self.stream = sd.InputStream(
-                device=self.device_index,
-                channels=1,
-                samplerate=self.sample_rate,
-                blocksize=int(self.sample_rate * 0.2),
-                callback=self._audio_callback
-            )
-            self.stream.start()
-            print(f"[AudioDetector] ✅ Đã kết nối Micro số {self.device_index} thành công!")
+                self.stream = None
+            idx = int(new_device_index)
+            dev_info = sd.query_devices(idx)
+            stream, rate, ch = self._try_open_stream_on_device(idx, dev_info)
+            self.device_index = idx
+            self.stream = stream
+            self.capture_sample_rate = rate
+            self.mic_connected = True
+            print(f"[AudioDetector] ✅ Đã kết nối Micro số {self.device_index} ({rate}Hz, {ch}ch) thành công!")
         except Exception as e:
+            self.mic_connected = False
             print(f"[AudioDetector] ⚠️ Lỗi chuyển cổng Micro ({new_device_index}): {e}")
 
     def get_status(self):

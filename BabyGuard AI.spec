@@ -67,6 +67,7 @@ hiddenimports = [
     'mediapipe',
     'sounddevice',
     'webview',
+    'ptz_controller',
     'objc',
     'Cocoa',
     'WebKit',

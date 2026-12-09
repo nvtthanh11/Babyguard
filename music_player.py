@@ -326,12 +326,24 @@ class MusicPlayer:
             with self.lock:
                 self._update_closed_loop_gain(1.0)
                 vol_arg = str(round(min(1.0, max(0.04, self.current_gain)), 2))
-            cmd = ["afplay", "-v", vol_arg, file_path]
-            with self.lock:
-                if not self.is_playing:
+            if sys.platform == "win32":
+                try:
+                    import winsound
+                    if file_path.lower().endswith(".wav") and os.path.exists(file_path):
+                        winsound.PlaySound(file_path, winsound.SND_FILENAME)
+                    else:
+                        time.sleep(1.0)
+                except Exception:
+                    with self.lock:
+                        self.is_playing = False
                     break
-                self.current_process = subprocess.Popen(cmd)
-            self.current_process.wait()
+            else:
+                cmd = ["afplay", "-v", vol_arg, file_path]
+                with self.lock:
+                    if not self.is_playing:
+                        break
+                    self.current_process = subprocess.Popen(cmd)
+                self.current_process.wait()
             with self.lock:
                 if not self.is_playing or not self.should_loop:
                     self.is_playing = False

@@ -75,7 +75,9 @@ class LocalFaceAnalyzer:
                 from mediapipe.tasks import python as mp_python
                 from mediapipe.tasks.python import vision as mp_vision
 
-                base_opts = mp_python.BaseOptions(model_asset_path=mp_task_path)
+                with open(mp_task_path, "rb") as _mf:
+                    _mp_model_bytes = _mf.read()
+                base_opts = mp_python.BaseOptions(model_asset_buffer=_mp_model_bytes)
                 opts = mp_vision.FaceLandmarkerOptions(
                     base_options=base_opts,
                     output_face_blendshapes=True,

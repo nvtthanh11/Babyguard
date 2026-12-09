@@ -1283,22 +1283,29 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
         try:
+            import tempfile
             ts = int(time.time() * 1000)
-            temp_in = f"/tmp/talkback_in_{ts}.webm"
-            temp_out = f"/tmp/talkback_out_{ts}.wav"
+            tmp_dir = tempfile.gettempdir()
+            temp_in = os.path.join(tmp_dir, f"talkback_in_{ts}.webm")
+            temp_out = os.path.join(tmp_dir, f"talkback_out_{ts}.wav")
 
             content = await audio_file.read()
             with open(temp_in, "wb") as f:
                 f.write(content)
 
+            ffmpeg_bin = "/opt/homebrew/bin/ffmpeg" if os.path.exists("/opt/homebrew/bin/ffmpeg") else (shutil.which("ffmpeg") or "ffmpeg")
             subprocess.run([
-                "/opt/homebrew/bin/ffmpeg", "-y", "-i", temp_in,
+                ffmpeg_bin, "-y", "-i", temp_in,
                 "-ar", "44100", "-ac", "2", temp_out
             ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True)
 
             def _play():
                 try:
-                    subprocess.run(["afplay", temp_out], check=False)
+                    if sys.platform == "darwin":
+                        subprocess.run(["afplay", temp_out], check=False)
+                    elif sys.platform == "win32":
+                        import winsound
+                        winsound.PlaySound(temp_out, winsound.SND_FILENAME)
                 finally:
                     for p in (temp_in, temp_out):
                         if os.path.exists(p):
@@ -2899,10 +2906,20 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cam_ok = vision_tracker is not None and getattr(vision_tracker, "is_running", False)
         # 2. Audio check
         audio_ok = audio_detector is not None and getattr(audio_detector, "is_running", False)
-        # 3. Models check
-        yolo_path = os.path.join(BASE_DIR, "models", "yolov8n-pose.pt")
-        yamnet_path = os.path.join(BASE_DIR, "models", "yamnet.tflite")
-        models_ok = os.path.exists(yolo_path) and os.path.exists(yamnet_path)
+        # 3. Models check (7 Commercial ONNX/MediaPipe models in RESOURCE_DIR)
+        required_models = [
+            "yolox_tiny.onnx",
+            "rtmpose_s.onnx",
+            "face_detection_yunet.onnx",
+            "face_landmarker.task",
+            "depth_anything_v2_small.onnx",
+            "silero_vad.onnx",
+            "yamnet.onnx",
+        ]
+        models_ok = all(
+            os.path.exists(os.path.join(RESOURCE_DIR, "models", m)) or os.path.exists(os.path.join(BASE_DIR, "models", m))
+            for m in required_models
+        )
         # 4. Gemini check
         gemini_key = str(cfg.get("gemini_api_key", "")).strip()
         gemini_ok = bool(gemini_key and len(gemini_key) > 10)
@@ -2911,7 +2928,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         tg_chat = str(cfg.get("telegram_chat_id", "")).strip()
         tg_ok = bool(tg_token and tg_chat)
         # 6. Medical RAG check
-        proto_path = os.path.join(BASE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
+        proto_path = os.path.join(RESOURCE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
+        if not os.path.exists(proto_path):
+            proto_path = os.path.join(BASE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
         rag_ok = os.path.exists(proto_path)
         # 7. Drive check
         from google_drive_sync import get_google_drive_status
@@ -3562,83 +3581,145 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
         cameras = []
-        sp_meta = {}
-        try:
-            out = subprocess.check_output(["system_profiler", "SPCameraDataType", "-json"], timeout=3)
-            sp_data = json.loads(out).get("SPCameraDataType", [])
-            for item in sp_data:
-                raw_name = item.get("_name") or "USB Camera"
-                model_id = item.get("spcamera_model-id", "")
-                vendor_brand = ""
-                for vid_key, brand_name in USB_VENDOR_MAP.items():
-                    if f"VendorID_{vid_key}" in model_id or vid_key in model_id.lower():
-                        vendor_brand = brand_name
+        if sys.platform == "win32":
+            # Windows: Lấy tên webcam thật từ WMI/PnP và dò cổng OpenCV DirectShow
+            win_cam_names = []
+            try:
+                ps_cmd = (
+                    "Get-CimInstance Win32_PnPEntity | "
+                    "Where-Object { ($_.PNPClass -eq 'Camera' -or $_.PNPClass -eq 'Image') -and $_.Status -eq 'OK' } | "
+                    "Select-Object -ExpandProperty Name"
+                )
+                creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                proc = subprocess.run(
+                    ["powershell", "-NoProfile", "-Command", ps_cmd],
+                    capture_output=True, text=True, timeout=4, creationflags=creationflags
+                )
+                for line in (proc.stdout or "").splitlines():
+                    ln = line.strip()
+                    if ln:
+                        win_cam_names.append(ln)
+            except Exception:
+                pass
+
+            active_cam_idx = None
+            try:
+                if not isinstance(vision_tracker.camera_index, str):
+                    active_cam_idx = int(vision_tracker.camera_index)
+            except Exception:
+                pass
+
+            max_probe = max(3, len(win_cam_names) + 1)
+            for idx in range(min(max_probe, 6)):
+                is_active = (active_cam_idx == idx)
+                available = is_active
+                if not available:
+                    try:
+                        cap = cv2.VideoCapture(idx, cv2.CAP_DSHOW)
+                        if cap and cap.isOpened():
+                            available = True
+                        if cap:
+                            cap.release()
+                    except Exception:
+                        pass
+                if available:
+                    cam_name = win_cam_names[idx] if idx < len(win_cam_names) else f"Windows Camera #{idx}"
+                    cameras.append({
+                        "index": idx,
+                        "name": cam_name,
+                        "conn_type": "USB / Integrated Camera",
+                        "label": f"📷 Cổng {idx}: {cam_name}" + (" — Đang dùng" if is_active else ""),
+                        "is_active": is_active
+                    })
+        else:
+            sp_meta = {}
+            try:
+                out = subprocess.check_output(["system_profiler", "SPCameraDataType", "-json"], timeout=3)
+                sp_data = json.loads(out).get("SPCameraDataType", [])
+                for item in sp_data:
+                    raw_name = item.get("_name") or "USB Camera"
+                    model_id = item.get("spcamera_model-id", "")
+                    vendor_brand = ""
+                    for vid_key, brand_name in USB_VENDOR_MAP.items():
+                        if f"VendorID_{vid_key}" in model_id or vid_key in model_id.lower():
+                            vendor_brand = brand_name
+                            break
+                    conn_type = "iPhone Continuity / Apple" if "apple" in model_id.lower() or vendor_brand == "Apple" else "USB UVC"
+                    full_title = f"{vendor_brand} {raw_name}".strip() if (vendor_brand and vendor_brand.lower() not in raw_name.lower()) else raw_name
+                    sp_meta[raw_name] = {
+                        "full_title": full_title,
+                        "conn_type": conn_type,
+                        "model_id": model_id
+                    }
+            except Exception:
+                pass
+
+            # Lấy danh sách index chính xác từ AVFoundation (bỏ qua "Capture screen")
+            av_video_devices = []
+            try:
+                proc = subprocess.run(
+                    ["/opt/homebrew/bin/ffmpeg", "-f", "avfoundation", "-list_devices", "true", "-i", ""],
+                    capture_output=True, text=True, timeout=3
+                )
+                lines = (proc.stderr or "").splitlines()
+                in_video_section = False
+                for line in lines:
+                    if "AVFoundation video devices:" in line:
+                        in_video_section = True
+                        continue
+                    if "AVFoundation audio devices:" in line:
                         break
-                conn_type = "iPhone Continuity / Apple" if "apple" in model_id.lower() or vendor_brand == "Apple" else "USB UVC"
-                full_title = f"{vendor_brand} {raw_name}".strip() if (vendor_brand and vendor_brand.lower() not in raw_name.lower()) else raw_name
-                sp_meta[raw_name] = {
-                    "full_title": full_title,
+                    if in_video_section and "[" in line and "]" in line:
+                        # Ví dụ: [AVFoundation indev @ ...] [0] Brio 100
+                        parts = line.split("]")
+                        if len(parts) >= 3:
+                            idx_str = parts[-2].split("[")[-1].strip()
+                            dev_name = parts[-1].strip()
+                            if idx_str.isdigit() and not dev_name.lower().startswith("capture screen"):
+                                av_video_devices.append((int(idx_str), dev_name))
+            except Exception:
+                pass
+
+            if not av_video_devices:
+                # Fallback nếu không gọi được ffmpeg: dùng danh sách từ system_profiler
+                for idx, (raw_name, info) in enumerate(sp_meta.items()):
+                    av_video_devices.append((idx, raw_name))
+
+            for idx, raw_name in av_video_devices:
+                meta = sp_meta.get(raw_name, {})
+                full_title = meta.get("full_title", raw_name)
+                conn_type = meta.get("conn_type", "USB Camera")
+                is_active = (str(vision_tracker.camera_index) == str(idx))
+                cameras.append({
+                    "index": idx,
+                    "name": full_title,
                     "conn_type": conn_type,
-                    "model_id": model_id
-                }
-        except Exception:
-            pass
-
-        # Lấy danh sách index chính xác từ AVFoundation (bỏ qua "Capture screen")
-        av_video_devices = []
-        try:
-            proc = subprocess.run(
-                ["/opt/homebrew/bin/ffmpeg", "-f", "avfoundation", "-list_devices", "true", "-i", ""],
-                capture_output=True, text=True, timeout=3
-            )
-            lines = (proc.stderr or "").splitlines()
-            in_video_section = False
-            for line in lines:
-                if "AVFoundation video devices:" in line:
-                    in_video_section = True
-                    continue
-                if "AVFoundation audio devices:" in line:
-                    break
-                if in_video_section and "[" in line and "]" in line:
-                    # Ví dụ: [AVFoundation indev @ ...] [0] Brio 100
-                    parts = line.split("]")
-                    if len(parts) >= 3:
-                        idx_str = parts[-2].split("[")[-1].strip()
-                        dev_name = parts[-1].strip()
-                        if idx_str.isdigit() and not dev_name.lower().startswith("capture screen"):
-                            av_video_devices.append((int(idx_str), dev_name))
-        except Exception:
-            pass
-
-        if not av_video_devices:
-            # Fallback nếu không gọi được ffmpeg: dùng danh sách từ system_profiler
-            for idx, (raw_name, info) in enumerate(sp_meta.items()):
-                av_video_devices.append((idx, raw_name))
-
-        for idx, raw_name in av_video_devices:
-            meta = sp_meta.get(raw_name, {})
-            full_title = meta.get("full_title", raw_name)
-            conn_type = meta.get("conn_type", "USB Camera")
-            is_active = (str(vision_tracker.camera_index) == str(idx))
-            cameras.append({
-                "index": idx,
-                "name": full_title,
-                "conn_type": conn_type,
-                "label": f"📷 Cổng {idx}: {full_title} ({conn_type})" + (" — Đang dùng" if is_active else ""),
-                "is_active": is_active
-            })
+                    "label": f"📷 Cổng {idx}: {full_title} ({conn_type})" + (" — Đang dùng" if is_active else ""),
+                    "is_active": is_active
+                })
 
         microphones = []
         try:
             devs = sd.query_devices()
+            hostapis = sd.query_hostapis()
             for idx, d in enumerate(devs):
                 if d.get("max_input_channels", 0) > 0:
+                    raw_name = str(d.get("name", f"Micro {idx}")).splitlines()[0].strip()
+                    low_name = raw_name.lower()
+                    if sys.platform == "win32" and any(skip in low_name for skip in ("bthhfenum", "pc speaker", "stereo mix", "input ()")):
+                        if audio_detector.device_index != idx:
+                            continue
                     is_active = (audio_detector.device_index == idx)
-                    dev_name = d.get("name", f"Micro {idx}")
+                    api_name = ""
+                    try:
+                        api_name = hostapis[d.get("hostapi", 0)].get("name", "")
+                    except Exception:
+                        pass
+                    display_name = f"{raw_name} ({api_name})" if (sys.platform == "win32" and api_name) else raw_name
                     microphones.append({
                         "index": idx,
-                        "name": dev_name,
-                        "label": f"🎙️ Cổng {idx}: {dev_name}" + (" — Đang dùng" if is_active else ""),
+                        "name": display_name,
+                        "label": f"🎙️ Cổng {idx}: {display_name}" + (" — Đang dùng" if is_active else ""),
                         "is_active": is_active
                     })
         except Exception:
@@ -3682,8 +3763,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
         # 1. Đọc tên thiết bị (Hostname) và địa chỉ MAC từ bảng ARP của Router
         try:
-            arp_out = subprocess.check_output(["arp", ip], text=True, timeout=1.0).strip()
-            arp_lower = arp_out.lower()
+            arp_cmd = ["arp", "-a", ip] if sys.platform == "win32" else ["arp", ip]
+            arp_out = subprocess.check_output(arp_cmd, text=True, timeout=1.0).strip()
+            arp_lower = arp_out.lower().replace("-", ":")
             # Lấy hostname nếu có (vd: nomi-ipc-a22e-h-v2.lan (192.168.1.203) at ...)
             first_token = arp_out.split(" ")[0].strip()
             if first_token and first_token != "?" and not first_token.startswith("("):
