@@ -436,7 +436,20 @@ class VaccineTracker:
             except Exception:
                 pass
         if not b_date:
-            b_date = date(2026, 9, 5)
+            return {
+                "birth_date": "",
+                "age_days": 0,
+                "age_months": 0,
+                "milestones": [],
+                "due_or_overdue": [],
+                "due_count": 0,
+                "overdue_count": 0,
+                "total_count": 0,
+                "completed_count": 0,
+                "progress_pct": 0,
+                "next_milestone": None,
+                "needs_birth_date": True,
+            }
 
         age_days = (today - b_date).days
         records = self.data.get("records", {})
