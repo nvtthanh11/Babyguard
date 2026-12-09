@@ -997,14 +997,16 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         )
 
     @app.get("/api/status")
-    def api_status():
+    def api_status(request: Request):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
         vis_st = vision_tracker.get_status()
         aud_st = audio_detector.get_status()
         sleep_st = sleep_tracker.get_summary(
             adult_holding=vis_st.get("adult_holding", False),
             is_crying=aud_st.get("is_crying", False)
         )
-        cfg = load_config()
         t_url = cfg.get("remote_access_url", "")
         tunnel_info = tunnel_manager.get_status() if tunnel_manager else {"active": bool(t_url), "url": t_url, "type": "config"}
         if not tunnel_info.get("url") and t_url:
