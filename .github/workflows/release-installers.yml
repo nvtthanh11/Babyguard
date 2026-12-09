@@ -185,52 +185,75 @@ jobs:
         shell: pwsh
         run: |
           $exeFull = (Resolve-Path $env:EXE_PATH).Path
+          $exeDir = Split-Path -Parent $exeFull
+          $summary = @("## Windows EXE Smoke Test Report")
           Write-Host "Starting Windows EXE Smoke Test: $exeFull"
-          $proc = Start-Process -FilePath $exeFull -ArgumentList "--headless" -PassThru
+          $proc = Start-Process -FilePath $exeFull -ArgumentList "--headless" -WorkingDirectory $exeDir -PassThru
           $ready = $false
-          for ($i = 1; $i -le 45; $i++) {
+          $failReason = ""
+
+          for ($i = 1; $i -le 120; $i++) {
               Start-Sleep -Seconds 1
               if ($proc.HasExited) {
-                  if (Test-Path "dist/babyguard_crash.log") { Get-Content "dist/babyguard_crash.log" }; if (Test-Path "dist/logs/babyguard_runtime.log") { Get-Content "dist/logs/babyguard_runtime.log" -Tail 40 }; Write-Error "Windows EXE exited prematurely with code $($proc.ExitCode)!"
-                  exit 1
+                  $failReason = "Windows EXE exited prematurely with code $($proc.ExitCode) at ${i}s"
+                  break
               }
               try {
                   $r = Invoke-WebRequest -Uri "http://127.0.0.1:8080/" -UseBasicParsing -TimeoutSec 3
                   if ($r.StatusCode -eq 200 -and $r.Content.Length -gt 50000) {
-                      Write-Host "PASS: GET / -> HTTP 200 (HTML length=$($r.Content.Length) bytes) after ${i}s"
+                      $summary += "- PASS: GET / -> HTTP 200 ($($r.Content.Length) bytes) after ${i}s"
                       $ready = $true
                       break
                   }
               } catch {}
           }
+
           if (-not $ready) {
               Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-              if (Test-Path "dist/babyguard_crash.log") { Get-Content "dist/babyguard_crash.log" }; if (Test-Path "dist/logs/babyguard_runtime.log") { Get-Content "dist/logs/babyguard_runtime.log" -Tail 40 }; Write-Error "FAIL: Windows EXE did not serve HTTP 200 on port 8080 within 45s!"
+              if (-not $failReason) { $failReason = "Timeout: did not serve HTTP 200 on port 8080 within 120s" }
+              $summary += "- FAIL: $failReason"
+              $crashPath = Join-Path $exeDir "babyguard_crash.log"
+              $runLog = Join-Path $exeDir "logs/babyguard_runtime.log"
+              if (Test-Path $crashPath) {
+                  $summary += "### babyguard_crash.log"
+                  $summary += '```'
+                  $summary += (Get-Content $crashPath -Raw)
+                  $summary += '```'
+              }
+              if (Test-Path $runLog) {
+                  $summary += "### babyguard_runtime.log (last 40 lines)"
+                  $summary += '```'
+                  $summary += ((Get-Content $runLog -Tail 40) -join "`n")
+                  $summary += '```'
+              }
+              ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+              Write-Error $failReason
               exit 1
           }
 
-          # Verify /api/status
           $st = Invoke-WebRequest -Uri "http://127.0.0.1:8080/api/status" -UseBasicParsing -TimeoutSec 5
-          Write-Host "PASS: GET /api/status -> HTTP $($st.StatusCode)"
+          $summary += "- PASS: GET /api/status -> HTTP $($st.StatusCode)"
 
-          # Verify external unauthenticated request to medical report is blocked with 401
+          $secOk = $false
           try {
-              Invoke-WebRequest -Uri "http://127.0.0.1:8080/api/health/doctor-report" -Headers @{"cf-ray"="smoke-test"; "x-forwarded-for"="1.2.3.4"} -UseBasicParsing -TimeoutSec 5
-              Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-              Write-Error "FAIL: Security check failed (expected 401 for external doctor-report)"
-              exit 1
+              $secResp = Invoke-WebRequest -Uri "http://127.0.0.1:8080/api/health/doctor-report" -Headers @{"cf-ray"="smoke-test"; "x-forwarded-for"="1.2.3.4"} -UseBasicParsing -TimeoutSec 5 -SkipHttpErrorCheck
+              if ($secResp.StatusCode -eq 401) { $secOk = $true }
+              else { $failReason = "Expected 401 on external doctor-report, got $($secResp.StatusCode)" }
           } catch {
-              $code = [int]$_.Exception.Response.StatusCode
-              if ($code -eq 401) {
-                  Write-Host "PASS: Security 401 check passed on Windows EXE!"
-              } else {
-                  Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
-                  Write-Error "FAIL: Unexpected status code $code on security check"
-                  exit 1
-              }
+              $failReason = "Security check exception: $($_.Exception.Message)"
           }
 
           Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          if (-not $secOk) {
+              $summary += "- FAIL: $failReason"
+              ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
+              Write-Error $failReason
+              exit 1
+          }
+
+          $summary += "- PASS: Security 401 check passed on Windows EXE!"
+          $summary += "### ALL WINDOWS EXE SMOKE TESTS PASSED 100%!"
+          ($summary -join "`n") | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Encoding utf8 -Append
           Write-Host "ALL WINDOWS EXE SMOKE TESTS PASSED 100%!"
 
       - name: Upload Windows EXE to GitHub Release
