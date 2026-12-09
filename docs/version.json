@@ -1,7 +1,7 @@
 {
-  "version": "3.0.1",
-  "name": "BabyGuard AI v3.0 Commercial Edition",
-  "release_date": "2026-12-08",
+  "version": "3.1.0",
+  "name": "BabyGuard AI v3.1 Commercial Edition (Bilingual EN/VI)",
+  "release_date": "2026-12-09",
   "official_domain": "https://babyguard.site",
   "update_url": "https://babyguard.site/version.json",
   "features": [
@@ -14,7 +14,7 @@
   ],
   "download_url": "https://babyguard.site/#download",
   "packages": {
-    "windows": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.0.1/BabyGuard_AI_v3.0.1_Windows.exe",
-    "mac_dmg": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.0.1/BabyGuard_AI_v3.0.1_Mac_AppleSilicon.dmg"
+    "windows": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Windows.exe",
+    "mac_dmg": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Mac_AppleSilicon.dmg"
   }
 }

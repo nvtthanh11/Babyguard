@@ -9,7 +9,7 @@ on:
       tag:
         description: 'Release tag (e.g. v3.0.1)'
         required: true
-        default: 'v3.0.1'
+        default: 'v3.1.0'
 
 permissions:
   contents: write
@@ -151,13 +151,13 @@ jobs:
               'uvicorn.protocols', 'uvicorn.protocols.http', 'uvicorn.protocols.http.auto',
               'uvicorn.protocols.websockets', 'uvicorn.protocols.websockets.auto',
               'uvicorn.lifespan', 'uvicorn.lifespan.on',
-              'multipart', 'python_multipart', 'rtmlib', 'onnxruntime', 'mediapipe',
+              'multipart', 'python_multipart', 'app_paths', 'rtmlib', 'onnxruntime', 'mediapipe',
               'sounddevice', 'webview', 'webview.platforms.winforms',
               'webview.platforms.edgechromium', 'webview.platforms.mshtml',
               'clr', 'pythonnet', 'clr_loader', 'bottle', 'proxy_tools',
               'ptz_controller', 'scipy.signal', 'scipy.ndimage', 'PIL.Image',
           ]
-          try: hiddenimports += collect_submodules('rtmlib')
+          try: hiddenimports += collect_submodules('app_paths', 'rtmlib')
           except Exception: pass
 
           a = Analysis(
@@ -189,6 +189,7 @@ jobs:
         run: |
           $exeFull = (Resolve-Path $env:EXE_PATH).Path
           $exeDir = Split-Path -Parent $exeFull
+          $env:BABYGUARD_DATA_DIR = $exeDir
           $exeProcName = [System.IO.Path]::GetFileNameWithoutExtension($exeFull)
           $summary = @("## Windows EXE Smoke Test Report")
           Write-Host "Starting Windows EXE Smoke Test: $exeFull"

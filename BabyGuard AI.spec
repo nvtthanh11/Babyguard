@@ -62,6 +62,7 @@ hiddenimports = [
     'uvicorn.lifespan.on',
     'multipart',
     'python_multipart',
+    'app_paths',
     'rtmlib',
     'onnxruntime',
     'mediapipe',
@@ -136,8 +137,8 @@ app = BUNDLE(
     info_plist={
         'CFBundleName': 'BabyGuard AI',
         'CFBundleDisplayName': 'BabyGuard AI',
-        'CFBundleShortVersionString': '3.0.1',
-        'CFBundleVersion': '3.0.1',
+        'CFBundleShortVersionString': '3.1.0',
+        'CFBundleVersion': '3.1.0',
         'NSHighResolutionCapable': True,
         'LSMinimumSystemVersion': '12.0',
         'NSCameraUsageDescription': 'BabyGuard AI cần quyền truy cập Camera để giám sát tư thế ngủ, nhịp thở và an toàn cho bé 100% cục bộ.',

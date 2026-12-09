@@ -21,13 +21,9 @@ except ImportError:
         except ImportError:
             Interpreter = None
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    RESOURCE_DIR = BASE_DIR
-
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 try:
     from local_ai_audio import LocalAcousticFilter
 except ImportError:

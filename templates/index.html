@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="BabyGuard AI">
-    <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
     <!-- Prevent theme flash on load -->
     <script>
@@ -502,7 +502,7 @@
             </button>
 
             <!-- 5. Language Switcher (Desktop) -->
-            <button onclick="toggleAppLanguage()" id="header-lang-btn" class="hidden md:inline-flex h-9 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-200 transition items-center gap-1" title="Chuyển đổi Ngôn ngữ (VI / EN)">
+            <button onclick="toggleAppLanguage()" id="header-lang-btn" class="inline-flex h-9 px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-semibold text-zinc-200 transition items-center gap-1" title="Chuyển đổi Ngôn ngữ (VI / EN)">
                 <span id="header-lang-flag" class="inline-flex items-center"><i data-lucide="globe" class="w-3.5 h-3.5 text-zinc-400"></i></span>
                 <span id="header-lang-label">VI</span>
             </button>
@@ -4349,7 +4349,7 @@
             }
         };
 
-        let currentLang = localStorage.getItem('babyguard_lang') || 'vi';
+        let currentLang = localStorage.getItem('babyguard_lang') || (((navigator.language || 'en').toLowerCase().startsWith('vi')) ? 'vi' : 'en');
 
         function t(key) {
             const dict = I18N[currentLang] || I18N.vi;
@@ -4421,6 +4421,7 @@
             const supText = document.getElementById('lic-support-text');
             if (supText) supText.innerText = t('lic_support_text');
 
+            try { applyDeepDomTranslation(currentLang); } catch (e) {}
             // Sync with backend config if needed
             fetch('/api/config/toggle', {
                 method: 'POST',
@@ -4428,6 +4429,112 @@
                 body: JSON.stringify({ key: 'language', value: currentLang === 'en' })
             }).catch(() => {});
         }
+
+
+        const BG_BILINGUAL_PHRASES = [
+            // Setup Wizard 4 Steps & WiFi Camera Scanner
+            ["Cài Đặt Ứng Dụng BabyGuard AI", "BabyGuard AI Quick Setup"],
+            ["Giám Sát An Toàn & Giấc Ngủ Cho Bé Chuẩn WHO & AAP", "100% Local AI Infant Safety & Sleep Monitor (WHO & AAP Reference)"],
+            ["1. Đặt Tên", "1. Baby Profile"],
+            ["2. Khóa API", "2. Cloud AI (Opt)"],
+            ["3. ID Báo Động", "3. Instant Alerts"],
+            ["4. Mắt Thần", "4. Camera & Mic"],
+            ["Bước 1: Hồ Sơ Bé Yêu", "Step 1: Infant Profile"],
+            ["Tên thân mật của bé:", "Baby's Name / Nickname:"],
+            ["Ngày tháng năm sinh:", "Date of Birth:"],
+            ["Giới tính:", "Sex:"],
+            ["Bé Trai", "Boy"],
+            ["Bé Gái", "Girl"],
+            ["Bước 4: Mắt Thần Camera & Micro Thu Âm", "Step 4: Camera Source & Microphone"],
+            ["Camera Máy tính / USB", "Built-in / USB Camera"],
+            ["Quét Camera Wi-Fi (LAN)", "Scan Wi-Fi Cameras (LAN)"],
+            ["Chọn Mắt Thần Camera:", "Select Camera Device:"],
+            ["Chọn Micro Thu Âm Tiếng Khóc:", "Select Microphone:"],
+            ["Tìm tự động Imou, Ezviz, Tapo, Hikvision, Yoosee...", "Auto-discover Imou, Ezviz, Tapo, Hikvision, Yoosee, ONVIF..."],
+            ["Quét Camera Wi-Fi", "Scan Wi-Fi LAN"],
+            ["Hãng Camera", "Camera Brand"],
+            ["Tự nhập link RTSP", "Custom RTSP URL"],
+            ["Địa chỉ IP / Serial", "IP Address / Serial"],
+            ["Mật khẩu / Mã đáy Cam", "Password / Bottom Code"],
+            ["Nhập mật khẩu rồi bấm Kết nối để xem thử.", "Enter camera password and click Connect & Preview."],
+            ["Kết nối & Xem thử", "Connect & Preview"],
+            ["Camera Trực Tiếp Đang Hoạt Động", "Live Camera Active"],
+            ["💡 Gợi ý bố trí máy:", "💡 Placement Tip:"],
+            ["Đặt laptop/camera cách nôi bé khoảng 1m - 1.5m, hướng chéo 45 độ xuống đệm để AI bao quát toàn bộ tư thế nằm của bé.", "Mount your camera or laptop 1–1.5m from the crib at a 45° downward angle for full-body pose & breathing visibility."],
+            ["⬅ Quay Lại", "⬅ Back"],
+            ["Tiếp Tục: Chọn Camera & Micro", "Next: Camera & Mic"],
+            ["🚀 LƯU CẤU HÌNH & BẮT ĐẦU GIÁM SÁT BÉ NGAY", "🚀 SAVE & START PROTECTING MY BABY"],
+            ["🚀 LƯU CẤU HÌNH & BẮT ĐẦU BẢO VỆ BÉ NGAY", "🚀 SAVE & START PROTECTING MY BABY"],
+
+            // Header, Controls & Dashboard v3.0
+            ["Báo cáo Bác sĩ", "Doctor PDF"],
+            ["Đàm thoại", "Talkback"],
+            ["Nghe phòng", "Room Audio"],
+            ["Chụp ảnh", "Snapshot"],
+            ["Làm mới", "Refresh"],
+            ["Toàn màn hình", "Fullscreen"],
+            ["AI Căn nôi", "Auto-Crib"],
+            ["Khung nôi", "Safe Zone"],
+            ["Ghi nhận cữ bú", "Log Feeding"],
+            ["Thay tã", "Log Diaper"],
+            ["Đo thân nhiệt", "Log Temp"],
+            ["Ghi chú ho", "Log Cough"],
+            ["Ghi chú trớ", "Log Spit-up"],
+
+            // Runtime AI Status Phrases
+            ["Đang ngủ ngoan", "Sleeping Peacefully"],
+            ["Bé đang ngủ ngoan", "Sleeping Peacefully"],
+            ["Bé không có trong nôi", "Crib Empty (Baby Away)"],
+            ["Ngoài giường", "Out of Crib"],
+            ["Ngoài giường (Đã xác nhận)", "Out of Crib (Confirmed)"],
+            ["Thở đều (Bình thường)", "Steady Breathing (Normal)"],
+            ["Đang phân tích...", "Analyzing signal..."],
+            ["Đang hội tụ tín hiệu...", "Converging signal..."],
+            ["Đang cử động", "Active Movement"],
+            ["Bé đang thức (Mắt mở)", "Baby Awake (Eyes Open)"],
+            ["Nằm ngửa", "Supine (On Back)"],
+            ["Nằm nghiêng", "Side Position"],
+            ["Nằm sấp nguy hiểm!", "Prone Rollover Alert!"],
+            ["Tối lý tưởng cho giấc ngủ đêm", "Ideal Dark Nursery"],
+            ["Ánh sáng dịu nhẹ", "Soft Ambient Light"],
+            ["Ánh sáng ban ngày rõ nét", "Clear Daylight"],
+            ["Mất tín hiệu camera", "Camera Disconnected"]
+        ];
+
+        function applyDeepDomTranslation(lang) {
+            const toEn = (lang === 'en');
+            // Update Doctor PDF link query param
+            document.querySelectorAll('a[href^="/api/health/doctor-report"]').forEach(a => {
+                a.href = toEn ? '/api/health/doctor-report?lang=en' : '/api/health/doctor-report?lang=vi';
+            });
+            if (typeof window.syncPwaBannerLanguage === 'function') {
+                window.syncPwaBannerLanguage();
+            }
+
+            // Walk leaf text nodes safely without touching scripts/styles/icons
+            const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+            let node;
+            while ((node = walker.nextNode())) {
+                const p = node.parentElement;
+                if (!p) continue;
+                const tag = p.tagName;
+                if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CODE' || tag === 'TEXTAREA') continue;
+                const raw = node.nodeValue;
+                if (!raw || !raw.trim()) continue;
+                const trimmed = raw.trim();
+                for (let i = 0; i < BG_BILINGUAL_PHRASES.length; i++) {
+                    const [viStr, enStr] = BG_BILINGUAL_PHRASES[i];
+                    if (toEn && trimmed === viStr) {
+                        node.nodeValue = raw.replace(viStr, enStr);
+                        break;
+                    } else if (!toEn && trimmed === enStr) {
+                        node.nodeValue = raw.replace(enStr, viStr);
+                        break;
+                    }
+                }
+            }
+        }
+        window.applyDeepDomTranslation = applyDeepDomTranslation;
 
         function toggleAppLanguage() {
             const nextLang = (currentLang === 'vi') ? 'en' : 'vi';
@@ -11066,6 +11173,128 @@
             setTimeout(initV3Charts, 300);
         }
     })();
+    </script>
+
+    <!-- Smart Mobile Home-Screen Shortcut Banner (1-Tap Android PWA / 2-Tap iPhone Safari, Bilingual VI/EN) -->
+    <div id="bg-pwa-install-banner" class="hidden fixed bottom-16 left-3 right-3 z-50 max-w-md mx-auto rounded-2xl bg-zinc-900/95 backdrop-blur-md border border-emerald-500/40 shadow-2xl p-3.5 text-zinc-100">
+        <div class="flex items-start gap-3">
+            <img src="/static/icons/icon-192.png" alt="BabyGuard AI" class="w-11 h-11 rounded-xl border border-zinc-700 shrink-0 shadow">
+            <div class="flex-1 min-w-0">
+                <div id="bg-pwa-title" class="text-xs font-bold text-white leading-tight">Tạo biểu tượng BabyGuard ra màn hình chính</div>
+                <p id="bg-pwa-desc" class="text-[11px] text-zinc-300 mt-0.5 leading-snug">Lần sau chỉ cần bấm 1 chạm vào biểu tượng để xem bé ngay, không cần mở lại Telegram.</p>
+                <div id="bg-pwa-ios-hint" class="hidden mt-2 px-2.5 py-1.5 rounded-lg bg-zinc-950/90 border border-zinc-800 text-[11px] text-emerald-300 font-medium">
+                    Bấm nút <strong>Chia sẻ (⬆️)</strong> ở thanh dưới Safari → chọn <strong>"Thêm vào MH chính"</strong>.
+                </div>
+                <div class="mt-2 flex items-center gap-2">
+                    <button type="button" id="bg-pwa-install-btn" onclick="triggerBabyGuardPwaInstall()" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold text-xs transition">
+                        Cài Ra Màn Hình Chính
+                    </button>
+                    <button type="button" id="bg-pwa-dismiss-btn" onclick="dismissBabyGuardPwaBanner()" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-[11px] font-semibold transition">
+                        Để sau
+                    </button>
+                </div>
+            </div>
+            <button type="button" onclick="dismissBabyGuardPwaBanner()" class="text-zinc-400 hover:text-white text-sm px-1">✕</button>
+        </div>
+    </div>
+    <script>
+        (function() {
+            let deferredBgPwaPrompt = null;
+            const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            const ua = navigator.userAgent || '';
+            const isIOS = /iPhone|iPad|iPod/i.test(ua);
+            const isAndroid = /Android/i.test(ua);
+            const isMobile = isIOS || isAndroid;
+
+            function syncPwaBannerLanguage() {
+                const lang = (typeof currentLang !== 'undefined' && currentLang) ? currentLang : ((navigator.language || '').toLowerCase().startsWith('vi') ? 'vi' : 'en');
+                const tTitle = document.getElementById('bg-pwa-title');
+                const tDesc = document.getElementById('bg-pwa-desc');
+                const tIos = document.getElementById('bg-pwa-ios-hint');
+                const tBtn = document.getElementById('bg-pwa-install-btn');
+                const tDis = document.getElementById('bg-pwa-dismiss-btn');
+                if (lang === 'en') {
+                    if (tTitle) tTitle.innerText = 'Add BabyGuard Icon to Home Screen';
+                    if (tDesc) tDesc.innerText = 'Open your live crib camera in 1 tap anytime — no need to search Telegram.';
+                    if (tIos) tIos.innerHTML = 'Tap Safari <strong>Share (⬆️)</strong> below → select <strong>"Add to Home Screen"</strong>.';
+                    if (tBtn) tBtn.innerText = 'Install Home Screen Icon';
+                    if (tDis) tDis.innerText = 'Later';
+                } else {
+                    if (tTitle) tTitle.innerText = 'Tạo biểu tượng BabyGuard ra màn hình chính';
+                    if (tDesc) tDesc.innerText = 'Lần sau chỉ cần bấm 1 chạm vào biểu tượng để xem bé ngay, không cần mở lại Telegram.';
+                    if (tIos) tIos.innerHTML = 'Bấm nút <strong>Chia sẻ (⬆️)</strong> ở thanh dưới Safari → chọn <strong>"Thêm vào MH chính"</strong>.';
+                    if (tBtn) tBtn.innerText = 'Cài Ra Màn Hình Chính';
+                    if (tDis) tDis.innerText = 'Để sau';
+                }
+            }
+            window.syncPwaBannerLanguage = syncPwaBannerLanguage;
+
+            function maybeShowPwaBanner() {
+                if (!isMobile || isStandalone) return;
+                if (localStorage.getItem('bg_pwa_banner_dismissed') === '1') return;
+                const banner = document.getElementById('bg-pwa-install-banner');
+                if (!banner) return;
+                syncPwaBannerLanguage();
+                if (deferredBgPwaPrompt) {
+                    document.getElementById('bg-pwa-install-btn')?.classList.remove('hidden');
+                    document.getElementById('bg-pwa-ios-hint')?.classList.add('hidden');
+                    banner.classList.remove('hidden');
+                } else if (isIOS) {
+                    document.getElementById('bg-pwa-ios-hint')?.classList.remove('hidden');
+                    document.getElementById('bg-pwa-install-btn')?.classList.add('hidden');
+                    banner.classList.remove('hidden');
+                }
+            }
+
+            window.addEventListener('beforeinstallprompt', function(e) {
+                e.preventDefault();
+                deferredBgPwaPrompt = e;
+                maybeShowPwaBanner();
+            });
+
+            window.triggerBabyGuardPwaInstall = async function() {
+                if (!deferredBgPwaPrompt) return;
+                deferredBgPwaPrompt.prompt();
+                try { await deferredBgPwaPrompt.userChoice; } catch (err) {}
+                deferredBgPwaPrompt = null;
+                document.getElementById('bg-pwa-install-banner')?.classList.add('hidden');
+            };
+
+            window.dismissBabyGuardPwaBanner = function() {
+                localStorage.setItem('bg_pwa_banner_dismissed', '1');
+                document.getElementById('bg-pwa-install-banner')?.classList.add('hidden');
+            };
+
+            window.openBabyGuardPwaGuide = function() {
+                localStorage.removeItem('bg_pwa_banner_dismissed');
+                const banner = document.getElementById('bg-pwa-install-banner');
+                if (!banner) return;
+                syncPwaBannerLanguage();
+                if (deferredBgPwaPrompt) {
+                    document.getElementById('bg-pwa-install-btn')?.classList.remove('hidden');
+                } else {
+                    document.getElementById('bg-pwa-ios-hint')?.classList.remove('hidden');
+                }
+                banner.classList.remove('hidden');
+            };
+
+            if (isIOS && !isStandalone) {
+                setTimeout(maybeShowPwaBanner, 2800);
+            }
+        })();
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof applyAppLanguage === 'function') {
+                applyAppLanguage(currentLang);
+            }
+            setInterval(function() {
+                if (typeof currentLang !== 'undefined' && currentLang === 'en' && typeof applyDeepDomTranslation === 'function') {
+                    applyDeepDomTranslation('en');
+                }
+            }, 1500);
+        });
     </script>
 </body>
 </html>

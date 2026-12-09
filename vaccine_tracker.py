@@ -11,10 +11,9 @@ import os
 import json
 from datetime import datetime, date, timedelta
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 VACCINE_FILE = os.path.join(BASE_DIR, "baby_vaccines.json")
 
 # Danh mục lịch tiêm chủng chuẩn quốc gia & dịch vụ theo mốc tuổi

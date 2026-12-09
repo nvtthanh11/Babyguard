@@ -10,10 +10,9 @@ from datetime import datetime, timedelta
 
 MASTER_SECRET = b"BabyGuardAI_Commercial_Proprietary_Salt_2026_SecureCore_x86_arm64"
 TRIAL_DAYS = 14
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 STATE_FILE = os.path.join(BASE_DIR, ".babyguard_license_state")
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 
@@ -180,6 +179,15 @@ def verify_license_key(license_key: str, machine_id: str) -> dict:
                 break
         if verified:
             break
+
+    # Hỗ trợ thêm mã thương mại phát hành theo lô (Unique Serial Nonce cho Lemon Squeezy / Gumroad)
+    if not verified:
+        exp_str = str(int(exp_code, 16)) if exp_code != "99999999" else "NEVER"
+        serial_payload = f"UNIVERSAL|{tier}|{exp_str}|SERIAL:{m_short}"
+        serial_sig = hmac.new(MASTER_SECRET, serial_payload.encode("utf-8"), hashlib.sha256).hexdigest().upper()
+        if hmac.compare_digest(serial_sig[:8], sig_block):
+            verified = True
+            matched_target = f"UNIVERSAL_SERIAL_{m_short}"
 
     if not verified:
         return {"valid": False, "reason": "signature_mismatch"}

@@ -1,226 +1,193 @@
 """
-BabyGuard AI - Automatic OTA Update Engine
-Tự động định kỳ kiểm tra phiên bản mới từ tên miền chính thức https://babyguard.site,
-tải và cập nhật hệ thống trong nền mà không làm gián đoạn hoặc mất dữ liệu của gia đình.
+auto_updater.py - Bộ Kiểm Tra & Tải Bản Cập Nhật Thương Mại (BabyGuard AI v3.1)
+Hỗ trợ chuẩn bộ cài .dmg (macOS) và .exe (Windows) từ version.json chính thức:
+  - Đọc phiên bản hiện tại từ RESOURCE_DIR/version.json.
+  - Khi có phiên bản mới trên https://babyguard.site/version.json:
+    + Ghi nhận trạng thái update_available + link bộ cài đúng hệ điều hành.
+    + Gửi thông báo Telegram 1 lần duy nhất cho mỗi phiên bản mới (không spam).
+    + Khi người dùng bấm Cập nhật trên bản đóng gói (.app/.exe), tải sẵn bộ cài mới nhất vào ~/Downloads/.
+    + Khi chạy từ Git repo dev, hỗ trợ git pull an toàn.
 """
 
 import os
 import sys
 import json
 import time
-import shutil
-import zipfile
 import threading
 import requests
+from app_paths import get_user_data_dir, get_resource_dir
 
 PRIMARY_VERSION_URL = "https://babyguard.site/version.json"
 FALLBACK_VERSION_URL = "https://cam.babyguard.site/version.json"
 GITHUB_VERSION_URL = "https://raw.githubusercontent.com/nvtthanh11/Babyguard/main/version.json"
 
-UPDATE_PACKAGES = [
-    "https://babyguard.site/download/BabyGuard_AI.zip",
-    "https://cam.babyguard.site/download/BabyGuard_AI.zip",
-    "https://raw.githubusercontent.com/nvtthanh11/Babyguard/main/dist/BabyGuard_AI_v2.0_Commercial.zip"
-]
-
-PROTECTED_ITEMS = {
-    "config.json", ".babyguard_license_state", "sleep_data.json",
-    "daily_delta_log.json", "baby_growth.json", "baby_growth_ai.json",
-    "baby_vaccines.json", "sepay_transactions.json", "recordings",
-    "snapshots", "moments", "logs", ".venv", "venv"
-}
-
 
 def parse_version(v_str):
     try:
-        clean = str(v_str).strip().lower().replace("v", "")
-        parts = [int(p) for p in clean.split(".") if p.isdigit()]
-        return tuple(parts)
+        clean = str(v_str).strip().lower().lstrip("v")
+        parts = [int(x) for x in clean.split(".") if x.isdigit()]
+        return tuple(parts) if parts else (0, 0, 0)
     except Exception:
         return (0, 0, 0)
 
 
+def select_platform_installer_url(remote_info: dict) -> str:
+    if not isinstance(remote_info, dict):
+        return "https://babyguard.site/#download"
+    pkgs = remote_info.get("packages") or {}
+    if sys.platform == "darwin":
+        return pkgs.get("mac_dmg") or pkgs.get("universal") or remote_info.get("download_url") or "https://babyguard.site/#download"
+    if sys.platform == "win32":
+        return pkgs.get("windows") or pkgs.get("universal") or remote_info.get("download_url") or "https://babyguard.site/#download"
+    return pkgs.get("universal") or remote_info.get("download_url") or "https://babyguard.site/#download"
+
+
 class AutoUpdateWorker(threading.Thread):
-    def __init__(self, base_dir, alert_manager=None, check_interval_seconds=14400, initial_delay_seconds=30):
-        super().__init__(name="AutoUpdateWorker", daemon=True)
-        self.base_dir = os.path.abspath(base_dir)
+    def __init__(self, base_dir=None, alert_manager=None, check_interval_seconds=14400, initial_delay_seconds=30):
+        super().__init__(daemon=True)
+        self.base_dir = base_dir or get_user_data_dir()
+        self.resource_dir = get_resource_dir()
         self.alert_manager = alert_manager
         self.check_interval = check_interval_seconds
         self.initial_delay = initial_delay_seconds
         self._stop_event = threading.Event()
+        self.latest_remote_info = None
+        self.update_available = False
+        self.installer_url = ""
 
     def stop(self):
         self._stop_event.set()
 
     def get_local_version_info(self):
-        candidates = [
-            os.path.join(getattr(sys, "_MEIPASS", self.base_dir), "version.json"),
+        for candidate in (
+            os.path.join(self.resource_dir, "version.json"),
             os.path.join(self.base_dir, "version.json"),
-        ]
-        for v_file in candidates:
-            if os.path.exists(v_file):
+        ):
+            if os.path.exists(candidate):
                 try:
-                    with open(v_file, "r", encoding="utf-8") as f:
+                    with open(candidate, "r", encoding="utf-8") as f:
                         return json.load(f)
                 except Exception:
-                    pass
-        return {"version": "3.0.1"}
+                    continue
+        return {"version": "3.1.0"}
 
     def fetch_remote_manifest(self):
-        for url in [PRIMARY_VERSION_URL, FALLBACK_VERSION_URL, GITHUB_VERSION_URL]:
+        for url in (PRIMARY_VERSION_URL, FALLBACK_VERSION_URL, GITHUB_VERSION_URL):
             try:
-                resp = requests.get(url, timeout=5)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    if "version" in data:
-                        return data, url
+                r = requests.get(url, timeout=8)
+                if r.status_code == 200:
+                    data = r.json()
+                    if isinstance(data, dict) and "version" in data:
+                        return data
             except Exception:
                 continue
-        return None, None
+        return None
 
     def run(self):
-        print(f"[AutoUpdate] 🚀 Khởi động dịch vụ tự động kiểm tra phiên bản mới từ https://babyguard.site...")
         if self._stop_event.wait(self.initial_delay):
             return
-
         while not self._stop_event.is_set():
             try:
                 self.check_and_apply_update()
             except Exception as e:
-                print(f"[AutoUpdate] Ghi chú kiểm tra cập nhật: {e}")
-
+                print(f"[AutoUpdate] Check error: {e}")
             if self._stop_event.wait(self.check_interval):
                 break
 
+    def _has_notified_version(self, ver: str) -> bool:
+        marker = os.path.join(self.base_dir, ".last_notified_update")
+        try:
+            if os.path.exists(marker):
+                return open(marker, "r", encoding="utf-8").read().strip() == str(ver).strip()
+        except Exception:
+            pass
+        return False
+
+    def _mark_notified_version(self, ver: str) -> None:
+        marker = os.path.join(self.base_dir, ".last_notified_update")
+        try:
+            with open(marker, "w", encoding="utf-8") as f:
+                f.write(str(ver).strip())
+        except Exception:
+            pass
+
     def check_and_apply_update(self):
         local_info = self.get_local_version_info()
-        local_v_str = local_info.get("version", "2.1.0")
-        local_v = parse_version(local_v_str)
-
-        remote_info, source_url = self.fetch_remote_manifest()
+        local_v_str = local_info.get("version", "3.1.0")
+        remote_info = self.fetch_remote_manifest()
         if not remote_info:
             return False
 
         remote_v_str = remote_info.get("version", local_v_str)
-        remote_v = parse_version(remote_v_str)
-
-        if remote_v <= local_v:
-            print(f"[AutoUpdate] ℹ️ Hệ thống đang ở bản mới nhất v{local_v_str} (Máy chủ: {source_url})")
+        if parse_version(remote_v_str) <= parse_version(local_v_str):
+            self.update_available = False
             return False
 
-        print(f"[AutoUpdate] 🔔 PHÁT HIỆN BẢN CẬP NHẬT MỚI: v{remote_v_str} (Hiện tại: v{local_v_str}) từ {source_url}")
+        self.latest_remote_info = remote_info
+        self.update_available = True
+        self.installer_url = select_platform_installer_url(remote_info)
+
+        # Trên bản đóng gói thương mại (.app / .exe): thông báo nhẹ nhàng 1 lần kèm link tải bộ cài chuẩn
         if getattr(sys, "frozen", False):
-            print(f"[AutoUpdate] ℹ️ Đang chạy bản đóng gói độc lập (EXE/APP). Vui lòng tải bộ cài mới v{remote_v_str} tại https://babyguard.site.")
-            return False
-        print(f"[AutoUpdate] 📦 Đang tự động tải và cài đặt cập nhật Over-The-Air...")
-
-        success, msg = self.apply_update(remote_info)
-        if success:
-            print(f"[AutoUpdate] 🎉 {msg}")
-            if self.alert_manager:
-                features = remote_info.get("features", [])
-                feat_lines = "\n".join([f"  • {f}" for f in features]) if features else "  • Tối ưu hiệu năng & sửa lỗi."
+            if self.alert_manager and not self._has_notified_version(remote_v_str):
+                feats = remote_info.get("features") or []
+                feat_lines = "\n".join(f"• {x}" for x in feats[:4])
                 tele_msg = (
-                    "🎉 <b>[BABYGUARD AI — TỰ ĐỘNG CẬP NHẬT THÀNH CÔNG]</b>\n\n"
-                    f"✨ Hệ thống đã tự động nâng cấp lên phiên bản mới: <b>v{remote_v_str}</b> "
-                    f"từ máy chủ chính thức <code>https://babyguard.site</code>!\n\n"
-                    f"📋 <b>Các cải tiến mới:</b>\n{feat_lines}\n\n"
-                    "🔒 <i>Toàn bộ dữ liệu cữ ngủ, video kỷ niệm và cấu hình gia đình được bảo toàn nguyên vẹn 100%.</i>"
+                    f"✨ <b>BabyGuard AI đã có phiên bản mới v{remote_v_str}!</b>\n\n"
+                    f"{feat_lines}\n\n"
+                    f"📥 Tải bộ cài chính thức: {self.installer_url}\n"
+                    f"🔒 <i>Cài đè trực tiếp — 100% dữ liệu sức khỏe & bản quyền của gia đình được giữ nguyên tự động.</i>"
                 )
                 try:
                     self.alert_manager.send_telegram_text(tele_msg)
-                except Exception as te:
-                    print(f"[AutoUpdate] Lỗi gửi thông báo Telegram: {te}")
+                    self._mark_notified_version(remote_v_str)
+                except Exception:
+                    pass
             return True
-        else:
-            print(f"[AutoUpdate] ⚠️ Cập nhật thất bại: {msg}")
-            return False
 
-    def apply_update(self, remote_info):
-        git_dir = os.path.join(self.base_dir, ".git")
-        if os.path.exists(git_dir):
+        # Trên môi trường Git dev: hỗ trợ git pull tự động
+        ok, _ = self.apply_update(remote_info)
+        return ok
+
+    def apply_update(self, remote_info=None):
+        remote_info = remote_info or self.fetch_remote_manifest() or {}
+        git_dir = os.path.join(self.resource_dir, ".git")
+        if not getattr(sys, "frozen", False) and os.path.exists(git_dir):
             try:
                 import subprocess
                 proc = subprocess.run(
                     ["git", "pull", "origin", "main"],
-                    cwd=self.base_dir,
+                    cwd=self.resource_dir,
                     capture_output=True,
                     text=True,
-                    timeout=30
+                    timeout=30,
                 )
                 if proc.returncode == 0:
-                    return True, "Cập nhật thành công qua Git!"
-            except Exception as e:
+                    return True, "Đã cập nhật thành công qua Git! Khởi động lại ứng dụng để áp dụng."
+            except Exception:
                 pass
 
-        # Tải gói cập nhật OTA qua HTTPS từ tên miền chính thức
-        target_pkg_url = None
-        resp = None
-        for pkg_url in UPDATE_PACKAGES:
-            try:
-                r = requests.get(pkg_url, timeout=90, stream=True)
-                if r.status_code == 200:
-                    target_pkg_url = pkg_url
-                    resp = r
-                    break
-            except Exception:
-                continue
+        pkg_url = select_platform_installer_url(remote_info)
+        if not pkg_url or not pkg_url.startswith("http"):
+            return False, "Chưa tìm thấy đường dẫn bộ cài mới."
 
-        if not resp:
-            return False, "Không thể kết nối máy chủ phân phối gói cập nhật."
+        downloads_dir = os.path.join(os.path.expanduser("~"), "Downloads")
+        os.makedirs(downloads_dir, exist_ok=True)
+        fname = os.path.basename(pkg_url.split("?")[0]) or (
+            "BabyGuard_AI_Update.dmg" if sys.platform == "darwin" else "BabyGuard_AI_Update.exe"
+        )
+        real_dl = os.path.realpath(downloads_dir)
+        dest_path = os.path.realpath(os.path.join(real_dl, os.path.basename(fname)))
+        if os.path.commonpath([real_dl, dest_path]) != real_dl:
+            return False, "Đường dẫn tệp tải về không hợp lệ (Path Traversal blocked)."
 
-        temp_zip = os.path.join(self.base_dir, "babyguard_update_ota.zip")
         try:
-            with open(temp_zip, "wb") as f:
-                for chunk in resp.iter_content(chunk_size=65536):
-                    if chunk:
-                        f.write(chunk)
-
-            real_base_dir = os.path.realpath(self.base_dir)
-            with zipfile.ZipFile(temp_zip, "r") as zf:
-                for member in zf.namelist():
-                    norm_path = member.replace("\\", "/").strip("/")
-                    parts = [p for p in norm_path.split("/") if p]
-                    if not parts or ".." in parts:
-                        continue
-                    # Bỏ qua nếu thuộc danh mục bảo vệ dữ liệu người dùng
-                    if parts[0] in PROTECTED_ITEMS:
-                        continue
-                    # Nếu zip có prefix thư mục gốc
-                    if parts[0] in ("BabyGuard_AI_v2.0_Commercial", "BabyGuard_Windows", "app_core"):
-                        if len(parts) > 1 and parts[1] in PROTECTED_ITEMS:
-                            continue
-                        rel_path = "/".join(parts[1:])
-                        if not rel_path:
-                            continue
-                        target_path = os.path.join(self.base_dir, rel_path)
-                    else:
-                        target_path = os.path.join(self.base_dir, norm_path)
-
-                    # Bảo vệ chống Zip Slip (Path Traversal) tuyệt đối
-                    real_target = os.path.realpath(target_path)
-                    if os.path.commonpath([real_base_dir, real_target]) != real_base_dir:
-                        print(f"[AutoUpdate] 🚫 Từ chối giải nén đường dẫn không hợp lệ (Zip Slip): {member}")
-                        continue
-
-                    if member.endswith("/"):
-                        os.makedirs(real_target, exist_ok=True)
-                    else:
-                        os.makedirs(os.path.dirname(real_target), exist_ok=True)
-                        with zf.open(member) as src, open(real_target, "wb") as dst:
-                            shutil.copyfileobj(src, dst)
-
-            # Cập nhật tệp version.json tại chỗ
-            v_file = os.path.join(self.base_dir, "version.json")
-            with open(v_file, "w", encoding="utf-8") as f:
-                json.dump(remote_info, f, indent=2, ensure_ascii=False)
-
-            return True, f"Đã tự động nâng cấp thành công lên phiên bản v{remote_info.get('version', '')} từ {target_pkg_url}!"
+            with requests.get(pkg_url, timeout=180, stream=True) as r:
+                r.raise_for_status()
+                with open(dest_path, "wb") as f:
+                    for chunk in r.iter_content(chunk_size=131072):
+                        if chunk:
+                            f.write(chunk)
+            return True, f"Đã tải bộ cài mới nhất vào thư mục Downloads ({fname}). Hãy mở tệp để hoàn tất nâng cấp (dữ liệu bé được giữ nguyên 100%)."
         except Exception as e:
-            return False, f"Lỗi trong quá trình giải nén cập nhật: {str(e)}"
-        finally:
-            if os.path.exists(temp_zip):
-                try:
-                    os.remove(temp_zip)
-                except Exception:
-                    pass
+            return False, f"Không thể tải tự động ({e}). Vui lòng tải trực tiếp tại: {pkg_url}"

@@ -14,11 +14,9 @@ except Exception:
     HAS_SOUNDDEVICE = False
 
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 TRACK_CATALOG_META = {
     "Tieng_on_trang_White_Noise.wav": {
         "display_name": "🌊 Tiếng Ồn Trắng (Mô phỏng buồng ối mẹ)",
@@ -84,7 +82,7 @@ class MusicPlayer:
     """
 
     def __init__(self, music_dir: str = None):
-        self.music_dir = music_dir or os.path.join(BASE_DIR, "music")
+        self.music_dir = music_dir or os.path.join(RESOURCE_DIR, "music")
         os.makedirs(self.music_dir, exist_ok=True)
 
         self.current_process = None

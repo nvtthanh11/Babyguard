@@ -10,7 +10,7 @@ if sys.stdout is None or sys.stderr is None:
     _fallback_log = None
     _candidate_log_dirs = [
         os.path.join(
-            os.path.dirname(sys.executable) if getattr(sys, 'frozen', False) else os.path.dirname(os.path.abspath(__file__)),
+            (__import__('app_paths').get_user_data_dir()),
             "logs",
         ),
         os.path.join(tempfile.gettempdir(), "BabyGuard_AI", "logs"),
@@ -52,12 +52,9 @@ from web_server import create_app
 from auto_updater import AutoUpdateWorker
 from license_manager import LicenseManager
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    RESOURCE_DIR = BASE_DIR
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 CONFIG_PATH = os.path.join(BASE_DIR, "config.json")
 YAMNET_MODEL_PATH = os.path.join(RESOURCE_DIR, "models", "yamnet.onnx")
 YOLO_MODEL_PATH = os.path.join(BASE_DIR, "models", "yolov8n-pose.pt")

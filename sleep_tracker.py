@@ -7,12 +7,9 @@ from collections import deque
 from datetime import datetime, date, timedelta
 
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 def get_pediatric_standards(age_months: int = 1) -> dict:
     """
     Chuẩn Y học Giấc ngủ Nhi khoa Đồng thuận (AAP - American Academy of Pediatrics & AASM).

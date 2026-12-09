@@ -9,14 +9,9 @@ import cv2
 import requests
 
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    RESOURCE_DIR = BASE_DIR
-
-
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 class AlertManager:
     def __init__(self, config: dict, snapshots_dir: str = None):
         self.config = config
@@ -125,7 +120,7 @@ class AlertManager:
         """Tải cơ sở dữ liệu phác đồ sơ cứu chuẩn quốc tế (AHA / AAP / WHO) phục vụ RAG cục bộ."""
         proto_path = os.path.join(RESOURCE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
         if not os.path.exists(proto_path):
-            proto_path = os.path.join(BASE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
+            proto_path = os.path.join(RESOURCE_DIR, "medical_knowledge", "infant_first_aid_protocols.json")
         try:
             if os.path.exists(proto_path):
                 with open(proto_path, "r", encoding="utf-8") as f:

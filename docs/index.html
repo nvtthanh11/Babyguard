@@ -208,6 +208,8 @@
       animation: pulseGlow 2.4s ease-in-out infinite;
     }
   </style>
+  <link rel="icon" type="image/png" href="icons/favicon.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 </head>
 <body class="bg-[#08090C] text-[#f1f5f9] antialiased selection:bg-[#12141A] selection:text-white min-h-screen flex flex-col justify-between" style="background-color: #08090C !important; color-scheme: dark !important;">
 
@@ -1461,7 +1463,7 @@
               </div>
               <div class="flex items-start gap-2.5 bg-white/[0.01] p-2.5 rounded-xl border border-white/[0.04] text-white/40">
                 <span class="text-rose-400/80 font-bold shrink-0">✕</span>
-                <span>Không có Bác sĩ AI Gemini 07:00 & Album Sách 3D Flipbook</span>
+                <span>Không có Trợ lý Phân tích Giấc ngủ & Báo cáo Sáng 07:00 & Album Sách 3D Flipbook</span>
               </div>
             </div>
           </div>
@@ -1588,7 +1590,7 @@
           </div>
           <h4 class="text-base font-bold text-white">Tải App Điện Thoại & Quét QR</h4>
           <p class="text-white/60 text-xs leading-relaxed">
-            Tải ứng dụng <a href="/download/app.apk" class="text-white underline">BabyGuard_AI.apk</a> cho điện thoại Android của ba mẹ. Mở app lên quét mã QR trên màn hình máy tính để kết nối tức thì. Xem trực tiếp mọi lúc qua 4G/5G.
+            Mở camera <strong>iPhone hoặc Android</strong> quét mã QR trên màn hình máy tính để tạo biểu tượng BabyGuard ngay ngoài màn hình chính. Mở app lên quét mã QR trên màn hình máy tính để kết nối tức thì. Xem trực tiếp mọi lúc qua 4G/5G.
           </p>
           <div class="pt-2 text-[11px] text-white/50 font-mono">
             Cài nhanh trong 5 giây, bảo mật riêng tư 100%
@@ -1625,7 +1627,7 @@
           </p>
         </div>
         <div class="flex flex-col sm:flex-row gap-3 shrink-0 w-full md:w-auto">
-          <a href="/download/app.apk" class="px-5 py-3 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs text-center shadow transition flex items-center justify-center gap-2">
+          <a href="#download" class="px-5 py-3 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs text-center shadow transition flex items-center justify-center gap-2">
             <span>Tải App Android (.APK)</span>
           </a>
           <button type="button" onclick="openDownloadModal()" class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs text-center border border-white/[0.08] transition flex items-center justify-center gap-2 cursor-pointer">
@@ -1884,7 +1886,7 @@
         <div class="p-6 rounded-2xl bg-[#08090d] border border-white/[0.08] space-y-2">
           <h4 class="font-bold text-white text-base">2. Nhà tôi dùng máy tính hoặc webcam cũ cấu hình yếu có chạy được không?</h4>
           <p class="text-white/70 leading-relaxed text-xs sm:text-sm">
-            Hoàn toàn được! BabyGuard AI được tối ưu hóa bằng mô hình AI lượng tử hóa siêu nhẹ (YOLOv8 Nano, YuNet ONNX) chạy mượt mà ngay cả trên những chiếc laptop cũ, PC văn phòng hoặc máy tính mini. Bạn có thể tận dụng bất kỳ webcam USB nào cắm vào là hệ thống tự nhận.
+            Hoàn toàn được! BabyGuard AI được tối ưu hóa bằng mô hình AI lượng tử hóa siêu nhẹ (YOLOX-Tiny, RTMPose-s, MediaPipe 3D & YuNet ONNX) chạy mượt mà ngay cả trên những chiếc laptop cũ, PC văn phòng hoặc máy tính mini. Bạn có thể tận dụng bất kỳ webcam USB nào cắm vào là hệ thống tự nhận.
           </p>
         </div>
 
@@ -1952,12 +1954,12 @@
               Trạm AI giám sát đặt tại phòng bé. Tự động kiểm tra và khởi tạo toàn bộ môi trường chỉ với 1 cú nhấp chuột.
             </p>
             <div class="text-[11px] text-white/60 space-y-1 bg-white/[0.02] p-3 rounded-xl border border-white/[0.06]">
-              <div class="flex items-center gap-1.5 text-white/70">✓ Định dạng: <strong>Bản cài đặt nén (.ZIP)</strong></div>
-              <div class="flex items-center gap-1.5 text-white/70">✓ Khởi chạy: Giải nén ➔ Bấm <strong>Khoi_Dong_BabyGuard.bat</strong></div>
+              <div class="flex items-center gap-1.5 text-white/70">✓ Định dạng: <strong>Ứng dụng độc lập 1-File (.EXE)</strong></div>
+              <div class="flex items-center gap-1.5 text-white/70">✓ Khởi chạy: Bấm đúp mở dùng ngay (Không cần cài Python)</div>
             </div>
           </div>
           <div class="pt-6">
-            <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.0.1/BabyGuard_AI_v3.0.1_Windows.exe" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs sm:text-sm text-center shadow flex items-center justify-center gap-2 active:scale-95 transition">
+            <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Windows.exe" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs sm:text-sm text-center shadow flex items-center justify-center gap-2 active:scale-95 transition">
               <span>TẢI BỘ CÀI WINDOWS (.EXE)</span>
             </a>
           </div>
@@ -1977,23 +1979,15 @@
               Tối ưu phần cứng Apple Metal GPU, siêu tiết kiệm pin, tự động cấp quyền camera và mở trạm giám sát.
             </p>
             <div class="text-[11px] text-white/60 space-y-1 bg-white/[0.02] p-3 rounded-xl border border-white/[0.06]">
-              <div class="flex items-center gap-1.5 text-white/70">✓ Định dạng: <strong>Gói Cài Đặt (.PKG)</strong></div>
-              <div class="flex items-center gap-1.5 text-white/70">✓ Tự kích hoạt 1-Click chuẩn macOS</div>
+              <div class="flex items-center gap-1.5 text-white/70">✓ Định dạng: <strong>Ứng dụng chuẩn macOS (.DMG)</strong></div>
+              <div class="flex items-center gap-1.5 text-white/70">✓ Kéo thả vào Applications • Tối ưu Apple Neural Engine</div>
             </div>
           </div>
           <div class="pt-6 space-y-2.5">
-            <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.0.1/BabyGuard_AI_v3.0.1_Mac_AppleSilicon.dmg" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs sm:text-sm text-center shadow flex items-center justify-center gap-2 active:scale-95 transition">
+            <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Mac_AppleSilicon.dmg" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs sm:text-sm text-center shadow flex items-center justify-center gap-2 active:scale-95 transition">
               <span>TẢI ỨNG DỤNG MAC (.DMG)</span>
             </a>
-            <div class="p-2.5 rounded-xl bg-white/[0.02] border border-white/[0.06] text-[10px] space-y-1.5">
-              <div class="flex items-center justify-between text-white/80 font-medium">
-                <span>Cài nhanh qua Terminal (1 lệnh):</span>
-                <button type="button" onclick="navigator.clipboard.writeText('curl -fsSL https://babyguard.site/install-mac | bash'); alert('Đã sao chép lệnh!');" class="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] text-white/80 text-[9px] font-mono cursor-pointer transition">Sao chép</button>
-              </div>
-              <div class="font-mono text-[10px] text-white/70 bg-[#08090d] p-2 rounded-lg border border-white/[0.06] flex items-center justify-between select-all">
-                <code>curl -fsSL https://babyguard.site/install-mac | bash</code>
-              </div>
-            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[10.5px] text-emerald-300 leading-snug">✓ Chứa sẵn toàn bộ lõi AI cục bộ • Cài đè bản mới giữ nguyên 100% dữ liệu bé.</div>
           </div>
         </div>
 
@@ -2007,11 +2001,11 @@
               APK
             </div>
             <div>
-              <h4 class="text-base font-bold text-white">Điện Thoại Android</h4>
-              <p class="text-xs text-white/50 font-mono mt-0.5">Samsung, Xiaomi, Oppo...</p>
+              <h4 class="text-base font-bold text-white">iPhone & Android (1-Chạm)</h4>
+              <p class="text-xs text-white/50 font-mono mt-0.5">iOS Safari & Android Chrome PWA</p>
             </div>
             <p class="text-xs text-white/60 leading-relaxed">
-              Ứng dụng 2-trong-1 tiện lợi: Vừa là màn hình xem từ xa, vừa có thể biến điện thoại thành <b>Trạm AI Nôi Bé độc lập</b> khi gia đình không có máy tính.
+              Quét mã QR trên màn hình máy tính để <b>tạo Biểu tượng BabyGuard AI ngay ngoài màn hình chính điện thoại</b> — mở xem bé 1 chạm không cần cài file APK lạ.
             </p>
             <div class="text-[11px] text-white/60 space-y-1 bg-white/[0.02] p-3 rounded-xl border border-white/[0.06]">
               <div class="flex items-center gap-1.5 text-white/70">✓ Làm Màn Hình Xem Từ Xa</div>
@@ -2019,8 +2013,8 @@
             </div>
           </div>
           <div class="pt-6 space-y-2">
-            <a href="/download/app.apk" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs sm:text-sm text-center shadow flex items-center justify-center gap-2 active:scale-95 transition">
-              <span>TẢI FILE APK CHO ANDROID</span>
+            <a href="#download" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-neutral-200 text-black font-semibold text-xs sm:text-sm text-center shadow flex items-center justify-center gap-2 active:scale-95 transition">
+              <span>HƯỚNG DẪN QUÉT QR ĐIỆN THOẠI</span>
             </a>
             <a href="https://cam.babyguard.site/station" target="_blank" class="w-full py-2.5 px-3 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] text-white/80 font-medium text-xs text-center flex items-center justify-center gap-1.5 transition">
               <span>Dùng Trực Tiếp Trạm Web (iOS & Android)</span>
@@ -2039,37 +2033,37 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
           
-          <!-- HƯỚNG DẪN MAC -->
+          <!-- HƯỚNG DẪN MAC (DMG + GATEKEEPER) -->
           <div class="p-5 rounded-2xl bg-[#0e1017]/90 border border-white/[0.08] space-y-3">
             <div class="flex items-center gap-2 font-bold text-white text-sm">
               <span>🍏</span>
-              <span>Cài đặt trên MacBook & Mac mini:</span>
+              <span data-i18n="guide_mac_title">Cài đặt trên MacBook & Mac mini (.DMG):</span>
             </div>
-            <ol class="space-y-2 text-white/60 leading-relaxed list-decimal list-inside text-[11.5px]">
-              <li><strong>Tải về:</strong> Nhấn nút tải bản <code>.pkg</code> ở trên (tệp chỉ khoảng 39 MB, tải mất 5 giây).</li>
-              <li><strong>Cài đặt tự động:</strong> Mở tệp vừa tải trong mục <em>Downloads</em> ➔ Bấm <strong>Tiếp tục (Continue)</strong> ➔ Nhập mật khẩu máy tính (hoặc chạm Touch ID) để hệ thống tự chép vào thư mục Applications.</li>
-              <li><strong>Mở ứng dụng:</strong> Vào <strong>Finder ➔ Applications (Ứng dụng)</strong> hoặc mở từ <em>Launchpad</em> ➔ Bấm mở <strong>BabyGuard AI</strong>. Khi máy hỏi cấp quyền Camera & Micro, bấm <strong>Cho phép (OK)</strong>.</li>
+            <ol class="space-y-2 text-white/70 leading-relaxed list-decimal list-inside text-[11.5px]">
+              <li data-i18n="guide_mac_1"><strong>Tải về:</strong> Bấm nút tải bản <code>.DMG</code> ở trên rồi mở tệp trong thư mục <em>Downloads</em>.</li>
+              <li data-i18n="guide_mac_2"><strong>Kéo thả 1 bước:</strong> Kéo biểu tượng <strong>BabyGuard AI.app</strong> thả vào thư mục <strong>Applications</strong>.</li>
+              <li data-i18n="guide_mac_3"><strong>Mở lần đầu (Quan trọng):</strong> Vào <em>Applications</em> ➔ <strong>Chuột phải (Control + Click)</strong> vào <em>BabyGuard AI</em> ➔ Chọn <strong>Open (Mở)</strong> ➔ Bấm <strong>Cho phép Camera & Micro</strong>.</li>
             </ol>
-            <div class="p-2.5 rounded-xl bg-[#08090d] border border-white/[0.08] text-[10.5px] text-white/70 leading-normal">
-              💡 <em>Mẹo nhỏ nếu Mac hỏi quyền lần đầu:</em> Nhấn giữ phím <strong>Control + Click chuột phải</strong> vào app ➔ Chọn <strong>"Open" (Mở)</strong> ➔ Bấm <strong>Mở</strong> là dùng vĩnh viễn.
+            <div data-i18n="guide_mac_tip" class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-[10.5px] text-emerald-300 leading-normal">
+              💡 <strong>Mẹo macOS Gatekeeper:</strong> Chỉ cần chuột phải chọn <em>Open</em> ở lần mở đầu tiên, từ lần thứ 2 trở đi bạn bấm mở trực tiếp từ Launchpad bình thường!
             </div>
           </div>
 
-          <!-- HƯỚNG DẪN WINDOWS -->
+          <!-- HƯỚNG DẪN WINDOWS (EXE + SMARTSCREEN) -->
           <div class="p-5 rounded-2xl bg-[#0e1017]/90 border border-white/[0.08] space-y-3">
             <div class="flex items-center gap-2 font-bold text-white text-sm">
-              <span>💻</span>
-              <span>Cài đặt trên Laptop & PC Windows:</span>
+              <span>🪟</span>
+              <span data-i18n="guide_win_title">Cài đặt trên Máy tính Windows 10/11 (.EXE):</span>
             </div>
-            <ol class="space-y-2 text-white/60 leading-relaxed list-decimal list-inside text-[11.5px]">
-              <li><strong>Tải về:</strong> Nhấn nút tải bản <code>BabyGuard_AI_v3.0.1_Windows.exe</code> ở trên.</li>
-              <li><strong>Giải nén:</strong> Nhấp chuột phải vào tệp vừa tải về ➔ Chọn <strong>Extract All... (Giải nén tất cả)</strong>.</li>
-              <li><strong>Khởi động:</strong> Mở thư mục vừa giải nén ➔ Nhấp đúp vào tệp <strong>Khoi_Dong_BabyGuard.bat</strong>. Ứng dụng sẽ tự động kích hoạt và mở màn hình giám sát nôi.</li>
+            <ol class="space-y-2 text-white/70 leading-relaxed list-decimal list-inside text-[11.5px]">
+              <li data-i18n="guide_win_1"><strong>Tải về:</strong> Bấm nút tải tệp <code>BabyGuard_AI_v3.1.0_Windows.exe</code> (1 file duy nhất, không cần giải nén).</li>
+              <li data-i18n="guide_win_2"><strong>Mở lần đầu (Windows SmartScreen):</strong> Nếu Windows hiện bảng xanh bảo vệ, bấm vào chữ <strong>More info (Thông tin thêm)</strong> ➔ bấm nút <strong>Run anyway (Vẫn chạy)</strong>.</li>
+              <li data-i18n="guide_win_3"><strong>Hoàn tất:</strong> Cửa sổ BabyGuard AI tự động bật lên — bạn có thể chọn Webcam hoặc bấm <strong>Quét Camera Wi-Fi</strong> ngay ở Bước 4!</li>
             </ol>
-            <div class="p-2.5 rounded-xl bg-[#08090d] border border-white/[0.08] text-[10.5px] text-white/70 leading-normal">
-              💡 <em>Tự động:</em> Phần mềm đã tích hợp sẵn môi trường xử lý, không yêu cầu cài thêm Python hay driver phụ trợ.
+            <div data-i18n="guide_win_tip" class="p-2.5 rounded-xl bg-blue-500/10 border border-blue-500/20 text-[10.5px] text-blue-300 leading-normal">
+              💡 <strong>Bảo vệ dữ liệu:</strong> Mọi dữ liệu giấc ngủ & bản quyền được lưu an toàn trong máy bạn — cài đè bản mới không bao giờ mất dữ liệu.
             </div>
-          </div>
+          </div></div>
 
         </div>
 
@@ -2769,10 +2763,10 @@
           <div class="space-y-2 pt-2">
             <div class="text-xs font-bold text-white">Tải Ngay Bộ Cài Đặt Phù Hợp:</div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.0.1/BabyGuard_AI_v3.0.1_Windows.exe" class="py-3 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-900/30 hover:from-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition">
+              <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Windows.exe" class="py-3 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-900/30 hover:from-blue-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition">
                 <span>🪟 Tải Cho Windows (.EXE)</span>
               </a>
-              <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.0.1/BabyGuard_AI_v3.0.1_Mac_AppleSilicon.dmg" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-900/30 hover:from-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition">
+              <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Mac_AppleSilicon.dmg" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-900/30 hover:from-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow transition">
                 <span>🍏 Tải Cho Mac (.DMG)</span>
               </a>
             </div>
@@ -3012,7 +3006,7 @@
               📦 Bản cài đặt đầy đủ • Bấm đúp file .bat
             </div>
           </div>
-          <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.0.1/BabyGuard_AI_v3.0.1_Windows.exe" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-900/30 hover:from-blue-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 transition active:scale-95">
+          <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Windows.exe" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-900/30 hover:from-blue-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 transition active:scale-95">
             <span>⬇️ TẢI BỘ CÀI WINDOWS (.EXE)</span>
           </a>
         </div>
@@ -3036,8 +3030,8 @@
             </div>
           </div>
           <div class="space-y-1.5">
-            <a href="/download/BabyGuard_AI.zip" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-900/30 hover:from-emerald-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 border border-emerald-500/40 transition active:scale-95">
-              <span>🍏 TẢI BẢN CÀI TỰ ĐỘNG (.PKG)</span>
+            <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Mac_AppleSilicon.dmg" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-900/30 hover:from-emerald-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 border border-emerald-500/40 transition active:scale-95">
+              <span>🍏 TẢI ỨNG DỤNG MAC (.DMG)</span>
             </a>
           </div>
         </div>
@@ -3050,7 +3044,7 @@
               <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">2-Trong-1 (1.2MB)</span>
             </div>
             <div>
-              <h4 class="font-bold text-white text-sm">Điện Thoại Android</h4>
+              <h4 class="font-bold text-white text-sm">iPhone & Android (1-Chạm)</h4>
               <p class="text-[11px] text-white/70">Samsung, Xiaomi, Oppo, Vivo...</p>
             </div>
             <p class="text-[11px] text-white/60">
@@ -3060,8 +3054,8 @@
               📦 Dung lượng: 1.2 MB • Bấm tải là cài được ngay
             </div>
           </div>
-          <a href="/download/app.apk" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-900/30 hover:from-emerald-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 transition active:scale-95">
-            <span>⬇️ TẢI FILE APK (ANDROID)</span>
+          <a href="#download" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-900/30 hover:from-emerald-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 transition active:scale-95">
+            <span>📱 QUÉT QR TRÊN IPHONE & ANDROID</span>
           </a>
         </div>
 
@@ -3084,7 +3078,7 @@
     </div>
   </div>
 
-  <!-- MULTI-LANGUAGE SCRIPT (VI / EN) -->
+  <!-- MULTI-LANGUAGE SCRIPT (VI / EN AUTO-DETECT + FULL PAGE TRANSLATION) -->
   <script>
     const landingI18n = {
       vi: {
@@ -3095,42 +3089,127 @@
         trial_btn: "Dùng Thử 14 Ngày →",
         hero_tag: "AN TOÀN CHO BÉ • BẢO MẬT GIA ĐÌNH 100% LOCAL",
         hero_h1: "Bảo vệ bé yêu.<br><span class=\"text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400\">Bảo mật tuyệt đối.</span>",
-        hero_desc: "Hệ thống AI giám sát giấc ngủ, đo nhịp thở không chạm, chống nằm sấp và nhận diện tiếng khóc. Dùng thử 14 ngày đầy đủ tính năng AI — sau 14 ngày vẫn tiếp tục sử dụng camera miễn phí vĩnh viễn hoặc nâng cấp AI Pro.",
+        hero_desc: "Hệ thống AI cục bộ giám sát giấc ngủ, theo dõi nhịp thở không dây đeo, cảnh báo lật sấp, đo góc nghiêng đầu 3D và phân tích tiếng khóc. Dùng thử 14 ngày Full AI miễn phí — không lưu video lên Cloud.",
         sec_title: "Lá Chắn Bảo Mật Tuyệt Đối Của BabyGuard AI (100% Local Edge AI)",
-        sec_desc: "Toàn bộ thuật toán AI phân tích hình ảnh và âm thanh trực tiếp trên chip máy tính tại phòng ngủ. KHÔNG BAO GIỜ gửi video lên Cloud của bên thứ ba. Mất mạng internet máy vẫn phát hiện bé khóc và lật úp hú còi báo động bình thường. Luồng xem từ xa trên điện thoại được mã hóa End-to-End điểm-tới-điểm bảo mật tuyệt đối!"
+        sec_desc: "Toàn bộ thuật toán AI phân tích hình ảnh và âm thanh trực tiếp trên máy tính tại nhà. KHÔNG BAO GIỜ tải video lên máy chủ bên thứ ba. Mất mạng internet hệ thống vẫn phát hiện bé lật sấp & khóc bình thường.",
+        guide_mac_title: "Cài đặt trên MacBook & Mac mini (.DMG):",
+        guide_mac_1: "<strong>Tải về:</strong> Bấm nút tải bản <code>.DMG</code> ở trên rồi mở tệp trong thư mục <em>Downloads</em>.",
+        guide_mac_2: "<strong>Kéo thả 1 bước:</strong> Kéo biểu tượng <strong>BabyGuard AI.app</strong> thả vào thư mục <strong>Applications</strong>.",
+        guide_mac_3: "<strong>Mở lần đầu (Quan trọng):</strong> Vào <em>Applications</em> ➔ <strong>Chuột phải (Control + Click)</strong> vào <em>BabyGuard AI</em> ➔ Chọn <strong>Open (Mở)</strong> ➔ Cho phép Camera & Micro.",
+        guide_mac_tip: "💡 <strong>Mẹo macOS Gatekeeper:</strong> Chỉ cần chuột phải chọn <em>Open</em> ở lần đầu tiên, từ lần thứ 2 bạn mở trực tiếp từ Launchpad bình thường!",
+        guide_win_title: "Cài đặt trên Máy tính Windows 10/11 (.EXE):",
+        guide_win_1: "<strong>Tải về:</strong> Bấm nút tải tệp <code>BabyGuard_AI_v3.1.0_Windows.exe</code> (1 file duy nhất, không cần giải nén).",
+        guide_win_2: "<strong>Mở lần đầu (Windows SmartScreen):</strong> Nếu Windows hiện bảng xanh bảo vệ, bấm vào chữ <strong>More info (Thông tin thêm)</strong> ➔ bấm nút <strong>Run anyway (Vẫn chạy)</strong>.",
+        guide_win_3: "<strong>Hoàn tất:</strong> Cửa sổ BabyGuard AI tự bật lên — chọn Webcam hoặc bấm <strong>Quét Camera Wi-Fi</strong> ngay ở Bước 4!",
+        guide_win_tip: "💡 <strong>Bảo vệ dữ liệu:</strong> Mọi dữ liệu giấc ngủ & bản quyền lưu an toàn trong máy bạn — cài đè bản mới không bao giờ mất dữ liệu."
       },
       en: {
-        nav_download: "Download Now",
-        mission_label: "Mission:",
-        mission_text: "\"Better a false alarm than a missed hazard.\"",
-        mission_sub: "14-day Full AI Trial • Free Forever Standard Camera or Upgrade to AI Pro",
-        trial_btn: "14-Day Free Trial →",
-        hero_tag: "INFANT SAFETY • 100% LOCAL ON-DEVICE PRIVACY",
+        nav_download: "Download Free",
+        mission_label: "Core Principle:",
+        mission_text: "\"Zero Cloud Exposure. Zero Monthly Subscriptions.\"",
+        mission_sub: "14-day Full AI Free Trial • Free Forever Standard Camera or $29 One-Time Lifetime Upgrade",
+        trial_btn: "Start 14-Day Free Trial →",
+        hero_tag: "INFANT WELLNESS • 100% ON-DEVICE EDGE AI • ZERO CLOUD",
         hero_h1: "Protect Your Baby.<br><span class=\"text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-indigo-300 to-purple-400\">Zero Cloud Exposure.</span>",
-        hero_desc: "Ambient AI infant monitor: optical non-contact respiration tracking, prone rollover prevention, and acoustic cry classification. 14-day full AI trial — keep using as a free standard camera forever or upgrade to AI Pro.",
-        sec_title: "Absolute Privacy Shield by BabyGuard AI (100% Local Edge AI)",
-        sec_desc: "All computer vision and acoustic models run entirely on your local machine. Video streams are NEVER uploaded to third-party cloud servers. Works seamlessly offline without internet. Remote smartphone viewing is protected by End-to-End Encryption!"
+        hero_desc: "Turn any Mac or Windows PC + existing IP/USB camera into a 100% local AI baby monitor: contactless optical breathing rate, prone rollover alerts, 3D head-tilt tracking, cry insights, and 1-page Pediatric Doctor SBAR PDF.",
+        sec_title: "100% Local-First Privacy Architecture (Zero Cloud Video Servers)",
+        sec_desc: "All computer vision and acoustic AI models run locally on your own hardware via ONNX Runtime & Apple CoreML. Your nursery video NEVER leaves your home. Works offline even when internet drops.",
+        guide_mac_title: "Install on MacBook & Mac mini (.DMG):",
+        guide_mac_1: "<strong>Download:</strong> Click the <code>.DMG</code> button above and open the file in <em>Downloads</em>.",
+        guide_mac_2: "<strong>Drag & Drop:</strong> Drag <strong>BabyGuard AI.app</strong> into your <strong>Applications</strong> folder.",
+        guide_mac_3: "<strong>First Launch (Gatekeeper):</strong> In <em>Applications</em>, <strong>Right-Click (Control + Click)</strong> <em>BabyGuard AI</em> ➔ select <strong>Open</strong> ➔ Allow Camera & Microphone.",
+        guide_mac_tip: "💡 <strong>macOS Tip:</strong> You only need to Right-Click → <em>Open</em> on the very first launch. After that, launch normally from Launchpad!",
+        guide_win_title: "Install on Windows 10 & 11 (.EXE):",
+        guide_win_1: "<strong>Download:</strong> Click the <code>BabyGuard_AI_v3.1.0_Windows.exe</code> button above (standalone single file, no unzipping).",
+        guide_win_2: "<strong>First Launch (SmartScreen):</strong> If Windows Defender SmartScreen appears, click <strong>More info</strong> ➔ click <strong>Run anyway</strong>.",
+        guide_win_3: "<strong>Ready in 60s:</strong> Select your USB webcam or click <strong>Scan Wi-Fi Cameras (LAN)</strong> for Imou, Ezviz, Tapo, Hikvision, or ONVIF cameras!",
+        guide_win_tip: "💡 <strong>Safe Upgrades:</strong> Your baby's logs and license are stored in your OS AppData folder — future updates never erase your data."
       }
     };
 
-    let currentLandingLang = localStorage.getItem("babyguard_lang") || "vi";
+    const LANDING_PHRASE_PAIRS = [
+      ["Tính Năng", "Features"],
+      ["So Sánh", "Compare"],
+      ["Bảng Giá", "Pricing"],
+      ["Tải Về", "Download"],
+      ["Hỏi Đáp", "FAQ"],
+      ["Máy Tính Windows", "Windows PC & Laptop"],
+      ["Trạm AI giám sát đặt tại phòng bé. Tự động kiểm tra và khởi tạo toàn bộ môi trường chỉ với 1 cú nhấp chuột.", "Standalone 100% local AI nursery station for Windows 10/11. Zero Python setup required — double-click and monitor."],
+      ["TẢI BỘ CÀI WINDOWS (.EXE)", "DOWNLOAD FOR WINDOWS (.EXE)"],
+      ["⬇️ TẢI BỘ CÀI WINDOWS (.EXE)", "⬇️ DOWNLOAD FOR WINDOWS (.EXE)"],
+      ["🪟 Tải Cho Windows (.EXE)", "🪟 Download Windows (.EXE)"],
+      ["Tối ưu phần cứng Apple Metal GPU, siêu tiết kiệm pin, tự động cấp quyền camera và mở trạm giám sát.", "Hardware-accelerated via Apple Silicon CoreML / Neural Engine. Ultra-cool, silent 24/7 operation."],
+      ["TẢI ỨNG DỤNG MAC (.DMG)", "DOWNLOAD FOR MAC (.DMG)"],
+      ["🍏 TẢI ỨNG DỤNG MAC (.DMG)", "🍏 DOWNLOAD FOR MAC (.DMG)"],
+      ["🍏 Tải Cho Mac (.DMG)", "🍏 Download macOS (.DMG)"],
+      ["iPhone & Android (1-Chạm)", "iPhone & Android (1-Tap Icon)"],
+      ["HƯỚNG DẪN QUÉT QR ĐIỆN THOẠI", "SCAN QR FROM DESKTOP APP"],
+      ["Dùng Trực Tiếp Trạm Web (iOS & Android)", "Open Web Viewer (iOS & Android)"],
+      ["Hướng Dẫn Cài Đặt 3 Bước Cực Dễ (Dành Cho Mọi Dòng Máy)", "3-Step Quick Start Guide (macOS & Windows)"],
+      ["Không cần biết kỹ thuật phức tạp, ba mẹ chỉ mất đúng 1 phút là có thể bắt đầu giám sát nôi bé.", "No technical skills or Python setup needed — start protecting your baby's crib in under 60 seconds."],
+      ["49.000đ", "$29"],
+      ["49.000 VNĐ", "$29 USD"],
+      ["0 VNĐ", "$0"],
+      ["Chỉ 49.000đ — Sở Hữu Trọn Đời Không Phí Tháng", "Only $29 One-Time — Lifetime License, Zero Monthly Fees"],
+      ["Chỉ $29 — Sở Hữu Trọn Đời Không Phí Tháng", "Only $29 One-Time — Lifetime License, Zero Monthly Fees"],
+      ["Bản Quyền Vĩnh Viễn BabyGuard AI", "BabyGuard AI Lifetime Commercial License"],
+      ["Đóng", "Close"]
+    ];
+
+    // Auto-detect visitor browser language: Vietnamese -> 'vi', International -> 'en'
+    let currentLandingLang = localStorage.getItem("babyguard_lang") || (((navigator.language || "en").toLowerCase().startsWith("vi")) ? "vi" : "en");
+
+    function applyLandingDomPairs(lang) {
+      const toEn = (lang === "en");
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      let node;
+      while ((node = walker.nextNode())) {
+        const p = node.parentElement;
+        if (!p) continue;
+        const tag = p.tagName;
+        if (tag === "SCRIPT" || tag === "STYLE" || tag === "CODE") continue;
+        const raw = node.nodeValue;
+        if (!raw || !raw.trim()) continue;
+        const trimmed = raw.trim();
+        for (let i = 0; i < LANDING_PHRASE_PAIRS.length; i++) {
+          const [viS, enS] = LANDING_PHRASE_PAIRS[i];
+          if (toEn && trimmed === viS) {
+            node.nodeValue = raw.replace(viS, enS);
+            break;
+          } else if (!toEn && trimmed === enS) {
+            node.nodeValue = raw.replace(enS, viS);
+            break;
+          }
+        }
+      }
+    }
 
     function applyLandingLanguage(lang) {
-      currentLandingLang = lang;
-      localStorage.setItem("babyguard_lang", lang);
-      const dict = landingI18n[lang] || landingI18n.vi;
+      currentLandingLang = (lang === "en") ? "en" : "vi";
+      localStorage.setItem("babyguard_lang", currentLandingLang);
+      const dict = landingI18n[currentLandingLang] || landingI18n.vi;
 
       const flag = document.getElementById("langFlag");
       const text = document.getElementById("langText");
-      if (flag) flag.innerText = lang === "vi" ? "🇻🇳" : "🇬🇧";
-      if (text) text.innerText = lang === "vi" ? "VI" : "EN";
+      if (flag) flag.innerText = currentLandingLang === "vi" ? "🇻🇳" : "🇬🇧";
+      if (text) text.innerText = currentLandingLang === "vi" ? "VI" : "EN";
 
       document.querySelectorAll("[data-i18n]").forEach(el => {
         const k = el.getAttribute("data-i18n");
         if (dict[k]) el.innerHTML = dict[k];
       });
 
-      document.documentElement.lang = lang;
+      try { applyLandingDomPairs(currentLandingLang); } catch (e) {}
+
+      // Default checkout tab: International Card/ApplePay for English visitors, VietQR for Vietnamese visitors
+      if (typeof switchCheckoutTab === "function") {
+        try { switchCheckoutTab(currentLandingLang === "en" ? "intl" : "vietqr"); } catch (e) {}
+      }
+
+      document.documentElement.lang = currentLandingLang;
+      document.title = currentLandingLang === "en"
+        ? "BabyGuard AI v3.1 — 100% Local AI Baby Monitor (Zero Cloud, No Subscription)"
+        : "BabyGuard AI v3.1 — Trợ Lý AI Giám Sát Giấc Ngủ & An Toàn Cho Bé 100% Cục Bộ";
     }
 
     function toggleLanguage() {

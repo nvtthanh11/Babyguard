@@ -57,13 +57,9 @@ class _OnnxPoseResult:
         self.keypoints = _OnnxKeypointsWrapper(kpts_xy[:n], kpts_conf[:n])
 
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    RESOURCE_DIR = BASE_DIR
-
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 try:
     from local_ai_face import LocalFaceAnalyzer
 except ImportError:
@@ -173,7 +169,7 @@ class VisionTracker:
         self.moment_capture_interval = 300.0  # Chụp giãn cách 5 phút để tuyển chọn 10-20 khoảnh khắc đẹp/ngày
         # Cho phép tự động chụp khoảnh khắc đầu tiên sau 30s kể từ khi khởi động
         self.last_moment_time = time.time() - (self.moment_capture_interval - 30.0)
-        self.recent_moment_crops = [] # Lưu các thumbnail 64x64 để chống chụp trùng lặp >= 78%
+        self.recent_moment_crops = deque(maxlen=25) # Lưu các thumbnail 64x64 để chống chụp trùng lặp >= 78%
         self.last_moment_landmarks = None # (mouth_ratio, open_ratio)
         self.initial_crib_calibrated = bool(safe_zone_polygon and len(safe_zone_polygon) == 4)
 
@@ -1954,8 +1950,7 @@ class VisionTracker:
                     self.last_moment_landmarks = curr_geom
                 if thumb_gray is not None:
                     self.recent_moment_crops.append(thumb_gray)
-                    if len(self.recent_moment_crops) > 5:
-                        self.recent_moment_crops.pop(0)
+                    pass  # bounded by deque(maxlen=25)
 
                 if self.gemini_verifier is not None:
                     self.gemini_verifier.save_moment_metadata(fn, res)

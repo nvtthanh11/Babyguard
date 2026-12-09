@@ -12,12 +12,9 @@ import cv2
 import numpy as np
 
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-
-
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 class VideoRecorder:
     def __init__(self, config: dict, recordings_dir: str = None):
         self.config = config
@@ -404,7 +401,7 @@ class VideoRecorder:
         rel_thumb = f"{date_folder}/montage_{ts_str}.jpg"
 
         if True:
-            music_file = os.path.join(BASE_DIR, "music", "Nhac_ru_Brahms_Lullaby.wav")
+            music_file = os.path.join(RESOURCE_DIR, "music", "Nhac_ru_Brahms_Lullaby.wav")
             fb = make_flipbook_video(
                 valid_paths, out_mp4, title=title,
                 music_file=music_file if include_music else None,

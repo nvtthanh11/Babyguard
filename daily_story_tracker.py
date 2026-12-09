@@ -15,10 +15,9 @@ import json
 import time
 from datetime import date, datetime, timedelta
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 STORIES_FILE = os.path.join(BASE_DIR, "baby_daily_stories.json")
 STORY_LOG_FILE = os.path.join(BASE_DIR, "logs", "daily_stories_history.log")
 

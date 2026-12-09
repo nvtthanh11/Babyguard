@@ -10,10 +10,9 @@ import json
 import math
 from datetime import datetime, date, timedelta
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 GROWTH_FILE = os.path.join(BASE_DIR, "baby_growth.json")
 
 # Bảng chuẩn tăng trưởng WHO (WHO Child Growth Standards 0 - 12 tháng)

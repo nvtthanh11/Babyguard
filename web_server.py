@@ -28,13 +28,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 
-if getattr(sys, 'frozen', False):
-    BASE_DIR = os.path.dirname(sys.executable)
-    RESOURCE_DIR = getattr(sys, '_MEIPASS', BASE_DIR)
-else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    RESOURCE_DIR = BASE_DIR
-
+from app_paths import get_user_data_dir, get_resource_dir
+BASE_DIR = get_user_data_dir()
+RESOURCE_DIR = get_resource_dir()
 try:
     from local_ai_crib import LocalCribDetector
     _local_crib_detector = LocalCribDetector()
@@ -493,11 +489,32 @@ def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, mu
         return response
 
     @app.get("/manifest.json")
-    async def get_manifest():
-        manifest_file = os.path.join(static_dir, "manifest.json")
-        if os.path.exists(manifest_file):
-            return FileResponse(manifest_file, media_type="application/manifest+json")
-        return JSONResponse({"status": "error", "message": "manifest.json not found"}, status_code=404)
+    async def get_manifest(request: Request, lang: str = ""):
+        cfg = load_config()
+        is_authed = is_request_authenticated(request, cfg)
+        acc_key = get_access_key(cfg) if is_authed else ""
+        start_url = f"/cam/{acc_key}?pwa=1" if acc_key else "/app?source=pwa"
+        accept_lang = (lang or request.headers.get("accept-language", "")).lower()
+        is_en = accept_lang.startswith("en") or (not accept_lang.startswith("vi") and cfg.get("language") == "en")
+        manifest_data = {
+            "name": "BabyGuard AI — Local Infant Safety & Sleep Monitor" if is_en else "BabyGuard AI — Giám Sát An Toàn & Giấc Ngủ Cho Bé",
+            "short_name": "BabyGuard AI",
+            "description": "100% On-Device AI Infant Safety, Contactless Breathing & Sleep Monitor" if is_en else "Trợ lý AI cục bộ giám sát an toàn và theo dõi giấc ngủ bé yêu 24/7",
+            "start_url": start_url,
+            "scope": "/",
+            "display": "standalone",
+            "background_color": "#09090B",
+            "theme_color": "#09090B",
+            "orientation": "portrait-primary",
+            "icons": [
+                {"src": "/static/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+                {"src": "/static/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+                {"src": "/static/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+            ],
+            "categories": ["lifestyle", "utilities"]
+        }
+        return JSONResponse(manifest_data, media_type="application/manifest+json", headers={"Cache-Control": "no-store"})
+
 
     @app.get("/.well-known/assetlinks.json")
     async def get_assetlinks():
@@ -1093,7 +1110,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             "latest_version": remote_info.get("version", current_v) if remote_info else current_v,
             "release_date": remote_info.get("release_date", "") if remote_info else "",
             "features": remote_info.get("features", []) if remote_info else [],
-            "download_url": remote_info.get("download_url", "https://babyguard.site/#download") if remote_info else "https://babyguard.site/#download"
+            "download_url": (__import__("auto_updater").select_platform_installer_url(remote_info) if remote_info else "https://babyguard.site/#download")
         }
 
     @app.post("/api/system/perform_update")
@@ -1101,102 +1118,17 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
-        git_dir = os.path.join(BASE_DIR, ".git")
-        if os.path.exists(git_dir):
-            try:
-                proc = subprocess.run(
-                    ["git", "pull", "origin", "main"],
-                    cwd=BASE_DIR,
-                    capture_output=True,
-                    text=True,
-                    timeout=30
-                )
-                if proc.returncode == 0:
-                    return {
-                        "success": True,
-                        "method": "git",
-                        "message": "Đã cập nhật hệ thống thành công qua Git! Vui lòng khởi động lại BabyGuard để áp dụng bản mới."
-                    }
-                else:
-                    return {"success": False, "message": f"Lỗi Git: {proc.stderr[:100]}"}
-            except Exception as e:
-                return {"success": False, "message": f"Lỗi khi thực hiện git pull: {str(e)}"}
+        from auto_updater import AutoUpdateWorker, select_platform_installer_url
+        worker = AutoUpdateWorker(base_dir=BASE_DIR, alert_manager=alert_manager)
+        remote_info = worker.fetch_remote_manifest() or {}
+        ok, msg = worker.apply_update(remote_info)
+        return {
+            "success": ok,
+            "method": "installer",
+            "message": msg,
+            "download_url": select_platform_installer_url(remote_info),
+        }
 
-        download_candidates = [
-            "https://babyguard.site/download/BabyGuard_AI.zip",
-            "https://cam.babyguard.site/download/BabyGuard_AI.zip",
-            "https://babyguard.site/download/desktop-app",
-            "https://raw.githubusercontent.com/nvtthanh11/Babyguard/main/dist/BabyGuard_AI_v2.0_Commercial.zip"
-        ]
-
-        resp = None
-        target_url = ""
-        for url in download_candidates:
-            try:
-                r = requests.get(url, timeout=90, stream=True)
-                if r.status_code == 200:
-                    resp = r
-                    target_url = url
-                    break
-            except Exception:
-                continue
-
-        if not resp:
-            return {"success": False, "message": "Không thể kết nối máy chủ babyguard.site để tải bản cập nhật."}
-
-        try:
-            temp_zip_path = os.path.join(BASE_DIR, "babyguard_update_temp.zip")
-            with open(temp_zip_path, "wb") as f:
-                for chunk in resp.iter_content(chunk_size=65536):
-                    if chunk:
-                        f.write(chunk)
-
-            PROTECTED_ITEMS = {
-                "config.json", ".babyguard_license_state", "sleep_data.json",
-                "daily_delta_log.json", "baby_growth.json", "baby_growth_ai.json",
-                "baby_vaccines.json", "sepay_transactions.json", "recordings",
-                "snapshots", "moments", "logs", ".venv", "venv"
-            }
-
-            real_base_dir = os.path.realpath(BASE_DIR)
-            with zipfile.ZipFile(temp_zip_path, 'r') as zip_ref:
-                for member in zip_ref.namelist():
-                    norm = member.replace("\\", "/").strip("/")
-                    parts = [p for p in norm.split('/') if p]
-                    if not parts or ".." in parts or parts[0] in PROTECTED_ITEMS:
-                        continue
-                    if parts[0] in ("BabyGuard_AI_v2.0_Commercial", "BabyGuard_Windows", "app_core"):
-                        if len(parts) > 1 and parts[1] in PROTECTED_ITEMS:
-                            continue
-                        rel_sub = "/".join(parts[1:])
-                        if not rel_sub:
-                            continue
-                        target_file = os.path.join(BASE_DIR, rel_sub)
-                    else:
-                        target_file = os.path.join(BASE_DIR, norm)
-
-                    real_target = os.path.realpath(target_file)
-                    if os.path.commonpath([real_base_dir, real_target]) != real_base_dir:
-                        print(f"[OTA] 🚫 Chặn đường dẫn không hợp lệ (Zip Slip): {member}")
-                        continue
-
-                    if member.endswith("/"):
-                        os.makedirs(real_target, exist_ok=True)
-                    else:
-                        os.makedirs(os.path.dirname(real_target), exist_ok=True)
-                        with zip_ref.open(member) as src, open(real_target, "wb") as dst:
-                            shutil.copyfileobj(src, dst)
-
-            if os.path.exists(temp_zip_path):
-                os.remove(temp_zip_path)
-
-            return {
-                "success": True,
-                "method": "ota_zip",
-                "message": "Đã nâng cấp hệ thống thành công từ babyguard.site! Toàn bộ dữ liệu cữ ngủ & bản quyền được bảo toàn 100%."
-            }
-        except Exception as e:
-            return {"success": False, "message": f"Lỗi cập nhật: {str(e)}"}
 
     @app.get("/api/tunnel-status")
     def get_tunnel_status():
@@ -3265,7 +3197,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         }
 
     @app.get("/api/health/doctor-report", response_class=HTMLResponse)
-    def get_doctor_visit_report(request: Request):
+    def get_doctor_visit_report(request: Request, lang: str = ""):
         """Xuất Hồ sơ Sức khỏe 1 trang chuẩn in A4 / Lưu PDF khi đưa bé đi khám Bác sĩ Nhi."""
         import baby_profile, pediatric_insights
         cfg = load_config()
@@ -3293,6 +3225,58 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             trend_7d=trend_7d,
             wonder_week=wonder,
         )
+        req_lang = (lang or "").strip().lower()
+        if not req_lang:
+            cfg_lang = cfg.get("language", "")
+            if cfg_lang is True or str(cfg_lang).lower() == "en":
+                req_lang = "en"
+            elif request.headers.get("accept-language", "").lower().startswith("en"):
+                req_lang = "en"
+        if req_lang == "en":
+            en_replacements = [
+                ("HỒ SƠ THEO DÕI SỨC KHỎE NHI KHOA TẠI NHÀ", "PEDIATRIC HOME WELLNESS & CLINICAL SBAR SUMMARY"),
+                ("Tài liệu tóm tắt diễn biến tại nhà hỗ trợ Bác sĩ Nhi khoa", "Longitudinal Home Monitoring Summary for Pediatrician Review (WHO IMCI / AAP Bright Futures)"),
+                ("In Hồ Sơ A4 / Lưu PDF", "Print A4 / Save PDF"),
+                ("SÀNG LỌC DẤU HIỆU CỜ ĐỎ CẤP TÍNH (WHO IMCI)", "ACUTE RED-FLAG SCREENING (WHO IMCI REFERENCE)"),
+                ("Chưa ghi nhận dấu hiệu cờ đỏ cấp tính trong 24 giờ qua", "No acute red-flag indicators recorded in the past 24 hours"),
+                ("1. NHÂN TRẮC & TĂNG TRƯỞNG (WHO)", "1. ANTHROPOMETRY & WHO GROWTH"),
+                ("2. HÔ HẤP & THÂN NHIỆT (24H)", "2. RESPIRATION & TEMPERATURE (24H)"),
+                ("3. DINH DƯỠNG & BÀI TIẾT (24H)", "3. INTAKE & OUTPUT (24H)"),
+                ("4. TIÊM CHỦNG & PHÁT TRIỂN", "4. IMMUNIZATION & DEVELOPMENT"),
+                ("DIỄN BIẾN DỌC 10 NGÀY GẦN NHẤT", "10-DAY LONGITUDINAL TREND"),
+                ("Ngày", "Date"),
+                ("Tổng Ngủ", "Total Sleep"),
+                ("Nhịp Thở TB", "Avg Resp (BPM)"),
+                ("Ho", "Cough"),
+                ("Sặc / Trớ", "Choke / Spit-up"),
+                ("Nghiêng Đầu 3D (T/G/P)", "3D Head Tilt (L/C/R)"),
+                ("GHI CHÚ ĐÁNH GIÁ & CHỈ ĐỊNH CỦA BÁC SĨ NHI KHOA", "PEDIATRICIAN ASSESSMENT & CLINICAL NOTES"),
+                ("Chữ ký Bác sĩ", "Physician Signature"),
+                ("Họ tên bé:", "Infant Name:"),
+                ("Tuổi chính xác:", "Exact Age:"),
+                ("Nhóm tuổi lâm sàng:", "Clinical Age Group:"),
+                ("Ngày xuất hồ sơ:", "Report Generated:"),
+                ("Cân nặng:", "Weight:"),
+                ("Chiều cao:", "Length/Height:"),
+                ("Nhịp thở trung bình:", "Mean Resp Rate:"),
+                ("Ngưỡng tham chiếu WHO:", "WHO Reference Range:"),
+                ("Thân nhiệt gần nhất:", "Latest Temp:"),
+                ("Số cữ bú / ăn:", "Feedings (24h):"),
+                ("Số tã ướt / bẩn:", "Wet / Soiled Diapers:"),
+                ("Tiến độ tiêm chủng:", "Vaccination Progress:"),
+                ("Mũi sắp tới / quá hạn:", "Due / Overdue Doses:"),
+                ("tháng", "months"),
+                ("ngày", "days"),
+                ("lần", "times"),
+                ("giờ", "hrs"),
+                ("nhịp/phút", "breaths/min"),
+                ("Bình thường", "Normal"),
+                ("Chưa ghi nhận", "Not recorded"),
+                ("Lưu ý miễn trừ y tế:", "Medical Disclaimer:"),
+                ("không phải thiết bị y tế chẩn đoán", "is a home wellness monitoring tool, NOT a diagnostic medical device"),
+            ]
+            for vi_s, en_s in en_replacements:
+                html = html.replace(vi_s, en_s)
         return HTMLResponse(content=html)
 
     @app.post("/api/security/rotate-access-key")
