@@ -13,10 +13,8 @@
   4. 3D head-tilt left/center/right ratio tracking (AAP positional plagiocephaly / flat-head prevention reference).
   5. 1-Click 1-Page A4 Pediatrician Visit Summary (WHO IMCI / AAP Bright Futures / SBAR format) compiling 10 days of sleep, respiration, night coughs, feeding, and WHO growth percentiles.
   6. 1-Tap iPhone & Android Home-Screen PWA Viewer protected by a per-device 128-bit cryptographic access key + instant Telegram photo alerts.
-- **Pricing & Free Trial:**
-  - **14-Day Full AI Free Trial:** $0 (no credit card required).
-  - **Standard Camera Mode:** Free Forever ($0) even if never upgraded.
-  - **Lifetime Pro License (One-Time Payment, $0/month):** **$29 USD** (Global) / **49,000 VND** (Vietnam domestic), backed by a **30-day 100% money-back guarantee**.
+- **Availability:**
+  - **Free Trial Download (macOS .DMG & Windows .EXE):** $0 — no account signup and no credit card required; zero monthly cloud subscription fees.
 - **Direct Installer Downloads (v3.1.1):**
   - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.1/BabyGuard_AI_v3.1.1_Mac_AppleSilicon.dmg
   - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.1/BabyGuard_AI_v3.1.1_Windows.exe

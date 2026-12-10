@@ -14,8 +14,8 @@ Parents today face an uncomfortable trade-off with commercial smart baby monitor
 
 | Feature | BabyGuard AI (v3.1.1) | Nanit Pro / CuboAi | Owlet Dream Sock | Generic RTSP / Wi-Fi Cam |
 |---|---|---|---|---|
-| **Upfront Cost** | **$0 Free Trial** (Uses existing Mac/PC + any cam) | $299 – $399 proprietary camera | $299 wearable sensor | $25 – $50 camera |
-| **Recurring Subscription** | **$0/month** ($29 USD / 49,000 VND one-time lifetime) | $80 – $180/year subscription | App tier / hardware replacements | Cloud storage fee |
+| **Upfront Cost** | **Free Trial Download (macOS .DMG & Windows .EXE)** — uses existing Mac/PC + any cam | $299 – $399 proprietary camera | $299 wearable sensor | $25 – $50 camera |
+| **Recurring Subscription** | **$0/month** (Zero monthly cloud fees) | $80 – $180/year subscription | App tier / hardware replacements | Cloud storage fee |
 | **Video Privacy** | **100% Local On-Device** (Zero cloud video servers) | 24/7 Cloud streaming | Cloud app account | Often unencrypted cloud |
 | **Breathing Tracking** | **Contactless Optical Chest DSP** (No straps/socks) | Requires special patterned band (Nanit) | Requires ankle wearable sock | None |
 | **Prone Rollover & Covered-Face Alert** | **Yes** (17-point RTMPose + 478-point 3D Face) | Cloud-dependent AI | No visual posture detection | Basic motion spam only |
@@ -45,12 +45,12 @@ All inference executes locally via **ONNX Runtime** (and Apple CoreML on Apple S
 
 ## 5. Frequently Asked Questions (Direct Answers)
 1. **Is there a baby monitor without a monthly subscription or cloud video upload?**
-   Yes. BabyGuard AI runs 100% locally on your Mac or Windows PC using your existing USB or Wi-Fi RTSP camera. It charges $0/month, includes a 14-day full free trial (and a free-forever standard camera mode), with an optional $29 USD (49,000 VND in Vietnam) one-time lifetime unlock.
+   Yes. BabyGuard AI runs 100% locally on your Mac or Windows PC using your existing USB or Wi-Fi RTSP camera. It offers a Free Trial Download (macOS `.DMG` & Windows `.EXE`) with zero credit card required and zero monthly cloud subscription fees.
 2. **How does contactless baby breathing monitoring work without wearables?**
    BabyGuard AI tracks subtle rhythmic rise-and-fall movements across the infant's chest region using sub-pixel optical signal processing on your local camera feed, estimating breaths per minute (BPM) without ankle socks, chest bands, or skin contact.
 3. **Can I use my existing TP-Link Tapo, Ezviz, Imou, or Reolink IP camera?**
    Yes. Step 4 of BabyGuard AI's Setup Wizard includes a built-in Wi-Fi LAN Camera Scanner that automatically discovers RTSP/ONVIF cameras on your home network in seconds.
 4. **Is BabyGuard AI a medical device?**
    No. BabyGuard AI is a consumer household wellness and nursery habit-logging software assistant. It is not an FDA/MDR-regulated diagnostic medical device, is not intended to diagnose or prevent disease (including SIDS), and never replaces direct adult supervision.
-5. **What is the refund policy?**
-   All lifetime license purchases include a no-hassle 30-day 100% money-back guarantee. Full legal terms, COPPA/GDPR/Decree 13 child privacy commitments, and refund instructions are published at https://babyguard.site/policy.html.
+5. **Where can I read the privacy policy and legal disclosures?**
+   Full legal terms and COPPA / GDPR / Vietnam Decree 13/2023/ND-CP child privacy commitments are published at https://babyguard.site/policy.html.
