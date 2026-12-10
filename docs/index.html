@@ -264,12 +264,6 @@
           <span id="langText" class="font-mono text-[11px]">VI</span>
         </button>
 
-        <!-- ADMIN LINK -->
-        <a href="/admin.html" class="hidden md:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/[0.03] hover:bg-white/[0.08] text-white/50 hover:text-white text-[11px] font-mono transition border border-white/[0.06]" title="Trung tâm quản trị nội dung website">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-          <span>Admin</span>
-        </a>
-
         <button onclick="openDownloadModal()" class="hidden xs:inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white hover:bg-neutral-200 text-black font-semibold text-xs transition active:scale-95 shadow-sm">
           <span data-i18n="nav_download">Tải Về Ngay</span>
         </button>
@@ -2154,10 +2148,10 @@
             <li><a href="/policy.html#medical-disclaimer" class="hover:text-white transition">Khuyến Cáo Y Tế & Miễn Trừ Trách Nhiệm</a></li>
             <li><a href="/policy.html#privacy-policy" class="hover:text-white transition">Chính Sách Bảo Mật Trẻ Em (Nghị định 13/2023)</a></li>
             <li><a href="/policy.html#terms-of-service" class="hover:text-white transition">Điều Khoản Cấp Phép Bản Quyền (EULA)</a></li>
+            <li><a href="/policy.html#refund-policy" class="hover:text-white text-emerald-400 font-medium transition">Chính Sách Thanh Toán & Hoàn Tiền 30 Ngày</a></li>
             <li><a href="/policy.html#support-policy" class="hover:text-white transition">Cam Kết Dịch Vụ & Hỗ Trợ Kỹ Thuật</a></li>
             <li><a href="/policy.html#system-requirements" class="hover:text-white transition">Yêu Cầu Cấu Hình Thiết Bị Tối Thiểu</a></li>
-            <li><a href="/admin.html" class="hover:text-white text-blue-400 font-mono transition">⚙️ Trung Tâm Quản Trị (Admin Studio)</a></li>
-            <li><a href="https://t.me/nvtthanh11" target="_blank" class="hover:text-white transition">Kênh hỗ trợ kỹ thuật Telegram 24/7</a></li>
+            <li><a href="https://t.me/nvtthanh11" target="_blank" rel="noopener" class="hover:text-white transition">Kênh hỗ trợ kỹ thuật Telegram 24/7</a></li>
           </ul>
         </div>
 
@@ -2171,6 +2165,7 @@
           <a href="/policy.html#medical-disclaimer" class="hover:text-white/70 transition">Miễn Trừ Y Tế</a>
           <a href="/policy.html#privacy-policy" class="hover:text-white/70 transition">Bảo Mật Quyền Riêng Tư</a>
           <a href="/policy.html#terms-of-service" class="hover:text-white/70 transition">Điều Khoản EULA</a>
+          <a href="/policy.html#refund-policy" class="hover:text-white/70 transition">Hoàn Tiền 30 Ngày</a>
           <a href="/policy.html#support-policy" class="hover:text-white/70 transition">Hỗ Trợ Kỹ Thuật</a>
           <a href="/policy.html#system-requirements" class="hover:text-white/70 transition">Cấu Hình</a>
         </div>
@@ -3003,7 +2998,7 @@
               Trạm AI phát hiện bé lật úp, khóc, ngạt thở. Tự động kiểm tra và cài đặt toàn bộ thư viện cần thiết.
             </p>
             <div class="text-[10px] text-white/70 bg-[#0e1017]/80 p-2 rounded-lg">
-              📦 Bản cài đặt đầy đủ • Bấm đúp file .bat
+              📦 Bộ cài độc lập 1 file (.EXE) • Bấm đúp mở ngay
             </div>
           </div>
           <a href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.0/BabyGuard_AI_v3.1.0_Windows.exe" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 shadow-md shadow-blue-900/30 hover:from-blue-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 transition active:scale-95">
@@ -3026,7 +3021,7 @@
               Tối ưu chip Apple Silicon, siêu mát máy, tự cài đặt thư viện thiếu và mở ứng dụng.
             </p>
             <div class="text-[10px] text-white/70 bg-[#0e1017]/80 p-2 rounded-lg">
-              📦 Gói PKG tự động • 1-Click mở dùng
+              📦 Bộ cài chuẩn Apple (.DMG) • Kéo thả vào Applications
             </div>
           </div>
           <div class="space-y-1.5">
@@ -3051,7 +3046,7 @@
               Vừa xem từ xa, vừa làm Trạm AI nôi bé độc lập (tự phát hiện khóc/chuyển động, phát tiếng ồn trắng dỗ bé, gửi chuông báo Telegram) khi không có máy tính.
             </p>
             <div class="text-[10px] text-white/70 bg-[#0e1017]/80 p-2 rounded-lg">
-              📦 Dung lượng: 1.2 MB • Bấm tải là cài được ngay
+              📦 Không cần cài file rời • Quét QR tạo Icon 1 chạm
             </div>
           </div>
           <a href="#download" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 shadow-md shadow-emerald-900/30 hover:from-emerald-500 text-white font-bold text-xs text-center shadow flex items-center justify-center gap-1.5 transition active:scale-95">
@@ -3153,6 +3148,20 @@
       ["Chỉ 49.000đ — Sở Hữu Trọn Đời Không Phí Tháng", "Only $29 One-Time — Lifetime License, Zero Monthly Fees"],
       ["Chỉ $29 — Sở Hữu Trọn Đời Không Phí Tháng", "Only $29 One-Time — Lifetime License, Zero Monthly Fees"],
       ["Bản Quyền Vĩnh Viễn BabyGuard AI", "BabyGuard AI Lifetime Commercial License"],
+      ["Chính Sách & Pháp Lý", "Legal & Policies"],
+      ["Khuyến Cáo Y Tế & Miễn Trừ Trách Nhiệm", "Medical & Safety Disclaimer"],
+      ["Chính Sách Bảo Mật Trẻ Em (Nghị định 13/2023)", "Child Data Privacy Policy (Zero-Cloud / COPPA / GDPR)"],
+      ["Điều Khoản Cấp Phép Bản Quyền (EULA)", "End-User License Agreement (EULA)"],
+      ["Chính Sách Thanh Toán & Hoàn Tiền 30 Ngày", "Pricing & 30-Day Refund Policy"],
+      ["Cam Kết Dịch Vụ & Hỗ Trợ Kỹ Thuật", "Technical Support & SLA"],
+      ["Yêu Cầu Cấu Hình Thiết Bị Tối Thiểu", "Minimum System Requirements"],
+      ["Kênh hỗ trợ kỹ thuật Telegram 24/7", "24/7 Technical Support via Telegram"],
+      ["Miễn Trừ Y Tế", "Medical Disclaimer"],
+      ["Bảo Mật Quyền Riêng Tư", "Privacy Policy"],
+      ["Điều Khoản EULA", "Terms & EULA"],
+      ["Hoàn Tiền 30 Ngày", "30-Day Refund Policy"],
+      ["Hỗ Trợ Kỹ Thuật", "Support"],
+      ["Cấu Hình", "System Specs"],
       ["Đóng", "Close"]
     ];
 
