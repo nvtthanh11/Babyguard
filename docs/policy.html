@@ -8,6 +8,29 @@
   <meta name="supported-color-schemes" content="dark">
   <title>Điều Khoản Dịch Vụ, Bảo Mật & Chính Sách Hoàn Tiền | BabyGuard AI</title>
   <meta name="description" content="Chính sách bảo vệ dữ liệu trẻ em theo Nghị định 13/2023/NĐ-CP, COPPA & GDPR, kiến trúc On-Device Edge AI, miễn trừ y tế, bản quyền EULA và chính sách hoàn tiền 100% trong 30 ngày của BabyGuard AI.">
+  <link rel="canonical" href="https://babyguard.site/policy.html">
+  <link rel="alternate" hreflang="vi" href="https://babyguard.site/policy.html?lang=vi">
+  <link rel="alternate" hreflang="en" href="https://babyguard.site/policy.html?lang=en">
+  <link rel="alternate" hreflang="x-default" href="https://babyguard.site/policy.html?lang=en">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://babyguard.site/policy.html">
+  <meta property="og:title" content="Terms of Service, Child Privacy & 30-Day Refund Policy | BabyGuard AI">
+  <meta property="og:description" content="100% On-Device Zero-Cloud Edge AI child privacy policy (COPPA, GDPR Art. 8, Vietnam Decree 13/2023), non-medical disclaimer, EULA, and 30-day 100% money-back guarantee.">
+  <meta property="og:image" content="https://babyguard.site/assets/og-babyguard-en.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "BabyGuard AI Legal Terms, Child Data Privacy & 30-Day Refund Policy",
+    "url": "https://babyguard.site/policy.html",
+    "inLanguage": ["vi", "en"],
+    "isPartOf": {
+      "@type": "WebSite",
+      "name": "BabyGuard AI",
+      "url": "https://babyguard.site/"
+    }
+  }
+  </script>
   <link rel="icon" type="image/png" href="/icons/favicon.png">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 
@@ -69,7 +92,7 @@
 
   <!-- SECTION NAVIGATION -->
   <nav aria-label="Policy sections" class="sticky top-16 z-30 bg-[#0b0f17]/95 backdrop-blur border-b border-slate-800/80 py-2.5">
-    <ul class="max-w-4xl mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto no-scrollbar text-xs font-medium">
+    <ul id="policy-nav-list" class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-center gap-2 text-xs font-medium">
       <li>
         <a href="#medical-disclaimer" class="inline-block whitespace-nowrap px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition" data-i18n="tab_1">
           1. Miễn Trừ Y Tế
@@ -86,7 +109,7 @@
         </a>
       </li>
       <li>
-        <a href="#refund-policy" class="inline-block whitespace-nowrap px-3 py-1.5 rounded-lg bg-emerald-950/60 hover:bg-emerald-900/60 text-emerald-300 hover:text-white border border-emerald-700/50 transition" data-i18n="tab_4">
+        <a href="#refund-policy" class="inline-block whitespace-nowrap px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition" data-i18n="tab_4">
           4. Thanh Toán & Hoàn Tiền 30 Ngày
         </a>
       </li>
@@ -547,6 +570,20 @@
         });
       }
       setLanguage(currentLang);
+      function syncActivePolicyPill() {
+        const hash = window.location.hash || "#medical-disclaimer";
+        document.querySelectorAll("#policy-nav-list a").forEach(a => {
+          const active = a.getAttribute("href") === hash;
+          a.className = active
+            ? "inline-block whitespace-nowrap px-3 py-1.5 rounded-lg bg-emerald-600 text-white border border-emerald-400/60 font-semibold transition shadow-sm"
+            : "inline-block whitespace-nowrap px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition";
+        });
+      }
+      window.addEventListener("hashchange", syncActivePolicyPill);
+      document.querySelectorAll("#policy-nav-list a").forEach(a => {
+        a.addEventListener("click", () => setTimeout(syncActivePolicyPill, 30));
+      });
+      syncActivePolicyPill();
     });
   </script>
 </body>

@@ -1,0 +1,56 @@
+# BabyGuard AI v3.1.1 — Complete Product, Architecture & Comparison Reference (`llms-full.txt`)
+
+## 1. Overview & Problem Solved
+Parents today face an uncomfortable trade-off with commercial smart baby monitors (such as Nanit Pro, CuboAi, or Owlet):
+1. **High Hardware + Mandatory Subscription Costs:** $299–$399 upfront hardware plus $80–$180/year recurring cloud subscriptions just to view sleep history or breathing insights.
+2. **Cloud Privacy & Security Risks:** Streaming 24/7 HD video and audio from an infant's bedroom to external cloud servers exposes families to account breaches, cloud outages, and third-party data collection.
+3. **Wearable Friction:** Wearable pulse-oximeter socks or clip-on straps can slip off during kicking, irritate sensitive infant skin, or cause false disconnection alarms at 3 AM.
+
+**BabyGuard AI** solves all three by turning hardware families already own — a MacBook, Mac mini, or Windows laptop/mini-PC paired with any standard USB webcam or existing RTSP/ONVIF Wi-Fi IP camera (TP-Link Tapo, Ezviz, Imou, Reolink, Hikvision, Amcrest) — into a **100% local, zero-cloud AI nursery guardian**.
+
+---
+
+## 2. Comparison: BabyGuard AI vs. Cloud Smart Baby Monitors
+
+| Feature | BabyGuard AI (v3.1.1) | Nanit Pro / CuboAi | Owlet Dream Sock | Generic RTSP / Wi-Fi Cam |
+|---|---|---|---|---|
+| **Upfront Cost** | **$0 Free Trial** (Uses existing Mac/PC + any cam) | $299 – $399 proprietary camera | $299 wearable sensor | $25 – $50 camera |
+| **Recurring Subscription** | **$0/month** ($29 USD / 49,000 VND one-time lifetime) | $80 – $180/year subscription | App tier / hardware replacements | Cloud storage fee |
+| **Video Privacy** | **100% Local On-Device** (Zero cloud video servers) | 24/7 Cloud streaming | Cloud app account | Often unencrypted cloud |
+| **Breathing Tracking** | **Contactless Optical Chest DSP** (No straps/socks) | Requires special patterned band (Nanit) | Requires ankle wearable sock | None |
+| **Prone Rollover & Covered-Face Alert** | **Yes** (17-point RTMPose + 478-point 3D Face) | Cloud-dependent AI | No visual posture detection | Basic motion spam only |
+| **REM Sleep Whimper Filter** | **Yes** (Filters 3s REM noises vs. sustained crying) | Basic sound threshold | None | Loud false alarms |
+| **1-Page Pediatrician Visit Summary** | **Yes** (1-click A4 PDF: 10-day sleep, BPM, cough, 3D head-tilt) | App-locked charts | App-locked charts | None |
+| **Works Offline When Internet Drops** | **Yes (100% Local LAN & On-Device AI)** | Degrades without cloud | Base station alarm only | Often loses smart alerts |
+
+---
+
+## 3. On-Device AI Stack & Commercial Open-Source Compliance
+All inference executes locally via **ONNX Runtime** (and Apple CoreML on Apple Silicon M1–M4) using commercially permissive models (`Apache-2.0` / `MIT` / `BSD`):
+- **Body & Posture Detection:** `YOLOX-Tiny` + `RTMPose-s` (17-keypoint infant pose estimation for supine vs. prone rollover and crib safe-zone boundary tracking).
+- **3D Facial & Covered-Face Analysis:** `YuNet ONNX` + `MediaPipe 3D FaceLandmarker` (478 3D landmarks for nose/mouth occlusion awareness and left/center/right 3D head-tilt balance for AAP positional flat-head prevention).
+- **Spatial Crib Depth Context:** `Depth Anything V2 Small ONNX`.
+- **Contactless Optical Respiration:** Sub-pixel optical thoracic movement digital signal processing (BPM trend within age-matched WHO reference bands).
+- **Nursery Acoustic Intelligence:** `Silero VAD` + `YAMNet ONNX` distinguishing infant crying, coughing, and choking sounds from ambient household noise and brief 3-second REM sleep whimpers.
+
+---
+
+## 4. Supported Platforms & System Requirements
+- **macOS Desktop Station:** macOS 12.0 Monterey or newer, Apple Silicon (M1, M2, M3, M4), 8 GB RAM, 1.5 GB disk space. Distributed as single drag-and-drop `.DMG` (`BabyGuard_AI_v3.1.1_Mac_AppleSilicon.dmg`).
+- **Windows Desktop Station:** Windows 10 or Windows 11 (64-bit), Intel Core i3 (6th Gen+) / AMD Ryzen 3+, 4 GB RAM minimum (8 GB recommended), 1.5 GB disk space. Distributed as standalone single-file `.EXE` (`BabyGuard_AI_v3.1.1_Windows.exe`) — zero Python setup required.
+- **Smartphone Parent Viewer (iPhone & Android):** Scan the QR code inside the desktop app to pin a 1-tap Progressive Web App (PWA) icon directly onto iOS Safari or Android Chrome Home Screen, pre-authenticated with a per-device 128-bit secret key (rotatable in 1 click). Instant photo/event alerts can also be pushed to parents' private Telegram chat.
+- **Supported Cameras:** Built-in laptop webcams, USB webcams, and built-in LAN auto-discovery for RTSP/ONVIF Wi-Fi IP cameras (Tapo, Ezviz, Imou, Hikvision, Dahua, Reolink, Amcrest).
+
+---
+
+## 5. Frequently Asked Questions (Direct Answers)
+1. **Is there a baby monitor without a monthly subscription or cloud video upload?**
+   Yes. BabyGuard AI runs 100% locally on your Mac or Windows PC using your existing USB or Wi-Fi RTSP camera. It charges $0/month, includes a 14-day full free trial (and a free-forever standard camera mode), with an optional $29 USD (49,000 VND in Vietnam) one-time lifetime unlock.
+2. **How does contactless baby breathing monitoring work without wearables?**
+   BabyGuard AI tracks subtle rhythmic rise-and-fall movements across the infant's chest region using sub-pixel optical signal processing on your local camera feed, estimating breaths per minute (BPM) without ankle socks, chest bands, or skin contact.
+3. **Can I use my existing TP-Link Tapo, Ezviz, Imou, or Reolink IP camera?**
+   Yes. Step 4 of BabyGuard AI's Setup Wizard includes a built-in Wi-Fi LAN Camera Scanner that automatically discovers RTSP/ONVIF cameras on your home network in seconds.
+4. **Is BabyGuard AI a medical device?**
+   No. BabyGuard AI is a consumer household wellness and nursery habit-logging software assistant. It is not an FDA/MDR-regulated diagnostic medical device, is not intended to diagnose or prevent disease (including SIDS), and never replaces direct adult supervision.
+5. **What is the refund policy?**
+   All lifetime license purchases include a no-hassle 30-day 100% money-back guarantee. Full legal terms, COPPA/GDPR/Decree 13 child privacy commitments, and refund instructions are published at https://babyguard.site/policy.html.

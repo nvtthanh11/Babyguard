@@ -1,0 +1,57 @@
+# BabyGuard AI — robots.txt (Google Search, Google AI Overviews & Global AI Search Crawlers)
+User-agent: *
+Allow: /
+Disallow: /admin.html
+Disallow: /api/
+
+# Google Search & Google AI Overviews / Gemini
+User-agent: Googlebot
+Allow: /
+Disallow: /admin.html
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin.html
+
+# OpenAI ChatGPT Search & GPTBot
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin.html
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin.html
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin.html
+
+# Perplexity AI Search
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin.html
+
+# Anthropic Claude Search
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin.html
+
+User-agent: anthropic-ai
+Allow: /
+Disallow: /admin.html
+
+# Apple Intelligence & Siri Search
+User-agent: Applebot
+Allow: /
+Disallow: /admin.html
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin.html
+
+# Bing / Copilot Search
+User-agent: Bingbot
+Allow: /
+Disallow: /admin.html
+
+Sitemap: https://babyguard.site/sitemap.xml
