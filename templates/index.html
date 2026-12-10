@@ -4556,17 +4556,155 @@
             ["Đang quét phòng bé...", "Scanning nursery..."]
         ];
 
+        const BG_EXTRA_EN_PHRASES = [
+            ["Đã cập nhật", "Updated"],
+            ["Không có trong nôi", "Out of Crib"],
+            ["Đang ngủ ngon", "Sleeping Safely"],
+            ["Nằm ngửa (An toàn)", "Supine (Safe)"],
+            ["Đang ngủ sâu", "Deep Sleep"],
+            ["Nôi trống", "Crib Empty"],
+            ["Ngoài nôi", "Out of Crib"],
+            ["Ngoài giường", "Out of Crib"],
+            ["Vùng đệm an toàn", "Safe Buffer Zone"],
+            ["Trái", "Left"],
+            ["Lên", "Up"],
+            ["Xuống", "Down"],
+            ["Phải", "Right"],
+            ["Về Nôi", "Center Crib"],
+            ["Sóng thở ổn định", "Stable chest wave"],
+            ["Đo dao động lồng ngực qua bộ lọc Butterworth (WHO 25–50 RPM).", "Optical thoracic respiration via Butterworth DSP filter (WHO 25–50 BPM)."],
+            ["Khóc:", "Cry:"],
+            ["Ho:", "Cough:"],
+            ["YAMNet ONNX bóc tách tiếng khóc, ho sặc & dỗ bé tự động.", "Local YAMNet ONNX classifies infant cry, cough/choke & auto-lullaby."],
+            ["Chu Kỳ Giấc Ngủ", "Sleep Cycle Analytics"],
+            ["Bé đang ngoài nôi hoặc được bế", "Baby is out of crib or being held"],
+            ["Bé đã rời nôi", "Out of Crib"],
+            ["liên tục", "continuous"],
+            ["Ngủ sâu:", "Deep Sleep:"],
+            ["Ngủ REM:", "REM Sleep:"],
+            ["Hôm nay:", "Today:"],
+            ["Giật mình:", "Startles:"],
+            ["Xem chi tiết tại tab", "View full report in"],
+            ["Giấc Ngủ AAP", "AAP Sleep Tab"],
+            ["Chưa gắn API", "No API Key"],
+            ["Đã gọi API:", "API Calls:"],
+            ["Hạn mức Free Pool:", "Free Pool Quota:"],
+            ["Giám sát Tracking:", "Tracking Audit:"],
+            ["Tự động khi rảnh", "Auto on Idle"],
+            ["Tự động kiểm tra & hiệu chỉnh khung Tracking AI Local, đánh giá cảnh báo và bảo vệ riêng tư.", "Optional background verification of local tracking framing & alert accuracy."],
+            ["Biểu đồ theo dõi trực quan (WHO / AAP)", "Real-Time Telemetry Charts (WHO / AAP)"],
+            ["In Hồ Sơ Bác Sĩ (A4)", "Print Doctor SBAR (A4)"],
+            ["Nhịp thở trực tiếp (lần/phút)", "Live Respiration (BPM)"],
+            ["Đang chờ bé nằm yên trong nôi để đo nhịp thở quang học...", "Tracking optical thoracic respiration while baby sleeps in crib..."],
+            ["Nghiêng đầu 3D (AAP)", "3D Head-Tilt Balance (AAP)"],
+            ["Chống bẹt đầu", "Flat-Head Prevention"],
+            ["Xu hướng 7 ngày: Ngủ & Ho", "7-Day Trend: Sleep & Coughs"],
+            ["Chu kỳ 07:00", "07:00 AM Cycle"],
+            ["Giờ ngủ (cột) • Số lần ho (đường)", "Sleep hours (bars) • Night coughs (line)"],
+            ["Dòng Sự Kiện & Cảnh Báo Gần Nhất", "Recent Nursery Events & Safety Log"],
+            ["Chưa có sự kiện nào gần đây.", "No safety alerts recorded recently — nursery is calm."],
+            ["1 Ngày 1 Câu Chuyện Cho Con", "Daily Bedtime Story & Bonding Guide"],
+            ["Đổi Truyện (AI)", "Next Story"],
+            ["Bài Học Nuôi Dưỡng EQ:", "Age-Matched Bonding Tip:"],
+            ["Thủ Thỉ Yêu Thương Bên Nôi:", "Gentle Bedside Whisper:"],
+            ["🛡️ BabyGuard AI • Phiên Bản Thương Mại (Commercial Hybrid Edition)", "🛡️ BabyGuard AI • Commercial Local-First Edition"],
+            ["BabyGuard AI • Phiên Bản Thương Mại (Commercial Hybrid Edition)", "BabyGuard AI • Commercial Local-First Edition"],
+            ["Hệ thống BabyGuard AI được thiết kế hỗ trợ giám sát an toàn và ghi nhận thói quen sinh hoạt của trẻ (Wellness & Safety Monitor), không phải là thiết bị chẩn đoán y khoa chuyên dụng và không thay thế cho sự chăm sóc trực tiếp của phụ huynh.", "BabyGuard AI is a consumer infant wellness & nursery safety monitor, not a diagnostic medical device, and does not replace direct parental supervision."],
+            ["Tuyên bố miễn trừ trách nhiệm y tế:", "Wellness Disclaimer:"],
+            ["Khuyến Cáo Y Tế", "Medical Disclaimer"],
+            ["Bảo Mật Quyền Riêng Tư", "Privacy Policy"],
+            ["Điều Khoản Dịch Vụ", "Terms of Service"],
+            ["Hoàn Tiền", "30-Day Refund"],
+            ["Cấu Hình Tối Thiểu", "System Requirements"],
+            ["Kết Nối Điện Thoại Ba Mẹ", "Connect Parent Phone (iOS & Android)"],
+            ["Theo dõi nôi bé trực tiếp trên điện thoại Android, iPhone & iPad", "Watch your nursery live in 1 tap on iPhone, iPad & Android"],
+            ["Quét Mã QR", "Scan QR Code"],
+            ["Xem Từ Xa 4G", "Remote 4G/5G"],
+            ["Tải App ĐT", "1-Tap Phone Icon"],
+            ["WiFi Tại Nhà", "Home Wi-Fi (LAN)"],
+            ["Mạng 4G/5G", "Remote 4G/5G"],
+            ["Mở Camera điện thoại hoặc Zalo quét mã", "Point your iPhone or Android Camera at this QR Code"],
+            ["Kết nối trực tiếp qua mạng WiFi nội bộ gia đình (Siêu mượt, không tốn data 4G).", "Direct 100% local LAN stream over home Wi-Fi (ultra-low latency, zero cloud upload)."],
+            ["Đường link kết nối (Mã hóa bảo mật):", "Encrypted Pairing URL (128-Bit Secret Key):"],
+            ["Sao Chép", "Copy Link"],
+            ["3 Bước kết nối nhanh trên điện thoại:", "3 Quick Steps for 1-Tap Phone Access:"],
+            ["Mở ứng dụng", "Open the Camera app on iPhone or"],
+            ["trên điện thoại Android (hoặc Camera/Zalo trên iPhone).", "browser on Android."],
+            ["Hướng camera điện thoại quét", "Point your camera at the"],
+            ["Mã QR", "QR Code"],
+            ["ở trên.", "above."],
+            ["Điện thoại sẽ tự động kết nối và hiển thị camera nôi bé ngay lập tức!", "Tap 'Add to Home Screen' for instant 1-tap encrypted nursery viewing!"],
+            ["⚙️ Tùy chỉnh đổi máy chủ kết nối thủ công", "⚙️ Advanced Manual Host Settings"],
+            ["Tùy chỉnh đổi máy chủ kết nối thủ công", "Advanced Manual Host Settings"],
+            ["Lưu Link Thủ Công", "Save Host URL"],
+            ["Khôi Phục", "Reset Default"]
+        ];
+
+        const BG_DYNAMIC_EN_REGEX = [
+            [/^🌊\s*Ngủ sâu:$/, "Deep Sleep:"],
+            [/^✨\s*Ngủ REM:$/, "REM Sleep:"],
+            [/^⚡\s*Giật mình:$/, "Startles:"],
+            [/^←\s*Trái$/, "← Left"],
+            [/^↑\s*Lên$/, "↑ Up"],
+            [/^↓\s*Xuống$/, "↓ Down"],
+            [/^→\s*Phải$/, "→ Right"],
+            [/Sắp bước vào Tuần Khủng Hoảng #(\d+) \(còn (\d+) ngày\):.*/, "Upcoming Wonder Week Leap #$1 (in $2 days): Smooth Transitions"],
+            [/Đang trong Tuần Khủng Hoảng #(\d+) \(Tuần (\d+)\):.*/, "Active Wonder Week Leap #$1 (Week $2): Developmental Leap"],
+            [/Tuần nắng đẹp \(Tuần thứ (\d+)\).*/, "Sunny Week (Week $1) — Stable Temperament"],
+            [/Sáng (\d+)\s*•\s*(\d+)\s*dB/, "Lux $1 • $2 dB"],
+            [/Êm ái\s*•\s*Đầu:\s*Chính giữa\s*•\s*Ngáp:\s*(\d+)/, "Calm • Head: Centered • Yawns: $1"],
+            [/^(\d+(?:\.\d+)?)\s*phút$/, "$1 min"],
+            [/^(\d+)g\s*(\d+)p$/, "$1h $2m"],
+            [/^(\d+(?:\.\d+)?)\s*giờ$/, "$1 hrs"],
+            [/Phút\s*(\d+)\s*\/\s*(\d+)\s*\(Chu kỳ #(\d+)\)/, "Min $1 / $2 (Cycle #$3)"],
+            [/Phút\s*(\d+)\/(\d+)\s*của Chu kỳ\s*(\d+)\s*•\s*Ngủ sâu:\s*(\d+)%\s*\|\s*REM:\s*(\d+)%\s*•\s*Giật mình sinh lý:\s*(\d+)\s*lần\.?/, "Min $1/$2 of Cycle #$3 • Deep: $4% | REM: $5% • Startles: $6."],
+            [/^(\d+)\s*lần REM$/, "$1 REM twitches"],
+            [/^Đang dùng:\s*(.+)$/, "Model: $1"],
+            [/^(\d+)\s*lần \(1p qua\)\s*•\s*(\d+)\s*lần hôm nay$/, "$1 calls (1m) • $2 today"],
+            [/^(\d+\/\d+)\s*Model Free sẵn sàng$/, "$1 Free Models Ready"],
+            [/Trái\s*(\d+)%\s*•\s*Giữa\s*(\d+)%\s*•\s*Phải\s*(\d+)%/, "Left $1% • Center $2% • Right $3%"],
+            [/Giấc ngủ:\s*(\d+)g\s*(\d+)p/, "Nap: $1h $2m"]
+        ];
+
         function applyDeepDomTranslation(lang) {
+            window.currentLang = lang;
             const toEn = (lang === 'en');
-            // Update Doctor PDF link query param
             document.querySelectorAll('a[href^="/api/health/doctor-report"]').forEach(a => {
                 a.href = toEn ? '/api/health/doctor-report?lang=en' : '/api/health/doctor-report?lang=vi';
             });
             if (typeof window.syncPwaBannerLanguage === 'function') {
                 window.syncPwaBannerLanguage();
             }
+            if (toEn) {
+                document.querySelectorAll('input[placeholder]').forEach(inp => {
+                    const ph = inp.getAttribute('placeholder') || '';
+                    if (ph.includes('Mã 6 ký tự')) inp.setAttribute('placeholder', '6-char code on camera base');
+                    else if (ph.includes('Nhập')) inp.setAttribute('placeholder', 'Enter value...');
+                    else if (ph.includes('VD:')) inp.setAttribute('placeholder', ph.replace('VD:', 'e.g.'));
+                });
+                const stBadge = document.getElementById('story-theme-badge');
+                if (stBadge && /[àáạảãâăèéẹẻẽêìíịỉĩòóọỏõôơùúụủũưỳýỵỷỹđ]/i.test(stBadge.textContent)) stBadge.textContent = 'Bedtime Bonding: Gratitude & Family Warmth';
+                const stSrc = document.getElementById('story-source-text');
+                if (stSrc && stSrc.textContent.includes('Trích từ')) stSrc.textContent = "Adapted from: 'The Giving Tree' (Shel Silverstein)";
+                const stTit = document.getElementById('story-title');
+                if (stTit && /[àáạảãâăèéẹẻẽêìíịỉĩòóọỏõôơùúụủũưỳýỵỷỹđ]/i.test(stTit.textContent)) stTit.textContent = 'The Giving Tree — A Lullaby of Unconditional Love';
+                const stQuo = document.getElementById('story-quote');
+                if (stQuo && /[àáạảãâăèéẹẻẽêìíịỉĩòóọỏõôơùúụủũưỳýỵỷỹđ]/i.test(stQuo.textContent)) stQuo.textContent = '"A calm, loving voice at bedtime is the safest harbor for an infant’s growing mind."';
+                const stCon = document.getElementById('story-content');
+                if (stCon && /[àáạảãâăèéẹẻẽêìíịỉĩòóọỏõôơùúụủũưỳýỵỷỹđ]/i.test(stCon.textContent)) {
+                    stCon.innerHTML = '<p>Once upon a peaceful green hill stood a warm apple tree who loved a little child unconditionally. Every afternoon, the child rested under the gentle rustle of its leaves and drifted into safe, restful sleep.</p>';
+                }
+                const stLes = document.getElementById('story-parenting-lesson');
+                if (stLes && /[àáạảãâăèéẹẻẽêìíịỉĩòóọỏõôơùúụủũưỳýỵỷỹđ]/i.test(stLes.textContent)) {
+                    stLes.innerHTML = '<p>1. Harvard Serve-and-Return Bonding: Gentle eye contact (20–30 cm) and soft, rhythmic parentese speech build secure infant attachment before sleep.</p><p>2. Daytime Tummy Time: Practice supervised tummy time (20–40 min/day across short sessions) to support neck strength and symmetrical head shape.</p>';
+                }
+                const stTalk = document.getElementById('story-baby-talk');
+                if (stTalk && /[àáạảãâăèéẹẻẽêìíịỉĩòóọỏõôơùúụủũưỳýỵỷỹđ]/i.test(stTalk.textContent)) {
+                    stTalk.textContent = '"Rest softly little one — Mom and Dad are right beside you. Breathe gently and drift into peaceful sleep."';
+                }
+            }
 
-            // Walk leaf text nodes safely without touching scripts/styles/icons
+            const allPhrases = BG_BILINGUAL_PHRASES.concat(BG_EXTRA_EN_PHRASES);
             const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
             let node;
             while ((node = walker.nextNode())) {
@@ -4577,14 +4715,26 @@
                 const raw = node.nodeValue;
                 if (!raw || !raw.trim()) continue;
                 const trimmed = raw.trim();
-                for (let i = 0; i < BG_BILINGUAL_PHRASES.length; i++) {
-                    const [viStr, enStr] = BG_BILINGUAL_PHRASES[i];
+                let matched = false;
+                for (let i = 0; i < allPhrases.length; i++) {
+                    const [viStr, enStr] = allPhrases[i];
                     if (toEn && trimmed === viStr) {
                         node.nodeValue = raw.replace(viStr, enStr);
+                        matched = true;
                         break;
                     } else if (!toEn && trimmed === enStr) {
                         node.nodeValue = raw.replace(enStr, viStr);
+                        matched = true;
                         break;
+                    }
+                }
+                if (!matched && toEn) {
+                    for (let r = 0; r < BG_DYNAMIC_EN_REGEX.length; r++) {
+                        const [rx, rep] = BG_DYNAMIC_EN_REGEX[r];
+                        if (rx.test(trimmed)) {
+                            node.nodeValue = trimmed.replace(rx, rep);
+                            break;
+                        }
                     }
                 }
             }
@@ -10998,6 +11148,7 @@
         // Monochrome Luxury Runtime Sanitizer: strips dynamically injected colored emojis
         const EMOJI_RE = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]+/gu;
         function enforceMonochromeUI() {
+            if ((window.currentLang || localStorage.getItem('babyguard_lang')) === 'en' && typeof window.applyDeepDomTranslation === 'function') { try { window.applyDeepDomTranslation('en'); } catch (e) {} }
             const textIds = [
                 'v3-wonder-pill', 'v3-env-pill', 'v3-face3d-pill', 'v3-cry-pill',
                 'ptz-status-label', 'vital-box1-label', 'vital-box2-label', 'vital-box4-label',
