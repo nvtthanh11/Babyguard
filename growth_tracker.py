@@ -425,7 +425,15 @@ class GrowthTracker:
         """Tự động sinh nhận định lâm sàng chuẩn WHO tức thì theo số đo mới nhất của bé."""
         latest = self.get_latest_record()
         if not latest:
-            return self.get_latest_ai_analysis()
+            return {
+                "has_analysis": False,
+                "summary": f"Chưa có số đo cân nặng & chiều cao của {baby_name}. Ba mẹ hãy nhập số đo đầu tiên để đối chiếu biểu đồ chuẩn WHO nhé!",
+                "tips": [
+                    "Cân bé vào buổi sáng trước cữ bú để có số đo chính xác và nhất quán.",
+                    "Cập nhật cân nặng, chiều dài và vòng đầu mỗi tháng để theo dõi đường bách phân vị WHO."
+                ],
+                "updated_at": date.today().strftime("%Y-%m-%d"),
+            }
 
         w = float(latest.get("weight_kg", 3.5))
         h = float(latest.get("height_cm", 52.0))

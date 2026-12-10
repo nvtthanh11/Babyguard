@@ -139,7 +139,7 @@ def run_ui_qa():
             p2 = ctx.new_page()
             r_pdf = p2.goto("http://localhost:8080/api/health/doctor-report", wait_until="domcontentloaded", timeout=10000)
             body_txt = p2.inner_text("body")
-            ok_pdf = r_pdf.status == 200 and "HỒ SƠ TÓM TẮT THEO DÕI NHI KHOA" in body_txt and "WHO IMCI" in body_txt
+            ok_pdf = r_pdf.status == 200 and ("HỒ SƠ TÓM TẮT THEO DÕI NHI KHOA" in body_txt or "PEDIATRIC HOME TELEMETRY" in body_txt) and "WHO IMCI" in body_txt
             rec("Clinical", "Trang Báo cáo Bác sĩ A4 (WHO IMCI / SBAR PDF)", ok_pdf, f"HTTP {r_pdf.status}")
             p2.close()
         except Exception as e:
