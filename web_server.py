@@ -2425,9 +2425,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
     @app.post("/api/license/self-activate")
     def self_activate_license(request: Request):
-        """Dành riêng cho tác giả/nhà phát triển: tự sinh và kích hoạt Master Lifetime Key cho máy hiện tại."""
-        if not is_local_request(request):
-            return JSONResponse({"error": "Forbidden: Local access only"}, status_code=403)
+        """Dành riêng cho môi trường phát triển nội bộ khi bật BABYGUARD_DEV_MODE=1."""
+        if os.environ.get("BABYGUARD_DEV_MODE") != "1" or not is_local_request(request):
+            return JSONResponse({"error": "Forbidden: Disabled in commercial release"}, status_code=403)
         mid = get_machine_fingerprint()
         key = generate_license_key(mid, tier="LIFETIME")
         cfg = load_config()
@@ -2797,6 +2797,8 @@ Start-Process "$destDir\\BabyGuard AI.bat"
 
     @app.post("/api/sepay/simulate-test-payment")
     def simulate_sepay_test_payment(request: Request):
+        if os.environ.get("BABYGUARD_DEV_MODE") != "1":
+            return JSONResponse({"error": "Disabled in commercial build"}, status_code=403)
         """Cho phép trải nghiệm luồng tự động kích hoạt tức thì 100% trong 1 click."""
         if not is_local_request(request):
             return JSONResponse({"error": "Forbidden: Local access only"}, status_code=403)
@@ -3301,6 +3303,13 @@ Start-Process "$destDir\\BabyGuard AI.bat"
                 ("Chưa có dữ liệu lịch sử nhiều ngày", "Multi-day longitudinal history accumulating"),
                 ("3. Ghi chú đánh giá &amp; Chỉ định của Bác sĩ Nhi khoa (Physician Assessment &amp; Plan)", "3. Pediatrician Assessment &amp; Clinical Plan"),
                 ("<b>Tuyên bố giới hạn y tế (Clinical Disclaimer):</b> Bản tóm tắt này được tổng hợp tự động từ hệ thống giám sát tại nhà BabyGuard AI (quang học không tiếp xúc, phân tích âm thanh và nhật ký phụ huynh) nhằm cung cấp dữ liệu tham chiếu hỗ trợ Bác sĩ chuyên khoa Nhi trong quá trình thăm khám. Hệ thống không phải là thiết bị y tế chẩn đoán và không thay thế khám lâm sàng trực tiếp.", "<b>Clinical Disclaimer:</b> This summary is automatically compiled by the on-device BabyGuard home nursery monitor (contactless optical chest tracking, acoustic analysis, and parent logs) as longitudinal reference context for your pediatrician. BabyGuard is a consumer wellness monitor, NOT a diagnostic medical device, and does not replace direct clinical examination."),
+                ("Đạt chuẩn trung vị WHO", "At WHO median"),
+                ("Đạt at WHO median WHO", "At WHO median"),
+                ("Nhẹ cân so với chuẩn WHO", "Below WHO reference"),
+                ("Vượt trên chuẩn WHO", "Above WHO reference"),
+                ("Rất tốt", "Optimal"),
+                ("Đang tích lũy dữ liệu tối thiểu 3–7 ngày để tạo đường chuẩn sinh học riêng của bé.", "Accumulating 3–7 days of baseline telemetry to establish your baby's personalized circadian reference."),
+                ("Đang tích lũy dữ liệu tối thiểu 3-7 ngày để tạo đường chuẩn sinh học riêng của bé.", "Accumulating 3-7 days of baseline telemetry to establish your baby's personalized circadian reference."),
                 ("Chưa nhập", "Not entered"),
                 ("Đang cập nhật", "Updating"),
                 (" thg ", " mos "),

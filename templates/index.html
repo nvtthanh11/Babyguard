@@ -458,7 +458,7 @@
             <div class="min-w-0">
                 <div class="flex items-center gap-1.5">
                     <span class="font-semibold text-sm sm:text-[15px] tracking-tight text-zinc-50 whitespace-nowrap">BabyGuard<span class="text-emerald-400">.AI</span></span>
-                    <span class="hidden xl:inline-block text-[10px] uppercase font-medium tracking-wider bg-zinc-900 text-zinc-400 px-2 py-0.5 rounded-md border border-zinc-800 whitespace-nowrap">v3.0 Pro</span>
+                    <span class="hidden xl:inline-block text-[10px] uppercase font-medium tracking-wider bg-zinc-900 text-zinc-400 px-2 py-0.5 rounded-md border border-zinc-800 whitespace-nowrap">v3.1</span>
                 </div>
                 <p id="header-baby-subtitle" class="text-[11px] text-zinc-400 font-medium truncate max-w-[150px] sm:max-w-[220px]">Đang kết nối hồ sơ bé...</p>
             </div>
@@ -488,7 +488,7 @@
             <!-- 2. License Status Pill -->
             <button onclick="openLicenseModal()" id="header-license-btn" class="flex items-center gap-1.5 h-8 sm:h-9 px-2 sm:px-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-200 transition whitespace-nowrap" title="Bản quyền phần mềm BabyGuard AI">
                 <span id="header-license-icon" class="inline-flex items-center"><i data-lucide="key-round" class="w-3.5 h-3.5 text-zinc-300"></i></span>
-                <span id="header-license-text" class="hidden xl:inline">Bản quyền</span>
+                <span id="header-license-text" class="hidden sm:inline">Bản quyền</span>
             </button>
 
             <!-- 3. Music Icon -->
@@ -3268,11 +3268,8 @@
 
                     <!-- Sandbox Test & International Option -->
                     <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                        <button onclick="simulateSepayPaymentDemo()" class="flex-1 py-2 px-3 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 font-bold text-[11px] transition active:scale-95 flex items-center justify-center gap-1.5" title="Mô phỏng thanh toán thành công để xem quy trình tự động mở khóa tức thì">
-                            <span>🧪</span>
-                            <span>Thử Nghiệm Tự Động Kích Hoạt (Demo)</span>
-                        </button>
-                        <a href="https://buy.stripe.com/test_babyguard_lifetime" target="_blank" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-[11px] transition text-center flex items-center justify-center gap-1">
+                        
+                        <a href="https://babyguard.site/en/#pricing" target="_blank" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-[11px] transition text-center flex items-center justify-center gap-1">
                             <span>🌍</span>
                             <span>Quốc Tế ($29)</span>
                         </a>
@@ -3291,10 +3288,7 @@
                     <button onclick="activateLicenseKey()" id="lic-btn-activate" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 shadow-md hover:from-indigo-400 hover:to-purple-400 text-white shadow-lg shadow-indigo-500/20 transition active:scale-95">
                         ⚡ Kích Hoạt Bằng Key
                     </button>
-                    <button onclick="selfActivateAuthorLicense()" id="lic-btn-self-activate" class="py-2.5 px-4 rounded-xl font-bold text-xs bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 transition active:scale-95 flex items-center justify-center gap-1.5" title="Dành cho tác giả: Tự mở khóa bản quyền vĩnh viễn miễn phí cho máy này">
-                        <span>👑</span>
-                        <span>Kích Hoạt Tác Giả (Free)</span>
-                    </button>
+                    
                 </div>
             </div>
 
@@ -4380,7 +4374,7 @@
             for (const [btnId, key] of Object.entries(tabMap)) {
                 const el = document.getElementById(btnId);
                 if (el) {
-                    const span = el.querySelector('span:last-child');
+                    const span = el.querySelector('span:not([id])') || el.querySelector('span:first-of-type');
                     if (span) span.innerText = t(key);
                 }
             }
@@ -4498,7 +4492,68 @@
             ["Tối lý tưởng cho giấc ngủ đêm", "Ideal Dark Nursery"],
             ["Ánh sáng dịu nhẹ", "Soft Ambient Light"],
             ["Ánh sáng ban ngày rõ nét", "Clear Daylight"],
-            ["Mất tín hiệu camera", "Camera Disconnected"]
+            ["Mất tín hiệu camera", "Camera Disconnected"],
+            ["Kết Nối", "Connect Phone"],
+            ["Bản quyền", "License"],
+            ["Hiệu chuẩn góc Camera", "3D Crib Calibration"],
+            ["Ngoài nôi", "Out of Crib"],
+            ["Vùng đệm an toàn", "Safe Buffer Zone"],
+            ["Nói Với Bé", "Talk"],
+            ["Nói", "Talk"],
+            ["Nghe Phòng", "Listen"],
+            ["Nghe", "Listen"],
+            ["Chụp Ảnh", "Snapshot"],
+            ["Chụp", "Snapshot"],
+            ["Làm Mới", "Refresh"],
+            ["Tải Lại", "Reload"],
+            ["Toàn Màn", "Fullscreen"],
+            ["Tự Căn Nôi: Bật", "Auto-Crib: ON"],
+            ["Tự căn nôi: Bật", "Auto-Crib: ON"],
+            ["Tự Căn Nôi: Tắt", "Auto-Crib: OFF"],
+            ["Tự căn nôi: Tắt", "Auto-Crib: OFF"],
+            ["Chỉnh khung tay", "Manual Zone"],
+            ["Khung Nôi", "Safe Zone"],
+            ["Cam cố định (Không hỗ trợ xoay)", "Fixed Camera (No PTZ)"],
+            ["Cam cố định", "Fixed Camera"],
+            ["Tự xoay theo bé: Tắt", "Auto-Track: OFF"],
+            ["Tự xoay theo bé: Bật", "Auto-Track: ON"],
+            ["Ghi Nhận Y Tế Nhanh", "Quick Pediatric Care Log"],
+            ["1 chạm lưu sổ", "1-tap instant log"],
+            ["Bé Ho", "Cough"],
+            ["Sặc Sữa", "Choking"],
+            ["Trớ Sữa", "Spit-up"],
+            ["Cữ Bú", "Feeding"],
+            ["Ợ Hơi", "Burped"],
+            ["Thay Tã", "Diaper"],
+            ["Đo Nhiệt", "Temp"],
+            ["Hô Hấp", "Respiration"],
+            ["Âm Thanh", "Acoustics"],
+            ["Yên tĩnh", "Quiet Nursery"],
+            ["Chu Kỳ Giấc Ngủ", "Sleep Cycle Analytics"],
+            ["Đang ngủ", "Sleeping"],
+            ["Bé đang ngoài nôi hoặc được bế", "Baby is out of crib or being held"],
+            ["Ngủ sâu:", "Deep Sleep:"],
+            ["Ngủ REM:", "REM Sleep:"],
+            ["Hôm nay:", "Today:"],
+            ["Giật mình:", "Startles:"],
+            ["Cẩm Nang & Dòng Thời Gian Giấc Ngủ", "Sleep Timeline & AAP Pediatric Guide"],
+            ["Chuyên Gia Gemini AI", "Optional Cloud AI Verifier"],
+            ["Chưa gắn API", "No API Key"],
+            ["Kiểm tra API", "Test API"],
+            ["Sổ Đo WHO", "WHO Growth"],
+            ["Cập Nhật Ngay", "Update Now"],
+            ["Tự Động 49k (VietQR)", "VietQR (VN 49K)"],
+            ["Nhập Key Thủ Công", "Enter License Key"],
+            ["⚡ Kích Hoạt Bằng Key", "⚡ Activate License Key"],
+            ["Quốc Tế ($29)", "International ($29)"],
+            ["Đóng", "Close"],
+            ["Giấc Ngủ", "Sleep"],
+            ["Tiêm Chủng", "Vaccines"],
+            ["Tải App", "Phone QR"],
+            ["Cài Đặt", "Settings"],
+            ["Đang kết nối lại Camera...", "Waiting for Camera Feed..."],
+            ["Đang kết nối hồ sơ bé...", "Loading infant profile..."],
+            ["Đang quét phòng bé...", "Scanning nursery..."]
         ];
 
         function applyDeepDomTranslation(lang) {
@@ -4724,7 +4779,9 @@
                     badgeEl.innerText = (currentLang === 'en') ? 'Commercial Lifetime' : 'Bản Quyền Vĩnh Viễn';
                 }
                 if (expEl) expEl.innerText = (currentLang === 'en') ? 'Lifetime (Permanent)' : 'Vĩnh viễn';
-                if (headerBtn) headerBtn.innerText = (currentLang === 'en') ? 'Licensed' : 'Đã kích hoạt';
+                if (headerBtn) headerBtn.innerText = (currentLang === 'en') ? 'PRO Lifetime' : 'Bản Quyền PRO';
+                const hWrap = document.getElementById('header-license-btn');
+                if (hWrap) hWrap.className = 'flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition whitespace-nowrap';
                 if (autoPayBox) autoPayBox.classList.add('hidden');
                 if (autoActiveBanner) autoActiveBanner.classList.remove('hidden');
                 if (freeCamBanner) freeCamBanner.classList.add('hidden');
@@ -4999,6 +5056,8 @@
             if (!currentConfig || currentConfig.setup_completed === false) return;
             const wz = document.getElementById('app-setup-wizard');
             if (wz && !wz.classList.contains('hidden')) return;
+            const pm = document.getElementById('device-pairing-modal');
+            if (pm && !pm.classList.contains('hidden')) return;
 
             const modal = document.getElementById('vaccine-urgent-modal');
             if (!modal) return;
@@ -5689,7 +5748,7 @@
             // QR Code
             const qrImg = document.getElementById('wz-tele-qr-img');
             if (qrImg) {
-                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(deepLink)}&color=16-185-129&bgcolor=15-23-42`;
+                qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(deepLink)}&color=09-09-11&bgcolor=ff-ff-ff&margin=8`;
             }
 
             // Bắt đầu tự động kiểm tra mỗi 3 giây xem Ba mẹ đã quét QR bấm Start chưa
@@ -6008,8 +6067,12 @@
             } finally {
                 if (btn) btn.innerHTML = '<span>🚀 LƯU CẤU HÌNH & BẮT ĐẦU BẢO VỆ BÉ NGAY</span>';
             }
+            hasDismissedVaccineModalForCamera = true;
             closeSetupWizard();
             if (typeof fetchConfig === 'function') fetchConfig();
+            if (typeof fetchGrowthData === 'function') { try { fetchGrowthData(); } catch (e) {} }
+            if (typeof fetchDailyStory === 'function') { try { fetchDailyStory(); } catch (e) {} }
+            if (typeof fetchVaccineSchedule === 'function') { try { fetchVaccineSchedule(); } catch (e) {} }
             // Tự động mở Modal Kết Nối Điện Thoại (QR) để ba mẹ quét mã kết nối ngay!
             setTimeout(() => {
                 if (typeof openDevicePairingModal === 'function') {
@@ -9317,7 +9380,7 @@
                     const apkQr = document.getElementById('mhub-app-apk-qr');
                     if (apkQr) {
                         const apkDownloadUrl = window.location.origin + '/download/app.apk';
-                        apkQr.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(apkDownloadUrl)}&color=16-185-129&bgcolor=15-23-42`;
+                        apkQr.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(apkDownloadUrl)}&color=09-09-11&bgcolor=ff-ff-ff&margin=8`;
                     }
                 }
             } catch (e) {

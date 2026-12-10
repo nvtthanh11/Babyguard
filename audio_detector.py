@@ -731,14 +731,18 @@ class AudioCryDetector:
                             pass
         raise last_err or RuntimeError(f"Could not open audio device {dev_idx}")
 
-    def start(self):
-        if self.is_running:
+    def _init_hardware_stream(self):
+        if not self.is_running:
             return
-        self.is_running = True
-
-        candidates = self._rank_input_candidates(self.device_index)
+        try:
+            candidates = self._rank_input_candidates(self.device_index)
+        except Exception as e:
+            print(f"[AudioDetector] ⚠️ Không thể liệt kê thiết bị Micro: {e}")
+            candidates = []
         opened = False
         for idx, dev_info in candidates:
+            if not self.is_running:
+                return
             dev_name = str(dev_info.get("name", f"Device {idx}")).splitlines()[0]
             try:
                 stream, rate, ch = self._try_open_stream_on_device(idx, dev_info)
@@ -758,9 +762,17 @@ class AudioCryDetector:
             self.top_sound_label = "Chưa kết nối Micro"
             print("[AudioDetector] ⚠️ Không tìm thấy Micro khả dụng trên hệ thống — tiếp tục chạy ở chế độ chờ (Audio standby).")
 
-        self.worker_thread = threading.Thread(target=self._inference_loop, daemon=True)
+    def _startup_and_inference_loop(self):
+        self._init_hardware_stream()
+        self._inference_loop()
+
+    def start(self):
+        if self.is_running:
+            return
+        self.is_running = True
+        self.worker_thread = threading.Thread(target=self._startup_and_inference_loop, daemon=True)
         self.worker_thread.start()
-        print("[AudioDetector] Audio detector started.")
+        print("[AudioDetector] Audio detector started (async hardware init).")
 
     def stop(self):
         self.is_running = False

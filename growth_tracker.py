@@ -200,24 +200,8 @@ class GrowthTracker:
             except Exception:
                 self.records = []
         else:
-            # Tạo bản ghi mẫu ban đầu lúc sinh nếu chưa có
-            self.records = [
-                {
-                    "date": "2026-09-05",
-                    "weight_kg": 3.35,
-                    "height_cm": 50.0,
-                    "head_circ_cm": 34.5,
-                    "note": "Lúc chào đời"
-                },
-                {
-                    "date": "2026-10-05",
-                    "weight_kg": 4.60,
-                    "height_cm": 54.8,
-                    "head_circ_cm": 37.0,
-                    "note": "Cữ đầy tháng (1 tháng tuổi)"
-                }
-            ]
-            self._save()
+            # Khởi tạo danh sách trống sạch sẽ cho người dùng mới (không nạp số đo giả 2026-10-05)
+            self.records = []
 
     def _save(self):
         try:
@@ -282,7 +266,7 @@ class GrowthTracker:
         
         if not latest:
             return {
-                "needs_reminder": True,
+                "needs_reminder": False,
                 "reason": "Chưa có thông số cân nặng chiều cao ban đầu của bé.",
                 "days_since_last": 999
             }

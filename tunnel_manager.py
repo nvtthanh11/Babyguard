@@ -112,7 +112,14 @@ class TunnelManager:
                 continue
 
             named_config = os.path.expanduser("~/.cloudflared/config.yml")
+            _owns_bg_tunnel = False
             if os.path.exists(named_config):
+                try:
+                    _cfg_txt = open(named_config, "r", encoding="utf-8", errors="ignore").read()
+                    _owns_bg_tunnel = ("cam.babyguard.site" in _cfg_txt or "babyguard" in _cfg_txt)
+                except Exception:
+                    _owns_bg_tunnel = False
+            if _owns_bg_tunnel:
                 cmd = [self.cloudflared_bin, "tunnel", "run", "babyguard"]
                 print(f"[TunnelManager] 🌟 Đang kết nối Tên Miền Riêng babyguard.site: {' '.join(cmd)}")
                 try:

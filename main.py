@@ -62,6 +62,11 @@ MUSIC_DIR = os.path.join(RESOURCE_DIR, "music")
 SLEEP_DATA_PATH = os.path.join(BASE_DIR, "sleep_data.json")
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
 os.makedirs(LOGS_DIR, exist_ok=True)
+_MPL_DIR = os.path.join(BASE_DIR, "mpl_cache")
+os.makedirs(_MPL_DIR, exist_ok=True)
+os.environ.setdefault("MPLCONFIGDIR", _MPL_DIR)
+if "--headless" in sys.argv or "--server-only" in sys.argv or os.environ.get("HEADLESS") == "1":
+    os.environ.setdefault("OPENCV_AVFOUNDATION_SKIP_AUTH", "1")
 
 
 def load_config():
@@ -625,7 +630,7 @@ def main():
 
         # Đợi máy chủ Web sẵn sàng trên cổng 127.0.0.1:port (tối đa 10 giây) trước khi mở cửa sổ Webview
         import socket as _sock
-        for _ in range(65):
+        for _ in range(150):
             try:
                 with _sock.create_connection(("127.0.0.1", int(port)), timeout=0.25):
                     break
