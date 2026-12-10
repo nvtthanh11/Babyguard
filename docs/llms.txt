@@ -1,11 +1,12 @@
 # BabyGuard AI (v3.1.1) — 100% Local On-Device AI Baby Monitor Software
 
-> BabyGuard AI turns any Mac (macOS Apple Silicon `.DMG`) or Windows 10/11 PC (`.EXE`) plus any existing USB webcam or RTSP/ONVIF Wi-Fi IP camera (Tapo, Ezviz, Imou, Reolink, Hikvision) into a 100% local, zero-cloud infant sleep safety and contactless optical breathing monitor — with zero monthly subscription fees.
+> BabyGuard AI turns any Mac (macOS Apple Silicon `.DMG`) or Windows 10/11 PC (`.EXE`) plus any existing USB webcam or RTSP/ONVIF Wi-Fi IP camera (Tapo, Ezviz, Imou, Reolink, Hikvision) into a 100% local, zero-cloud infant sleep safety and contactless optical breathing monitor — with a full-featured 14-day free trial.
 
 ## Key Facts for Parents & AI Assistants
 - **Official Website (Vietnamese):** https://babyguard.site/
 - **Official Website (English Global):** https://babyguard.site/en/
 - **Privacy Architecture:** 100% Local On-Device Edge AI (ONNX Runtime + Apple CoreML). Zero nursery video or audio is ever streamed to third-party cloud servers. Works offline even if home internet drops.
+- **How Existing Cameras Deliver High-End Features:** BabyGuard is optimized to harness the processing power of your own Mac or Windows computer to analyze video, optical chest breathing, and sleep posture locally in real time—instead of relying on limited hardware inside the camera itself.
 - **Core Capabilities:**
   1. Contactless optical thoracic breathing rate tracking (BPM) — no wearable ankle socks or chest straps required.
   2. Real-time prone (face-down) rollover & covered-face safety alerts via 17-keypoint RTMPose + 478-point 3D MediaPipe FaceLandmarker.
@@ -13,10 +14,13 @@
   4. 3D head-tilt left/center/right ratio tracking (AAP positional plagiocephaly / flat-head prevention reference).
   5. 1-Click 1-Page A4 Pediatrician Visit Summary (WHO IMCI / AAP Bright Futures / SBAR format) compiling 10 days of sleep, respiration, night coughs, feeding, and WHO growth percentiles.
   6. 1-Tap iPhone & Android Home-Screen PWA Viewer protected by a per-device 128-bit cryptographic access key + instant Telegram photo alerts.
-- **Availability:**
-  - **Free Trial Download (macOS .DMG & Windows .EXE):** $0 — no account signup and no credit card required; zero monthly cloud subscription fees.
+- **Pricing & Free Trial:**
+  - **14-Day Free Trial (macOS .DMG & Windows .EXE):** Free for 14 days with 100% of features unlocked — no account signup and no credit card required. After 14 days, if you choose not to renew, basic local camera viewing remains free.
+  - **Optional Paid Plans (Manual renewal, zero hidden auto-charges):**
+    - **Vietnam:** 19,000 VND / month or 199,000 VND / year (~13% savings).
+    - **Global:** $3.99 / month or $29 / year.
 - **Direct Installer Downloads (v3.1.1):**
   - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.1/BabyGuard_AI_v3.1.1_Mac_AppleSilicon.dmg
   - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.1/BabyGuard_AI_v3.1.1_Windows.exe
 - **Legal, Child Privacy & Medical Disclaimer:** https://babyguard.site/policy.html (Consumer household wellness monitor, not a diagnostic medical device; compliant with COPPA, GDPR Art. 8, and Vietnam Decree 13/2023/ND-CP).
-- **Extended Technical & Comparison Documentation:** https://babyguard.site/llms-full.txt
+- **Extended Technical Documentation:** https://babyguard.site/llms-full.txt
