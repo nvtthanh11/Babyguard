@@ -51,6 +51,36 @@
     <lastmod>2026-12-11</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/"/>
+  </url>
+  <url>
+    <loc>https://babyguard.site/en/blog/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/"/>
+  </url>
+  <url>
+    <loc>https://babyguard.site/blog/bo-roi-sau-chia-tay-va-lam-cha-don-than.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/bo-roi-sau-chia-tay-va-lam-cha-don-than.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
+  </url>
+  <url>
+    <loc>https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html</loc>
+    <lastmod>2026-12-11</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/bo-roi-sau-chia-tay-va-lam-cha-don-than.html"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
   </url>
   <url>
     <loc>https://babyguard.site/blog/vi-sao-ba-me-hay-giat-minh-kiem-tra-hoi-tho-con-luc-3-gio-sang.html</loc>
