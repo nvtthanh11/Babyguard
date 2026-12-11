@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trình Soạn Thảo Blog Chăm Con | BabyGuard AI</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" type="image/png" href="https://babyguard.site/icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --surface: #FFFFFF;
+      --surface-soft: #F3F8F6;
+      --ink: #1F2933;
+      --muted: #52606D;
+      --accent: #2E7D6B;
+      --accent-dark: #226152;
+      --warm: #D97742;
+      --warm-soft: #FDF1E9;
+      --danger: #C53030;
+      --danger-soft: #FFF5F5;
+      --border: #E8E1D5;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      background: rgba(250, 247, 242, .94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1280px; margin: 0 auto; padding: 12px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--ink); font-size: 16px; }
+    .brand img { width: 32px; height: 32px; border-radius: 8px; }
+    .badge {
+      font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: #E6F3EF; color: var(--accent-dark);
+    }
+    .top-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      background: var(--accent); color: #fff; font-family: inherit; font-weight: 700; font-size: 13.5px;
+      padding: 9px 16px; border-radius: 999px; border: none; cursor: pointer;
+      transition: background .15s ease, transform .1s ease, opacity .15s ease;
+    }
+    .btn:hover:not(:disabled) { background: var(--accent-dark); text-decoration: none; }
+    .btn:disabled { opacity: .6; cursor: not-allowed; }
+    .btn-outline {
+      background: var(--surface); color: var(--ink); border: 1px solid var(--border);
+    }
+    .btn-outline:hover:not(:disabled) { background: var(--surface-soft); }
+    .btn-danger {
+      background: var(--danger-soft); color: var(--danger); border: 1px solid #FED7D7;
+    }
+    .btn-danger:hover:not(:disabled) { background: #FEE2E2; }
+    .btn-sm { padding: 6px 12px; font-size: 12.5px; }
+    .btn-lg { padding: 12px 24px; font-size: 15px; }
+
+    /* Auth Gate */
+    .auth-wrap {
+      min-height: calc(100vh - 64px);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .auth-card {
+      width: 100%; max-width: 440px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 32px; box-shadow: 0 14px 36px rgba(31,41,51,.06);
+    }
+    .auth-card h1 { margin: 0 0 8px; font-size: 22px; }
+    .auth-card p { margin: 0 0 20px; font-size: 14.5px; color: var(--muted); }
+
+    /* Workspace Layout */
+    .workspace {
+      max-width: 1280px; margin: 0 auto; padding: 22px 20px 60px;
+      display: grid; grid-template-columns: 320px 1fr; gap: 22px; align-items: start;
+    }
+    @media (max-width: 960px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px;
+      box-shadow: 0 6px 20px rgba(31,41,51,.035);
+    }
+
+    /* Sidebar Posts List */
+    .side-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 14px;
+    }
+    .side-head h2 { margin: 0; font-size: 16px; }
+    .post-list { display: flex; flex-direction: column; gap: 10px; max-height: 74vh; overflow-y: auto; }
+    .post-item {
+      border: 1px solid var(--border); border-radius: 12px; padding: 12px 13px;
+      background: #FCFBF9; cursor: pointer; transition: border-color .15s ease, background .15s ease;
+    }
+    .post-item:hover { border-color: var(--accent); background: var(--surface-soft); }
+    .post-item.active { border-color: var(--accent); background: #EDF7F4; }
+    .post-item-title { font-weight: 700; font-size: 14px; line-height: 1.4; margin: 0 0 4px; color: var(--ink); }
+    .post-item-meta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .post-item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+    /* Form Controls */
+    .field { margin-bottom: 16px; }
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 680px) { .field-row { grid-template-columns: 1fr; } }
+    label {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 13.5px; font-weight: 700; margin-bottom: 6px; color: var(--ink);
+    }
+    label .hint { font-weight: 500; font-size: 12px; color: var(--muted); }
+    input[type="text"], input[type="password"], input[type="url"], select, textarea {
+      width: 100%; font-family: inherit; font-size: 14.5px; color: var(--ink);
+      background: #FDFCFA; border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 13px; transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(46,125,107,.12);
+      background: #fff;
+    }
+    .slug-preview { font-size: 12.5px; color: var(--muted); margin-top: 5px; word-break: break-all; }
+    .slug-preview strong { color: var(--accent-dark); }
+
+    .cover-row { display: flex; gap: 8px; align-items: center; }
+    .cover-preview {
+      margin-top: 10px; border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border); max-height: 200px; display: none;
+    }
+    .cover-preview img { width: 100%; max-height: 200px; object-fit: cover; display: block; }
+
+    /* Editor Tabs & Toolbar */
+    .editor-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .tabs {
+      display: inline-flex; background: #F1ECE3; padding: 4px; border-radius: 999px; gap: 4px;
+    }
+    .tab-btn {
+      border: none; background: transparent; font-family: inherit; font-size: 13px; font-weight: 700;
+      padding: 7px 14px; border-radius: 999px; color: var(--muted); cursor: pointer;
+    }
+    .tab-btn.active { background: var(--surface); color: var(--accent-dark); box-shadow: 0 2px 6px rgba(0,0,0,.06); }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px;
+      background: #F7F3EC; border: 1px solid var(--border); border-bottom: none;
+      border-radius: 12px 12px 0 0;
+    }
+    .tb-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--ink);
+      font-family: inherit; font-size: 12.5px; font-weight: 700;
+      padding: 5px 10px; border-radius: 8px; cursor: pointer;
+    }
+    .tb-btn:hover { border-color: var(--accent); color: var(--accent-dark); background: var(--surface-soft); }
+    textarea#contentMd {
+      min-height: 380px; border-radius: 0 0 12px 12px; resize: vertical;
+      line-height: 1.7; font-size: 15px;
+    }
+
+    /* Live Preview */
+    .preview-box {
+      display: none; min-height: 380px; padding: 26px;
+      background: #FFFFFF; border: 1px solid var(--border); border-radius: 12px;
+      font-size: 16px; line-height: 1.8; color: #24303C;
+    }
+    .preview-box h1 { font-size: 28px; margin: 0 0 10px; line-height: 1.3; }
+    .preview-box .pv-sub { font-size: 16px; color: var(--muted); margin: 0 0 20px; }
+    .preview-box h2 { font-size: 21px; margin: 26px 0 10px; color: var(--ink); }
+    .preview-box h3 { font-size: 17.5px; margin: 20px 0 8px; color: var(--accent-dark); }
+    .preview-box blockquote {
+      margin: 16px 0; padding: 14px 18px; background: var(--surface-soft);
+      border-left: 4px solid var(--accent); border-radius: 0 12px 12px 0;
+    }
+    .preview-box img { max-width: 100%; border-radius: 12px; border: 1px solid var(--border); }
+
+    /* Status Bar */
+    .publish-bar {
+      margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .status-banner {
+      margin-top: 16px; padding: 14px 16px; border-radius: 12px; font-size: 14px;
+      display: none; line-height: 1.55;
+    }
+    .status-banner.info { display: block; background: #EDF7F4; border: 1px solid #C6E3DA; color: var(--accent-dark); }
+    .status-banner.success { display: block; background: #E6F6EC; border: 1px solid #A7DFB9; color: #166534; }
+    .status-banner.error { display: block; background: var(--danger-soft); border: 1px solid #FECACA; color: var(--danger); }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="https://babyguard.site/">
+        <img src="https://babyguard.site/icons/icon-192.png" alt="BabyGuard AI" width="32" height="32" />
+        <span>BabyGuard Blog CMS</span>
+        <span class="badge">1-Click SEO</span>
+      </a>
+      <div class="top-actions">
+        <a class="btn btn-outline btn-sm" href="https://babyguard.site/blog/" target="_blank" rel="noopener">Mở Blog Live ↗</a>
+        <button type="button" id="btnLogout" class="btn btn-outline btn-sm hidden">Đăng xuất</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Admin Key Gate -->
+  <section id="authSection" class="auth-wrap">
+    <div class="auth-card">
+      <span class="badge" style="margin-bottom:12px;display:inline-block;">Quản trị nội dung babyguard.site</span>
+      <h1>Đăng nhập Trình Viết Bài</h1>
+      <p>Nhập mã khóa quản trị (Admin Key) để viết, chỉnh sửa và xuất bản bài viết trực tiếp lên <strong>babyguard.site/blog/</strong>.</p>
+      <div class="field">
+        <label for="adminKeyInput">Mã khóa quản trị (Admin Key)</label>
+        <input type="password" id="adminKeyInput" placeholder="Nhập mã khóa..." autocomplete="current-password" />
+      </div>
+      <button type="button" id="btnUnlock" class="btn btn-lg" style="width:100%;">Mở khóa trình soạn thảo</button>
+      <div id="authStatus" class="status-banner"></div>
+    </div>
+  </section>
+
+  <!-- Main CMS Workspace -->
+  <main id="cmsWorkspace" class="workspace hidden">
+    <!-- Sidebar: Published Posts -->
+    <aside class="panel">
+      <div class="side-head">
+        <h2>Bài viết (<span id="postCount">0</span>)</h2>
+        <button type="button" id="btnNewPost" class="btn btn-sm">+ Viết mới</button>
+      </div>
+      <div id="postList" class="post-list">
+        <div style="font-size:13.5px;color:var(--muted);">Đang tải danh sách bài...</div>
+      </div>
+    </aside>
+
+    <!-- Editor Panel -->
+    <section class="panel">
+      <div class="field">
+        <label for="titleInput">
+          <span>Tiêu đề bài viết *</span>
+          <span class="hint" id="editingBadge">Bài mới</span>
+        </label>
+        <input type="text" id="titleInput" placeholder="Ví dụ: Vì sao ba mẹ mới sinh hay giật mình kiểm tra hơi thở con lúc 3 giờ sáng?" />
+      </div>
+
+      <div class="field">
+        <label for="slugInput">
+          <span>Đường dẫn SEO (Slug)</span>
+          <span class="hint">Tự tạo từ tiêu đề, có thể sửa</span>
+        </label>
+        <input type="text" id="slugInput" placeholder="vi-sao-ba-me-moi-sinh-hay-giat-minh..." />
+        <div class="slug-preview">Link bài viết: <strong id="slugUrlPreview">https://babyguard.site/blog/...</strong></div>
+      </div>
+
+      <div class="field">
+        <label for="subtitleInput">
+          <span>Tóm tắt ngắn (Meta Description cho Google &amp; AI Search)</span>
+          <span class="hint"><span id="subLen">0</span> / 160 ký tự</span>
+        </label>
+        <textarea id="subtitleInput" rows="2" placeholder="1–2 câu tóm tắt ngắn gọn giá trị bài viết để hiển thị đẹp trên Google và Facebook..."></textarea>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="categoryInput">Chuyên mục</label>
+          <select id="categoryInput">
+            <option value="Giấc ngủ an toàn">Giấc ngủ an toàn</option>
+            <option value="Kinh nghiệm chăm bé">Kinh nghiệm chăm bé</option>
+            <option value="Mẹo công nghệ &amp; Camera">Mẹo công nghệ &amp; Camera</option>
+            <option value="Chuẩn bị khám Nhi">Chuẩn bị khám Nhi</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tagsInput">Thẻ từ khóa (cách nhau dấu phẩy)</label>
+          <input type="text" id="tagsInput" placeholder="giấc ngủ sơ sinh, WHO AAP, chăm con nhàn" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="coverUrlInput">
+          <span>Ảnh bìa bài viết (tùy chọn)</span>
+          <span class="hint">Tải từ máy (tự xóa EXIF) hoặc dán link</span>
+        </label>
+        <div class="cover-row">
+          <input type="url" id="coverUrlInput" placeholder="https://babyguard.site/assets/blog/..." />
+          <button type="button" id="btnUploadCover" class="btn btn-outline" style="white-space:nowrap;">Tải ảnh lên</button>
+          <input type="file" id="coverFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+        </div>
+        <div id="coverPreview" class="cover-preview"><img id="coverPreviewImg" alt="Ảnh bìa xem trước" /></div>
+      </div>
+
+      <div class="field">
+        <div class="editor-head">
+          <label style="margin:0;">Nội dung bài viết *</label>
+          <div class="tabs">
+            <button type="button" class="tab-btn active" id="tabWrite">Soạn thảo</button>
+            <button type="button" class="tab-btn" id="tabPreview">Xem trước trực tiếp</button>
+          </div>
+        </div>
+
+        <div id="writePane">
+          <div class="toolbar">
+            <button type="button" class="tb-btn" data-md="h2">H2</button>
+            <button type="button" class="tb-btn" data-md="h3">H3</button>
+            <button type="button" class="tb-btn" data-md="bold">In đậm</button>
+            <button type="button" class="tb-btn" data-md="italic">In nghiêng</button>
+            <button type="button" class="tb-btn" data-md="ul">Gạch đầu dòng</button>
+            <button type="button" class="tb-btn" data-md="quote">Trích dẫn</button>
+            <button type="button" class="tb-btn" id="btnInsertImage">Chèn ảnh</button>
+            <button type="button" class="tb-btn" data-md="bglink">Chèn link BabyGuard</button>
+            <input type="file" id="inlineFileInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+          </div>
+          <textarea id="contentMd" placeholder="Viết nội dung bài chia sẻ cho ba mẹ tại đây...&#10;&#10;## 1. Vì sao điều này hay xảy ra?&#10;Nội dung đoạn văn..."></textarea>
+        </div>
+
+        <div id="previewPane" class="preview-box"></div>
+      </div>
+
+      <div class="publish-bar">
+        <div style="font-size:13px;color:var(--muted);">
+          Bài viết sẽ tự động sinh file HTML tĩnh chuẩn SEO, cập nhật <code>sitemap.xml</code> và đẩy lên GitHub Pages.
+        </div>
+        <button type="button" id="btnPublish" class="btn btn-lg">Đăng bài ngay lên babyguard.site</button>
+      </div>
+
+      <div id="publishStatus" class="status-banner"></div>
+    </section>
+  </main>
+
+  <script>
+    (function() {
+      const API_BASE = 'https://app.sharethings.top/api/babyguard/blog';
+      const STORAGE_KEY = 'babyguard_blog_admin_key';
+
+      let adminKey = localStorage.getItem(STORAGE_KEY) || '';
+      let slugManuallyEdited = false;
+      let currentPosts = [];
+
+      const $ = (id) => document.getElementById(id);
+
+      const authSection = $('authSection');
+      const cmsWorkspace = $('cmsWorkspace');
+      const btnLogout = $('btnLogout');
+      const adminKeyInput = $('adminKeyInput');
+      const btnUnlock = $('btnUnlock');
+      const authStatus = $('authStatus');
+
+      const postCount = $('postCount');
+      const postList = $('postList');
+      const btnNewPost = $('btnNewPost');
+
+      const titleInput = $('titleInput');
+      const slugInput = $('slugInput');
+      const slugUrlPreview = $('slugUrlPreview');
+      const subtitleInput = $('subtitleInput');
+      const subLen = $('subLen');
+      const categoryInput = $('categoryInput');
+      const tagsInput = $('tagsInput');
+      const coverUrlInput = $('coverUrlInput');
+      const coverPreview = $('coverPreview');
+      const coverPreviewImg = $('coverPreviewImg');
+      const contentMd = $('contentMd');
+      const editingBadge = $('editingBadge');
+      const publishStatus = $('publishStatus');
+      const btnPublish = $('btnPublish');
+
+      function slugifyVi(str) {
+        return (str || '')
+          .toLowerCase()
+          .replace(/đ/g, 'd')
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/-+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 90);
+      }
+
+      function escapeHtml(s) {
+        return (s || '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+      }
+
+      function renderInlineMd(text) {
+        let s = escapeHtml(text);
+        s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+        s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<p><img src="$2" alt="$1" /></p>');
+        s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+        s = s.replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>');
+        s = s.replace(/\*([^*]+?)\*/g, '<em>$1</em>');
+        return s;
+      }
+
+      function markdownToPreviewHtml(md) {
+        const lines = (md || '').replace(/\r\n/g, '\n').split('\n');
+        let html = [];
+        let listType = null;
+        const closeList = () => { if (listType) { html.push('</' + listType + '>'); listType = null; } };
+        for (const raw of lines) {
+          const t = raw.trim();
+          if (!t) { closeList(); continue; }
+          const h = t.match(/^(#{1,4})\s+(.+)$/);
+          if (h) { closeList(); const lvl = Math.max(2, Math.min(4, h[1].length)); html.push(`<h${lvl}>${renderInlineMd(h[2])}</h${lvl}>`); continue; }
+          if (t.startsWith('>')) { closeList(); html.push(`<blockquote>${renderInlineMd(t.slice(1).trim())}</blockquote>`); continue; }
+          const ul = t.match(/^[-*+]\s+(.+)$/);
+          if (ul) { if (listType !== 'ul') { closeList(); listType = 'ul'; html.push('<ul>'); } html.push(`<li>${renderInlineMd(ul[1])}</li>`); continue; }
+          const ol = t.match(/^\d+[.)]\s+(.+)$/);
+          if (ol) { if (listType !== 'ol') { closeList(); listType = 'ol'; html.push('<ol>'); } html.push(`<li>${renderInlineMd(ol[1])}</li>`); continue; }
+          closeList();
+          html.push(`<p>${renderInlineMd(t)}</p>`);
+        }
+        closeList();
+        return html.join('\n');
+      }
+
+      function setBanner(el, type, htmlContent) {
+        el.className = 'status-banner' + (type ? ' ' + type : '');
+        el.innerHTML = htmlContent || '';
+      }
+
+      function updateSlugPreview() {
+        const s = slugifyVi(slugInput.value);
+        slugUrlPreview.textContent = s ? `https://babyguard.site/blog/${s}.html` : 'https://babyguard.site/blog/...';
+      }
+
+      function updateCoverPreview(srcOverride) {
+        const url = (srcOverride || coverUrlInput.value || '').trim();
+        if (url) {
+          coverPreviewImg.src = url;
+          coverPreview.style.display = 'block';
+        } else {
+          coverPreview.style.display = 'none';
+        }
+      }
+
+      function resetEditor() {
+        slugManuallyEdited = false;
+        titleInput.value = '';
+        slugInput.value = '';
+        subtitleInput.value = '';
+        subLen.textContent = '0';
+        categoryInput.value = 'Giấc ngủ an toàn';
+        tagsInput.value = '';
+        coverUrlInput.value = '';
+        contentMd.value = '';
+        editingBadge.textContent = 'Bài mới';
+        updateSlugPreview();
+        updateCoverPreview('');
+        setBanner(publishStatus, '', '');
+        document.querySelectorAll('.post-item').forEach(el => el.classList.remove('active'));
+      }
+
+      function loadPostIntoEditor(post) {
+        slugManuallyEdited = true;
+        titleInput.value = post.title || '';
+        slugInput.value = post.slug || '';
+        subtitleInput.value = post.subtitle || '';
+        subLen.textContent = String((post.subtitle || '').length);
+        categoryInput.value = post.category || 'Kinh nghiệm chăm bé';
+        tagsInput.value = post.tags || '';
+        coverUrlInput.value = post.cover_url || '';
+        contentMd.value = post.content_md || '';
+        editingBadge.textContent = 'Đang sửa: ' + post.slug;
+        updateSlugPreview();
+        updateCoverPreview();
+        setBanner(publishStatus, '', '');
+        document.querySelectorAll('.post-item').forEach(el => {
+          el.classList.toggle('active', el.getAttribute('data-slug') === post.slug);
+        });
+      }
+
+      async function fetchPosts() {
+        try {
+          const res = await fetch(`${API_BASE}/posts?include_all=1`, {
+            headers: { 'X-Admin-Key': adminKey }
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Không tải được danh sách bài.');
+          currentPosts = data.posts || [];
+          postCount.textContent = String(currentPosts.length);
+          renderPostList();
+        } catch (err) {
+          postList.innerHTML = `<div style="color:var(--danger);font-size:13px;">Lỗi tải danh sách: ${escapeHtml(err.message)}</div>`;
+        }
+      }
+
+      function renderPostList() {
+        if (!currentPosts.length) {
+          postList.innerHTML = '<div style="font-size:13.5px;color:var(--muted);padding:12px 0;">Chưa có bài viết nào. Hãy viết bài đầu tiên ở khung bên phải!</div>';
+          return;
+        }
+        postList.innerHTML = currentPosts.map(p => {
+          const d = (p.created_at || '').slice(0, 10);
+          return `
+            <div class="post-item" data-slug="${escapeHtml(p.slug)}">
+              <div class="post-item-title">${escapeHtml(p.title)}</div>
+              <div class="post-item-meta">
+                <span>${escapeHtml(p.category || '')}</span>
+                <span>${escapeHtml(d)}</span>
+              </div>
+              <div class="post-item-actions">
+                <button type="button" class="btn btn-outline btn-sm act-edit" data-slug="${escapeHtml(p.slug)}">Sửa</button>
+                <a class="btn btn-outline btn-sm" href="https://babyguard.site/blog/${encodeURIComponent(p.slug)}.html" target="_blank" rel="noopener">Xem bài live ↗</a>
+                <button type="button" class="btn btn-danger btn-sm act-del" data-slug="${escapeHtml(p.slug)}">Xóa</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        postList.querySelectorAll('.act-edit').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const found = currentPosts.find(x => x.slug === btn.getAttribute('data-slug'));
+            if (found) loadPostIntoEditor(found);
+          });
+        });
+
+        postList.querySelectorAll('.post-item').forEach(card => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('a') || e.target.closest('button')) return;
+            const found = currentPosts.find(x => x.slug === card.getAttribute('data-slug'));
+            if (found) loadPostIntoEditor(found);
+          });
+        });
+
+        postList.querySelectorAll('.act-del').forEach(btn => {
+          btn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const slug = btn.getAttribute('data-slug');
+            if (!confirm(`Bạn chắc chắn muốn xóa bài "${slug}" khỏi babyguard.site?`)) return;
+            try {
+              setBanner(publishStatus, 'info', 'Đang xóa bài & cập nhật lại babyguard.site...');
+              const res = await fetch(`${API_BASE}/posts/${encodeURIComponent(slug)}`, {
+                method: 'DELETE',
+                headers: { 'X-Admin-Key': adminKey }
+              });
+              const data = await res.json();
+              if (!res.ok) throw new Error(data.detail || 'Xóa bài thất bại.');
+              setBanner(publishStatus, 'success', `Đã xóa bài <strong>${escapeHtml(slug)}</strong> và cập nhật lại sitemap/blog.`);
+              if (slugInput.value === slug) resetEditor();
+              await fetchPosts();
+            } catch (err) {
+              setBanner(publishStatus, 'error', 'Lỗi xóa bài: ' + escapeHtml(err.message));
+            }
+          });
+        });
+      }
+
+      async function verifyAndUnlock(keyToTry, silent) {
+        const k = (keyToTry || '').trim();
+        if (!k) {
+          if (!silent) setBanner(authStatus, 'error', 'Vui lòng nhập mã khóa quản trị.');
+          return;
+        }
+        btnUnlock.disabled = true;
+        try {
+          const res = await fetch(`${API_BASE}/auth-check`, {
+            method: 'POST',
+            headers: { 'X-Admin-Key': k }
+          });
+          if (!res.ok) {
+            localStorage.removeItem(STORAGE_KEY);
+            if (!silent) setBanner(authStatus, 'error', 'Mã khóa không đúng. Vui lòng kiểm tra lại.');
+            return;
+          }
+          adminKey = k;
+          localStorage.setItem(STORAGE_KEY, k);
+          authSection.classList.add('hidden');
+          cmsWorkspace.classList.remove('hidden');
+          btnLogout.classList.remove('hidden');
+          await fetchPosts();
+        } catch (err) {
+          if (!silent) setBanner(authStatus, 'error', 'Không kết nối được máy chủ CMS: ' + escapeHtml(err.message));
+        } finally {
+          btnUnlock.disabled = false;
+        }
+      }
+
+      async function uploadImageFile(file) {
+        if (!file) return null;
+        if (file.size > 5 * 1024 * 1024) {
+          alert('Ảnh vượt quá 5 MB. Vui lòng chọn ảnh nhẹ hơn.');
+          return null;
+        }
+        const fd = new FormData();
+        fd.append('file', file);
+        const res = await fetch(`${API_BASE}/upload-image`, {
+          method: 'POST',
+          headers: { 'X-Admin-Key': adminKey },
+          body: fd
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || 'Tải ảnh thất bại.');
+        return data;
+      }
+
+      // Formatting toolbar helpers
+      function insertAround(before, after, placeholder) {
+        const ta = contentMd;
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const selected = ta.value.slice(start, end) || placeholder;
+        const next = ta.value.slice(0, start) + before + selected + after + ta.value.slice(end);
+        ta.value = next;
+        ta.focus();
+        ta.selectionStart = start + before.length;
+        ta.selectionEnd = start + before.length + selected.length;
+      }
+
+      document.querySelectorAll('.tb-btn[data-md]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const act = btn.getAttribute('data-md');
+          if (act === 'h2') insertAround('\n## ', '\n', 'Tiêu đề mục lớn');
+          else if (act === 'h3') insertAround('\n### ', '\n', 'Tiêu đề mục nhỏ');
+          else if (act === 'bold') insertAround('**', '**', 'chữ in đậm');
+          else if (act === 'italic') insertAround('*', '*', 'chữ in nghiêng');
+          else if (act === 'ul') insertAround('\n- ', '\n', 'Ý chính thứ nhất');
+          else if (act === 'quote') insertAround('\n> ', '\n', 'Lưu ý quan trọng hoặc khuyến nghị WHO/AAP');
+          else if (act === 'bglink') insertAround('[', '](https://babyguard.site/)', 'BabyGuard AI');
+        });
+      });
+
+      // Cover image upload
+      $('btnUploadCover').addEventListener('click', () => $('coverFileInput').click());
+      $('coverFileInput').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          setBanner(publishStatus, 'info', 'Đang tải ảnh bìa & tự động xóa EXIF...');
+          const res = await uploadImageFile(f);
+          if (res) {
+            coverUrlInput.value = res.url;
+            updateCoverPreview(res.preview_url || res.url);
+            setBanner(publishStatus, 'success', 'Đã tải ảnh bìa thành công! Ảnh sẽ hiển thị công khai khi bạn bấm Đăng bài.');
+          }
+        } catch (err) {
+          setBanner(publishStatus, 'error', 'Lỗi tải ảnh bìa: ' + escapeHtml(err.message));
+        } finally {
+          e.target.value = '';
+        }
+      });
+
+      // Inline image upload
+      $('btnInsertImage').addEventListener('click', () => $('inlineFileInput').click());
+      $('inlineFileInput').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          setBanner(publishStatus, 'info', 'Đang tải ảnh minh họa...');
+          const res = await uploadImageFile(f);
+          if (res) {
+            insertAround('\n![Mô tả ảnh](', ')\n', res.url);
+            setBanner(publishStatus, 'success', 'Đã chèn ảnh vào bài viết!');
+          }
+        } catch (err) {
+          setBanner(publishStatus, 'error', 'Lỗi chèn ảnh: ' + escapeHtml(err.message));
+        } finally {
+          e.target.value = '';
+        }
+      });
+
+      // Tabs Write / Preview
+      $('tabWrite').addEventListener('click', () => {
+        $('tabWrite').classList.add('active');
+        $('tabPreview').classList.remove('active');
+        $('writePane').style.display = '';
+        $('previewPane').style.display = 'none';
+      });
+      $('tabPreview').addEventListener('click', () => {
+        $('tabPreview').classList.add('active');
+        $('tabWrite').classList.remove('active');
+        $('writePane').style.display = 'none';
+        const pv = $('previewPane');
+        pv.style.display = 'block';
+        const t = escapeHtml(titleInput.value || 'Tiêu đề bài viết');
+        const s = escapeHtml(subtitleInput.value || '');
+        pv.innerHTML = `<h1>${t}</h1>${s ? `<p class="pv-sub">${s}</p>` : ''}${markdownToPreviewHtml(contentMd.value)}`;
+      });
+
+      // Events
+      titleInput.addEventListener('input', () => {
+        if (!slugManuallyEdited) {
+          slugInput.value = slugifyVi(titleInput.value);
+          updateSlugPreview();
+        }
+      });
+      slugInput.addEventListener('input', () => {
+        slugManuallyEdited = true;
+        updateSlugPreview();
+      });
+      subtitleInput.addEventListener('input', () => {
+        subLen.textContent = String(subtitleInput.value.length);
+      });
+      coverUrlInput.addEventListener('change', () => updateCoverPreview());
+
+      btnNewPost.addEventListener('click', resetEditor);
+      btnUnlock.addEventListener('click', () => verifyAndUnlock(adminKeyInput.value, false));
+      adminKeyInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') verifyAndUnlock(adminKeyInput.value, false); });
+      btnLogout.addEventListener('click', () => {
+        localStorage.removeItem(STORAGE_KEY);
+        adminKey = '';
+        adminKeyInput.value = '';
+        cmsWorkspace.classList.add('hidden');
+        btnLogout.classList.add('hidden');
+        authSection.classList.remove('hidden');
+        setBanner(authStatus, '', '');
+      });
+
+      // Publish button
+      btnPublish.addEventListener('click', async () => {
+        const title = titleInput.value.trim();
+        const content = contentMd.value.trim();
+        if (title.length < 5) {
+          setBanner(publishStatus, 'error', 'Vui lòng nhập tiêu đề bài viết (ít nhất 5 ký tự).');
+          return;
+        }
+        if (content.length < 20) {
+          setBanner(publishStatus, 'error', 'Vui lòng nhập nội dung bài viết đầy đủ hơn.');
+          return;
+        }
+
+        btnPublish.disabled = true;
+        setBanner(publishStatus, 'info', 'Đang lưu & đẩy lên babyguard.site... Bài sẽ hiển thị công khai sau ~25 giây.');
+
+        try {
+          const res = await fetch(`${API_BASE}/publish`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Admin-Key': adminKey
+            },
+            body: JSON.stringify({
+              title,
+              slug: slugInput.value.trim(),
+              subtitle: subtitleInput.value.trim(),
+              category: categoryInput.value,
+              cover_url: coverUrlInput.value.trim(),
+              content_md: content,
+              tags: tagsInput.value.trim(),
+              cta_url: 'https://babyguard.site/',
+              status: 'published'
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.detail || 'Đăng bài thất bại.');
+
+          const liveUrl = data.live_url;
+          const gitErr = data.build && data.build.git && data.build.git.error;
+          if (gitErr) {
+            setBanner(publishStatus, 'error', `Đã lưu vào CSDL nhưng Git Push gặp lỗi: ${escapeHtml(gitErr)}`);
+          } else {
+            slugManuallyEdited = true;
+            slugInput.value = data.post.slug;
+            editingBadge.textContent = 'Đang sửa: ' + data.post.slug;
+            updateSlugPreview();
+            setBanner(
+              publishStatus,
+              'success',
+              `<strong>Đăng bài thành công!</strong> Đã tự động tạo HTML SEO & đẩy lên GitHub Pages (hiển thị công khai sau ~25 giây):<br/>` +
+              `👉 <a href="${escapeHtml(liveUrl)}" target="_blank" rel="noopener"><strong>${escapeHtml(liveUrl)}</strong></a> &nbsp;·&nbsp; ` +
+              `<a href="https://babyguard.site/blog/" target="_blank" rel="noopener">Xem trang Blog tổng ↗</a>`
+            );
+          }
+          await fetchPosts();
+        } catch (err) {
+          setBanner(publishStatus, 'error', 'Lỗi khi đăng bài: ' + escapeHtml(err.message));
+        } finally {
+          btnPublish.disabled = false;
+        }
+      });
+
+      // Auto-login if saved key exists
+      if (adminKey) {
+        verifyAndUnlock(adminKey, true);
+      }
+    })();
+  </script>
+</body>
+</html>
