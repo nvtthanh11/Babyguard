@@ -568,6 +568,13 @@
   [data-lang="en"] .vi-only { display: none !important; }
   html:not([data-lang="en"]) .en-only { display: none !important; }
 
+  .lang-btn, .btn-nav { white-space: nowrap; flex-shrink: 0; }
+  @media (max-width: 520px) {
+    .brand-badge { display: none; }
+    header.site-header .wrap { gap: 8px; padding: 0 14px; }
+    .btn-nav { padding: 8px 12px; font-size: 13px; }
+    .lang-btn { padding: 0 10px; font-size: 12.5px; }
+  }
   @media (max-width: 920px) {
     .nursery-showcase, .sbar-showcase, .grid-3, .install-tips { grid-template-columns: 1fr; }
     .stats-bar { grid-template-columns: repeat(2, 1fr); }
