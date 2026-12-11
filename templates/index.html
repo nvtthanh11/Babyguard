@@ -643,7 +643,7 @@
                         </div>
                         <button onclick="openLicenseModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold text-xs shrink-0 transition shadow-md active:scale-95 flex items-center gap-1.5 cursor-pointer">
                             <span>🚀</span>
-                            <span id="free-cam-banner-cta">Nâng Cấp BabyGuard AI Pro →</span>
+                            <span id="free-cam-banner-cta">Nâng cấp / Gia hạn Pro →</span>
                         </button>
                     </div>
 
@@ -3167,23 +3167,23 @@
 
     <!-- ================= POP-UP MODAL: QUẢN LÝ BẢN QUYỀN THƯƠNG MẠI ================= -->
     <div id="license-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 hidden" onclick="closeLicenseModal()">
-        <div class="bg-cardbg rounded-3xl border border-indigo-500/40 max-w-lg w-full p-6 space-y-5 shadow-2xl" onclick="event.stopPropagation()">
+        <div class="bg-cardbg rounded-3xl border border-indigo-500/40 max-w-lg w-full p-5 sm:p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto" onclick="event.stopPropagation()">
             <!-- Modal Header -->
             <div class="flex items-center justify-between pb-3 border-b border-bordercol">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500/20 to-purple-500/20 border border-indigo-500/30 flex items-center justify-center text-xl">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-500/20 to-emerald-500/20 border border-indigo-500/30 flex items-center justify-center text-xl">
                         🔑
                     </div>
                     <div>
-                        <h3 class="font-extrabold text-base text-slate-100" id="lic-modal-title">Bản Quyền BabyGuard AI</h3>
-                        <p class="text-[11px] text-slate-200" id="lic-modal-subtitle">Xác thực bản quyền thương mại & bảo vệ phần cứng</p>
+                        <h3 class="font-extrabold text-base text-slate-100" id="lic-modal-title">Nâng Cấp / Gia Hạn BabyGuard AI Pro</h3>
+                        <p class="text-[11px] text-slate-200" id="lic-modal-subtitle">Thanh toán VietQR tự động 24/7 • Mở khóa ngay sau 5 giây</p>
                     </div>
                 </div>
                 <button onclick="closeLicenseModal()" class="text-slate-200 hover:text-white text-lg px-2">✕</button>
             </div>
 
             <!-- Current License Status Card -->
-            <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3 text-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-2.5 text-xs">
                 <div class="flex items-center justify-between">
                     <span class="text-slate-200 font-medium" id="lic-label-status">Trạng thái bản quyền:</span>
                     <span id="lic-badge-status" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
@@ -3203,19 +3203,7 @@
                 </div>
             </div>
 
-            <!-- Mode Switch Tabs -->
-            <div class="flex items-center gap-1.5 p-1 bg-slate-900 rounded-xl border border-slate-800 text-xs">
-                <button onclick="switchLicenseTab('auto')" id="lic-tab-btn-auto" class="flex-1 py-2 px-3 rounded-lg font-bold transition flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 shadow-md text-white shadow-md">
-                    <span>⚡</span>
-                    <span>Tự Động 49k (VietQR)</span>
-                </button>
-                <button onclick="switchLicenseTab('manual')" id="lic-tab-btn-manual" class="flex-1 py-2 px-3 rounded-lg font-semibold text-slate-200 hover:text-white transition flex items-center justify-center gap-1.5">
-                    <span>🔑</span>
-                    <span>Nhập Key Thủ Công</span>
-                </button>
-            </div>
-
-            <!-- TAB 1: 100% AUTOMATED VIETQR / SEPAY PAYMENT -->
+            <!-- AUTOMATED VIETQR / SEPAY PAYMENT -->
             <div id="lic-tab-content-auto" class="space-y-3 text-xs">
                 <!-- If already lifetime -->
                 <div id="lic-auto-active-banner" class="hidden p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-center space-y-2">
@@ -3224,51 +3212,65 @@
                     <p class="text-[11px] text-slate-300">Máy tính này đã được kích hoạt trọn đời. Không cần thanh toán thêm bất kỳ khoản phí nào.</p>
                 </div>
 
-                <!-- VietQR Checkout Box -->
+                <!-- Plan Selector + VietQR Checkout Box -->
                 <div id="lic-auto-pay-box" class="p-3.5 rounded-2xl bg-slate-900/90 border border-indigo-500/30 space-y-3">
-                    <div class="flex items-center justify-between">
+                    <!-- 2 Plan Options -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <button type="button" id="lic-plan-annual" onclick="selectBillingPlan('bg_annual')" class="relative text-left p-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 transition cursor-pointer">
+                            <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[10px] mb-1">Tiết kiệm 43% — Khuyên dùng</span>
+                            <div class="font-extrabold text-white text-sm">Gói Năm · 199.000đ/năm</div>
+                            <div class="text-[10px] text-emerald-200 mt-0.5">Chỉ ~16.500đ/tháng • Full AI Pro 365 ngày</div>
+                        </button>
+                        <button type="button" id="lic-plan-monthly" onclick="selectBillingPlan('bg_monthly')" class="relative text-left p-3 rounded-xl border border-slate-700 bg-slate-950/70 hover:border-indigo-400/60 transition cursor-pointer">
+                            <span class="inline-block px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 font-bold text-[10px] mb-1">Linh hoạt theo tháng</span>
+                            <div class="font-extrabold text-white text-sm">Gói Tháng · 29.000đ/tháng</div>
+                            <div class="text-[10px] text-slate-300 mt-0.5">Full AI Pro 30 ngày • Gia hạn khi cần</div>
+                        </button>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
                         <div>
                             <span class="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-                                <span>📱</span> Quét Mã VietQR Ngân Hàng
+                                <span>📱</span> Quét Mã VietQR MB Bank
                             </span>
-                            <p class="text-[10px] text-slate-200">Tự động mở khóa app ngay khi chuyển khoản thành công</p>
+                            <p class="text-[10px] text-slate-200">Tự động mở khóa BabyGuard Pro ngay khi chuyển khoản</p>
                         </div>
-                        <span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full font-black text-xs">
-                            49.000 VNĐ
+                        <span id="lic-amount-badge" class="px-2.5 py-1 bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded-full font-black text-xs">
+                            199.000 VNĐ
                         </span>
                     </div>
 
                     <!-- QR code display & Bank details -->
-                    <div class="flex flex-col sm:flex-row items-center gap-5 bg-slate-950/80 p-4 rounded-2xl border border-slate-800">
-                        <div class="relative bg-white p-3 rounded-2xl shadow-xl flex-shrink-0 border-2 border-emerald-500/40 text-center">
-                            <img id="lic-vietqr-img" src="https://img.vietqr.io/image/970422-1550107316004-compact2.png?amount=49000&addInfo=BG%20BABY&accountName=Nguyen%20Vu%20Truong%20Thanh" alt="VietQR MBBank" class="w-48 h-48 sm:w-56 sm:h-56 object-contain rounded-xl mx-auto">
+                    <div class="flex flex-col sm:flex-row items-center gap-4 bg-slate-950/80 p-3.5 rounded-2xl border border-slate-800">
+                        <div class="relative bg-white p-2.5 rounded-2xl shadow-xl flex-shrink-0 border-2 border-emerald-500/40 text-center">
+                            <img id="lic-vietqr-img" src="" alt="VietQR MB Bank" class="w-44 h-44 sm:w-48 sm:h-48 object-contain rounded-xl mx-auto bg-slate-100">
                             <div class="text-[10px] text-slate-600 font-bold mt-1.5 flex items-center justify-center gap-1">
-                                <span>🏦 MBBank</span>
+                                <span>🏦 MB Bank</span>
                                 <span>•</span>
                                 <span class="text-emerald-700">SePay Tự Động 24/7</span>
                             </div>
                         </div>
 
-                        <div class="flex-1 space-y-2.5 text-left w-full text-[11px]">
+                        <div class="flex-1 space-y-2 text-left w-full text-[11px]">
                             <div class="space-y-0.5 bg-slate-900/80 p-2.5 rounded-xl border border-slate-800">
                                 <span class="text-slate-200 text-[10px] block font-medium">Tài khoản thụ hưởng:</span>
-                                <div class="font-bold text-white text-xs sm:text-sm">MBBank - 1550107316004</div>
-                                <div class="text-[11px] text-emerald-400 font-semibold">NGUYEN VU TRUONG THANH</div>
+                                <div id="lic-bank-display" class="font-bold text-white text-xs sm:text-sm">MB Bank • Đang tạo đơn...</div>
+                                <div id="lic-account-name" class="text-[11px] text-emerald-400 font-semibold">--</div>
                             </div>
                             <div class="space-y-0.5">
-                                <span class="text-slate-200 text-[10px] block font-medium">Mã chuyển khoản tự động (Hệ thống tự nhận):</span>
+                                <span class="text-slate-200 text-[10px] block font-medium">Nội dung chuyển khoản (Hệ thống tự nhận):</span>
                                 <div class="flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl border border-emerald-500/40 font-mono text-emerald-400 font-black text-xs sm:text-sm">
-                                    <span id="lic-transfer-content">BG ...</span>
-                                    <button onclick="copyTransferContent()" class="px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 rounded text-[11px] font-bold transition flex items-center gap-1" title="Sao chép nội dung">
+                                    <span id="lic-transfer-content">Đang tạo mã...</span>
+                                    <button type="button" onclick="copyTransferContent()" class="px-2 py-0.5 bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 rounded text-[11px] font-bold transition flex items-center gap-1" title="Sao chép nội dung">
                                         <span>📋</span>
                                         <span>Sao chép</span>
                                     </button>
                                 </div>
-                                <p class="text-[10px] text-amber-300 pt-0.5">⚡ Quét mã QR bằng app ngân hàng sẽ tự điền sẵn tiền và mã chuyển khoản!</p>
+                                <p class="text-[10px] text-amber-300 pt-0.5">⚡ Quét mã QR bằng app ngân hàng sẽ tự điền sẵn số tiền &amp; nội dung!</p>
                             </div>
                             <div class="space-y-0.5">
                                 <span class="text-slate-200 text-[10px] block font-medium">Số tiền thanh toán:</span>
-                                <div class="font-bold text-white text-xs sm:text-sm">49.000 VNĐ <span class="text-[10px] text-emerald-400 font-bold">(Giá ưu đãi • Trọn đời)</span></div>
+                                <div id="lic-amount-display" class="font-bold text-white text-xs sm:text-sm">199.000 VNĐ</div>
                             </div>
                             <!-- Live status indicator -->
                             <div class="flex items-center gap-2 pt-1 text-indigo-300 font-medium text-[11px]">
@@ -3276,34 +3278,24 @@
                                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                                     <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
                                 </span>
-                                <span id="lic-auto-poll-status" class="text-emerald-400 font-semibold">Đang lắng nghe thanh toán từ SePay... (Tự mở khóa 3s)</span>
+                                <span id="lic-auto-poll-status" class="text-emerald-400 font-semibold">Đang lắng nghe thanh toán từ SePay... (Tự mở khóa sau 5s)</span>
                             </div>
                         </div>
-                    </div>
-
-                    <!-- Sandbox Test & International Option -->
-                    <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                        
-                        <a href="https://babyguard.site/en/#pricing" target="_blank" class="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold text-[11px] transition text-center flex items-center justify-center gap-1">
-                            <span>🌍</span>
-                            <span>Quốc Tế ($29)</span>
-                        </a>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB 2: MANUAL LICENSE KEY & AUTHOR ACTIVATION -->
-            <div id="lic-tab-content-manual" class="space-y-3 text-xs hidden">
+            <!-- FALLBACK: MANUAL LICENSE KEY INPUT RIGHT UNDERNEATH -->
+            <div id="lic-tab-content-manual" class="p-3.5 rounded-2xl bg-slate-900/70 border border-slate-800 space-y-2.5 text-xs">
                 <div>
-                    <label class="block text-slate-300 font-semibold mb-1.5" id="lic-label-input">Nhập Mã Kích Hoạt Bản Quyền (License Key):</label>
-                    <input type="text" id="lic-input-key" placeholder="BG-LFT-99999999-XXXX-XXXXXXXX" class="w-full bg-slate-900 border border-slate-700 focus:border-indigo-500 outline-none rounded-xl px-3.5 py-2.5 text-slate-100 font-mono font-bold tracking-wide">
+                    <label class="block text-slate-300 font-semibold mb-1.5" id="lic-label-input">🔑 Đã có Mã Bản Quyền (License Key)? Nhập trực tiếp tại đây:</label>
+                    <input type="text" id="lic-input-key" placeholder="BG-PRO-XXXXXXXX-XXXX-XXXXXXXX" class="w-full bg-slate-950 border border-slate-700 focus:border-indigo-500 outline-none rounded-xl px-3.5 py-2 text-slate-100 font-mono font-bold tracking-wide text-xs">
                 </div>
                 <p id="lic-result-msg" class="text-[11px] hidden"></p>
-                <div class="flex flex-col sm:flex-row gap-2 pt-1">
-                    <button onclick="activateLicenseKey()" id="lic-btn-activate" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 shadow-md hover:from-indigo-400 hover:to-purple-400 text-white shadow-lg shadow-indigo-500/20 transition active:scale-95">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <button type="button" onclick="activateLicenseKey()" id="lic-btn-activate" class="flex-1 py-2 px-4 rounded-xl font-bold text-xs bg-indigo-600 hover:bg-indigo-500 text-white shadow-md transition active:scale-95">
                         ⚡ Kích Hoạt Bằng Key
                     </button>
-                    
                 </div>
             </div>
 
@@ -4805,73 +4797,146 @@
         // =========================================================================
         let currentLicenseInfo = null;
         let licenseAutoPollTimer = null;
-        let cachedSepayInfo = null;
+        let selectedBillingPlan = 'bg_annual';
+        let activeBillingOrderCode = null;
+        let billingOrderRequestSeq = 0;
 
         function switchLicenseTab(tab) {
-            const btnAuto = document.getElementById('lic-tab-btn-auto');
-            const btnManual = document.getElementById('lic-tab-btn-manual');
-            const contentAuto = document.getElementById('lic-tab-content-auto');
-            const contentManual = document.getElementById('lic-tab-content-manual');
-
-            if (tab === 'auto') {
-                if (btnAuto) btnAuto.className = 'flex-1 py-2 px-3 rounded-lg font-bold transition flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 shadow-md text-white shadow-md';
-                if (btnManual) btnManual.className = 'flex-1 py-2 px-3 rounded-lg font-semibold text-slate-200 hover:text-white transition flex items-center justify-center gap-1.5';
-                if (contentAuto) contentAuto.classList.remove('hidden');
-                if (contentManual) contentManual.classList.add('hidden');
-                startLicenseAutoPoll();
-            } else {
-                if (btnAuto) btnAuto.className = 'flex-1 py-2 px-3 rounded-lg font-semibold text-slate-200 hover:text-white transition flex items-center justify-center gap-1.5';
-                if (btnManual) btnManual.className = 'flex-1 py-2 px-3 rounded-lg font-bold transition flex items-center justify-center gap-1.5 bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-md';
-                if (contentAuto) contentAuto.classList.add('hidden');
-                if (contentManual) contentManual.classList.remove('hidden');
+            // Manual key input is always visible underneath as fallback; scroll into view if requested
+            if (tab === 'manual') {
+                const el = document.getElementById('lic-input-key');
+                if (el) el.focus();
             }
         }
 
-        async function fetchSepayInfo() {
+        function _formatVnd(amount) {
+            const num = Number(amount || 0);
+            if (!num) return '--';
+            return num.toLocaleString('vi-VN') + ' VNĐ';
+        }
+
+        function selectBillingPlan(planKey) {
+            selectedBillingPlan = (planKey === 'bg_monthly') ? 'bg_monthly' : 'bg_annual';
+            const btnAnnual = document.getElementById('lic-plan-annual');
+            const btnMonthly = document.getElementById('lic-plan-monthly');
+            const activeCls = 'relative text-left p-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 transition cursor-pointer';
+            const idleCls = 'relative text-left p-3 rounded-xl border border-slate-700 bg-slate-950/70 hover:border-indigo-400/60 transition cursor-pointer';
+            if (btnAnnual) btnAnnual.className = (selectedBillingPlan === 'bg_annual') ? activeCls : idleCls;
+            if (btnMonthly) btnMonthly.className = (selectedBillingPlan === 'bg_monthly') ? activeCls : idleCls;
+
+            const fallbackAmount = (selectedBillingPlan === 'bg_monthly') ? 29000 : 199000;
+            const amtBadge = document.getElementById('lic-amount-badge');
+            const amtDisp = document.getElementById('lic-amount-display');
+            if (amtBadge) amtBadge.innerText = _formatVnd(fallbackAmount);
+            if (amtDisp) amtDisp.innerText = _formatVnd(fallbackAmount);
+
+            createBillingOrder(selectedBillingPlan);
+        }
+
+        async function createBillingOrder(planKey) {
+            const reqSeq = ++billingOrderRequestSeq;
+            stopLicenseAutoPoll();
+            activeBillingOrderCode = null;
+
+            const statusEl = document.getElementById('lic-auto-poll-status');
+            const memoEl = document.getElementById('lic-transfer-content');
+            const bankEl = document.getElementById('lic-bank-display');
+            const accNameEl = document.getElementById('lic-account-name');
+            const qrImg = document.getElementById('lic-vietqr-img');
+
+            if (statusEl) {
+                statusEl.innerText = 'Đang tạo mã VietQR MB Bank...';
+                statusEl.className = 'text-amber-300 font-semibold';
+            }
+            if (memoEl) memoEl.innerText = 'Đang tạo mã...';
+
             try {
-                const res = await fetch('/api/sepay/info');
+                const res = await fetch('/api/billing/create-order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ plan_key: planKey, email: '' })
+                });
                 const data = await res.json();
-                cachedSepayInfo = data;
-                
-                const qrImg = document.getElementById('lic-vietqr-img');
-                const contentEl = document.getElementById('lic-transfer-content');
-                if (qrImg && data.vietqr_url) qrImg.src = data.vietqr_url;
-                if (contentEl && data.transfer_content) contentEl.innerText = data.transfer_content;
+                if (reqSeq !== billingOrderRequestSeq) return; // stale request
+
+                if (!res.ok || data.success === false || !data.order_code) {
+                    const errMsg = data.error || 'Không thể tạo đơn VietQR. Vui lòng thử lại.';
+                    if (statusEl) {
+                        statusEl.innerText = '⚠️ ' + errMsg;
+                        statusEl.className = 'text-rose-400 font-semibold';
+                    }
+                    return;
+                }
+
+                activeBillingOrderCode = data.order_code;
+                const memo = data.transfer_memo || data.order_code;
+                const amountText = _formatVnd(data.amount || (planKey === 'bg_monthly' ? 29000 : 199000));
+                const bankCode = data.bank_code || 'MBBank';
+                const accountNo = data.account_no || '';
+                const accountName = data.account_name || '';
+
+                if (qrImg && data.qr_url) qrImg.src = data.qr_url;
+                if (memoEl) memoEl.innerText = memo;
+                if (bankEl) bankEl.innerText = accountNo ?  : bankCode;
+                if (accNameEl) accNameEl.innerText = accountName || 'MB Bank';
+
+                const amtBadge = document.getElementById('lic-amount-badge');
+                const amtDisp = document.getElementById('lic-amount-display');
+                if (amtBadge) amtBadge.innerText = amountText;
+                if (amtDisp) amtDisp.innerText = amountText;
+
+                if (statusEl) {
+                    statusEl.innerText = 'Đang lắng nghe thanh toán từ SePay... (Tự mở khóa sau 5s)';
+                    statusEl.className = 'text-emerald-400 font-semibold';
+                }
+
+                startBillingOrderPoll(activeBillingOrderCode);
             } catch (e) {
-                console.warn('Lỗi lấy thông tin SePay:', e);
+                if (reqSeq !== billingOrderRequestSeq) return;
+                if (statusEl) {
+                    statusEl.innerText = '⚠️ Mất kết nối máy chủ thanh toán. Vui lòng kiểm tra mạng.';
+                    statusEl.className = 'text-rose-400 font-semibold';
+                }
             }
         }
 
         function copyTransferContent() {
             const contentEl = document.getElementById('lic-transfer-content');
             const text = contentEl ? contentEl.innerText.trim() : '';
-            if (text && text !== 'BG ...') {
+            if (text && !text.includes('Đang tạo')) {
                 navigator.clipboard.writeText(text).then(() => {
                     showToast(currentLang === 'en' ? 'Transfer memo copied!' : 'Đã sao chép nội dung chuyển khoản!', '📋');
                 });
             }
         }
 
-        function startLicenseAutoPoll() {
+        function startBillingOrderPoll(orderCode) {
             stopLicenseAutoPoll();
+            if (!orderCode) return;
             licenseAutoPollTimer = setInterval(async () => {
                 try {
-                    const res = await fetch('/api/license/auto-check');
+                    const res = await fetch('/api/billing/order/' + encodeURIComponent(orderCode));
+                    if (!res.ok) return;
                     const data = await res.json();
-                    if (data && (data.is_lifetime || data.tier === 'LIFETIME' || data.status === 'activated')) {
+                    if (data && String(data.status || '').toLowerCase() === 'paid') {
                         stopLicenseAutoPoll();
-                        fetchLicenseStatus();
-                        showToast(currentLang === 'en' ? '🎉 Lifetime License Activated Successfully!' : '🎉 Đã nhận thanh toán! Bản quyền Vĩnh Viễn kích hoạt thành công!', '✨');
+                        await fetchLicenseStatus();
+                        showToast(
+                            currentLang === 'en'
+                                ? '🎉 Payment received! BabyGuard AI Pro unlocked automatically!'
+                                : '🎉 Thanh toán thành công! BabyGuard AI Pro đã được mở khóa tự động!',
+                            '✨'
+                        );
                         const statusEl = document.getElementById('lic-auto-poll-status');
                         if (statusEl) {
-                            statusEl.innerText = '✅ Đã kích hoạt Vĩnh Viễn!';
+                            statusEl.innerText = '✅ Đã thanh toán & mở khóa BabyGuard Pro!';
                             statusEl.className = 'text-emerald-400 font-bold';
                         }
                     }
                 } catch (e) {
-                    // ignore network blips
+                    // ignore transient network blips
                 }
-            }, 2500);
+            }, 4000);
         }
 
         function stopLicenseAutoPoll() {
@@ -4881,26 +4946,13 @@
             }
         }
 
-        async function simulateSepayPaymentDemo() {
-            try {
-                showToast(currentLang === 'en' ? 'Simulating payment...' : 'Đang mô phỏng nhận thanh toán...', '⏳');
-                const res = await fetch('/api/sepay/simulate-test-payment', { method: 'POST' });
-                const data = await res.json();
-                if (data.success) {
-                    fetchLicenseStatus();
-                    showToast(currentLang === 'en' ? '🎉 Auto-Activation Verified (Lifetime)!' : '🎉 Mô phỏng thành công! Đã tự kích hoạt vĩnh viễn!', '🚀');
-                }
-            } catch (e) {
-                showToast('Lỗi kiểm thử mô phỏng', '❌');
-            }
-        }
-
-        function openLicenseModal() {
+        async function openLicenseModal() {
             const modal = document.getElementById('license-modal');
             if (modal) modal.classList.remove('hidden');
-            fetchLicenseStatus();
-            fetchSepayInfo();
-            startLicenseAutoPoll();
+            await fetchLicenseStatus();
+            if (!currentLicenseInfo || !currentLicenseInfo.is_lifetime) {
+                selectBillingPlan(selectedBillingPlan || 'bg_annual');
+            }
         }
 
         function closeLicenseModal() {
@@ -4941,16 +4993,29 @@
             const freeCamBanner = document.getElementById('free-camera-upgrade-banner');
 
             if (data.status === 'activated' || data.is_lifetime) {
+                const isLft = Boolean(data.is_lifetime);
                 if (badgeEl) {
                     badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                    badgeEl.innerText = (currentLang === 'en') ? 'Commercial Lifetime' : 'Bản Quyền Vĩnh Viễn';
+                    badgeEl.innerText = isLft
+                        ? ((currentLang === 'en') ? 'Commercial Lifetime' : 'Bản Quyền Vĩnh Viễn')
+                        : ((currentLang === 'en') ? 'BabyGuard AI Pro' : 'BabyGuard AI Pro');
                 }
-                if (expEl) expEl.innerText = (currentLang === 'en') ? 'Lifetime (Permanent)' : 'Vĩnh viễn';
-                if (headerBtn) headerBtn.innerText = (currentLang === 'en') ? 'PRO Lifetime' : 'Bản Quyền PRO';
+                if (expEl) expEl.innerText = isLft
+                    ? ((currentLang === 'en') ? 'Lifetime (Permanent)' : 'Vĩnh viễn')
+                    : (data.expires_at || 'AI Pro');
+                if (headerBtn) headerBtn.innerText = isLft
+                    ? ((currentLang === 'en') ? 'PRO Lifetime' : 'Bản Quyền PRO')
+                    : ((currentLang === 'en') ? 'AI PRO' : 'AI PRO');
                 const hWrap = document.getElementById('header-license-btn');
                 if (hWrap) hWrap.className = 'flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-semibold text-emerald-300 transition whitespace-nowrap';
-                if (autoPayBox) autoPayBox.classList.add('hidden');
-                if (autoActiveBanner) autoActiveBanner.classList.remove('hidden');
+                if (autoPayBox) {
+                    if (isLft) autoPayBox.classList.add('hidden');
+                    else autoPayBox.classList.remove('hidden');
+                }
+                if (autoActiveBanner) {
+                    if (isLft) autoActiveBanner.classList.remove('hidden');
+                    else autoActiveBanner.classList.add('hidden');
+                }
                 if (freeCamBanner) freeCamBanner.classList.add('hidden');
             } else if (data.status === 'trial') {
                 if (badgeEl) {

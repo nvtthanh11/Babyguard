@@ -260,6 +260,7 @@ class AnnouncementManager:
         get_config_fn: Callable[[], dict],
         alert_manager=None,
         interval_sec: int = 1800,
+        renewal_check_fn: Optional[Callable[[], None]] = None,
     ) -> None:
         with self._lock:
             if self._poller_thread is not None and self._poller_thread.is_alive():
@@ -276,6 +277,11 @@ class AnnouncementManager:
                         self.check_and_broadcast(cfg, alert_manager=alert_manager)
                     except Exception as e:
                         print(f"[AnnouncementManager] Poller error: {e}")
+                    if callable(renewal_check_fn):
+                        try:
+                            renewal_check_fn()
+                        except Exception as e:
+                            print(f"[RenewalReminder] Poller error: {e}")
                     if self._stop_event.wait(max(60, int(interval_sec))):
                         break
 
@@ -286,3 +292,118 @@ class AnnouncementManager:
 
     def stop_background_poller(self) -> None:
         self._stop_event.set()
+
+
+class RenewalReminderManager:
+    """
+    Kiểm tra hạn dùng thử / bản quyền định kỳ và gửi tối đa 1 tin nhắn Telegram lịch sự
+    tại mỗi mốc còn lại (3 ngày, 1 ngày, 0 ngày). Lưu lịch sử mốc đã gửi vào renewal_reminders.json.
+    """
+
+    MILESTONES = (3, 1, 0)
+
+    def __init__(self, state_path: Optional[str] = None):
+        self._state_path = state_path or os.path.join(
+            get_user_data_dir(), "renewal_reminders.json"
+        )
+        self._lock = threading.Lock()
+        self.sent_milestones: list[str] = []
+        self._load_state()
+
+    def _load_state(self) -> None:
+        if not os.path.exists(self._state_path):
+            return
+        try:
+            with open(self._state_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                self.sent_milestones = [
+                    str(x) for x in data.get("sent_milestones", []) if x
+                ]
+        except Exception as e:
+            print(f"[RenewalReminder] Failed to load state: {e}")
+
+    def _save_state(self) -> None:
+        try:
+            parent = os.path.dirname(self._state_path)
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            payload = {
+                "sent_milestones": self.sent_milestones,
+                "updated_at": datetime.now(timezone.utc).isoformat(),
+            }
+            tmp_path = self._state_path + ".tmp"
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2, ensure_ascii=False)
+            os.replace(tmp_path, self._state_path)
+        except Exception as e:
+            print(f"[RenewalReminder] Failed to save state: {e}")
+
+    @staticmethod
+    def _extract_days_left(status: dict) -> Optional[int]:
+        if not isinstance(status, dict):
+            return None
+        if status.get("is_lifetime"):
+            return None
+        raw_days = status.get("days_left")
+        if raw_days is not None:
+            try:
+                return max(0, int(raw_days))
+            except Exception:
+                return None
+        expires_at = str(status.get("expires_at") or "").strip()
+        if expires_at and len(expires_at) >= 10:
+            for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S", "%Y-%m-%d"):
+                try:
+                    dt = datetime.strptime(expires_at[:19], fmt)
+                    delta = (dt - datetime.now()).total_seconds() / 86400.0
+                    return max(0, int(delta))
+                except Exception:
+                    continue
+        return None
+
+    def check_and_notify(self, license_manager, alert_manager=None) -> bool:
+        if license_manager is None or alert_manager is None:
+            return False
+        if not callable(getattr(alert_manager, "send_telegram_text", None)):
+            return False
+
+        try:
+            status = license_manager.get_status()
+        except Exception as e:
+            print(f"[RenewalReminder] get_status error: {e}")
+            return False
+
+        if not isinstance(status, dict) or status.get("is_lifetime"):
+            return False
+
+        days_left = self._extract_days_left(status)
+        if days_left is None or days_left > 3 or days_left not in self.MILESTONES:
+            return False
+
+        tier = str(status.get("tier") or status.get("mode") or "TRIAL").strip().upper()
+        exp_raw = str(status.get("expires_at") or "").strip()
+        exp_tag = exp_raw[:10] if len(exp_raw) >= 10 and exp_raw[4:5] == "-" else "cycle"
+        milestone_key = f"{tier}:{exp_tag}:d{days_left}"
+
+        with self._lock:
+            if milestone_key in self.sent_milestones:
+                return False
+
+            msg = (
+                f"⏰ BabyGuard: Gói trải nghiệm/Pro của bé còn {days_left} ngày. "
+                "Mở BabyGuard trên máy tính để hiện mã VietQR gia hạn 29.000đ/tháng "
+                "hoặc 199.000đ/năm (Tiết kiệm 43%), tự động mở khóa sau 5 giây. "
+                "Sau khi hết hạn bạn vẫn xem được camera thường miễn phí!"
+            )
+            try:
+                sent = alert_manager.send_telegram_text(msg)
+            except Exception as e:
+                print(f"[RenewalReminder] Telegram send error: {e}")
+                return False
+
+            if sent:
+                self.sent_milestones.append(milestone_key)
+                self._save_state()
+                return True
+            return False

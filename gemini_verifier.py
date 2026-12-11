@@ -2,10 +2,12 @@ import sys
 import os
 import json
 import time
+import base64
 import threading
 from datetime import datetime
 import cv2
 import numpy as np
+import requests
 
 try:
     from google import genai
@@ -19,6 +21,12 @@ BASE_DIR = get_user_data_dir()
 RESOURCE_DIR = get_resource_dir()
 MOMENTS_META_PATH = os.path.join(BASE_DIR, "moments", "moments_meta.json")
 USAGE_LOG_PATH = os.path.join(BASE_DIR, "logs", "gemini_usage.json")
+SHARETHINGS_API_BASE = os.environ.get("BABYGUARD_BILLING_SERVER", "https://app.sharethings.top").rstrip("/")
+
+
+class _ProxyResponse:
+    def __init__(self, text: str):
+        self.text = text
 
 # Danh sách các model Flash đa phương thức (Image + Text) có hạn mức Free độc lập (PerModel-FreeTier)
 FREE_MODEL_POOL = [
@@ -86,6 +94,9 @@ class GeminiHybridVerifier:
     def __init__(self, config: dict):
         self.lock = threading.Lock()
         self.api_key = ""
+        self.server_proxy_base = SHARETHINGS_API_BASE
+        self.use_server_proxy = False
+        self.machine_id = ""
         self.key_health = "missing"           # "valid", "quota_exceeded", "expired_or_invalid", "missing", "checking"
         self.key_health_label = "Chưa gắn API"
         self.last_checked_at = None
@@ -239,12 +250,97 @@ class GeminiHybridVerifier:
             cooling = [m for m in rotated if self.model_cooldown_until.get(m, 0.0) > now]
             return healthy + cooling
 
+    def _get_machine_id(self) -> str:
+        if self.machine_id:
+            return self.machine_id
+        try:
+            from license_manager import get_machine_fingerprint
+            self.machine_id = get_machine_fingerprint()
+        except Exception:
+            self.machine_id = "UNKNOWN"
+        return self.machine_id
+
+    def _call_server_proxy(self, contents, call_type: str, json_mode: bool = True, temperature: float = 0.1):
+        proxy_base = (getattr(self, "server_proxy_base", "") or SHARETHINGS_API_BASE or "").strip().rstrip("/")
+        if not proxy_base:
+            raise RuntimeError("Chưa cấu hình SHARETHINGS_API_BASE cho Server AI Proxy.")
+
+        prompt_parts = []
+        image_b64 = None
+        image_mime = "image/jpeg"
+
+        items = contents if isinstance(contents, (list, tuple)) else [contents]
+        for item in items:
+            if isinstance(item, str):
+                prompt_parts.append(item)
+            elif isinstance(item, (bytes, bytearray)):
+                if image_b64 is None:
+                    image_b64 = base64.b64encode(bytes(item)).decode("ascii")
+            else:
+                inline_data = getattr(item, "inline_data", None)
+                if inline_data is not None and getattr(inline_data, "data", None):
+                    if image_b64 is None:
+                        raw_bytes = inline_data.data
+                        if isinstance(raw_bytes, str):
+                            image_b64 = raw_bytes
+                        else:
+                            image_b64 = base64.b64encode(bytes(raw_bytes)).decode("ascii")
+                        image_mime = getattr(inline_data, "mime_type", None) or "image/jpeg"
+                elif getattr(item, "text", None):
+                    prompt_parts.append(str(item.text))
+
+        payload = {
+            "machine_id": self._get_machine_id(),
+            "call_type": call_type,
+            "prompt": "\n".join(prompt_parts).strip(),
+            "json_mode": bool(json_mode),
+            "temperature": float(temperature),
+        }
+        if image_b64:
+            payload["image_base64"] = image_b64
+            payload["mime_type"] = image_mime
+
+        url = f"{proxy_base}/api/babyguard/ai-proxy"
+        try:
+            resp = requests.post(url, json=payload, timeout=30)
+            if resp.status_code == 429:
+                raise RuntimeError("429 RESOURCE_EXHAUSTED: Đã đạt hạn mức sử dụng AI Proxy trong ngày (35 lượt/ngày).")
+            if resp.status_code >= 400:
+                raise RuntimeError(f"AI Proxy HTTP {resp.status_code}: {resp.text[:200]}")
+            data = resp.json()
+            raw_text = data.get("text")
+            if raw_text is None:
+                raw_text = data.get("content")
+            if raw_text is None:
+                raw_text = data.get("result", "")
+            if isinstance(raw_text, (dict, list)):
+                text_out = json.dumps(raw_text, ensure_ascii=False)
+            else:
+                text_out = str(raw_text)
+            model_used = str(data.get("model") or "babyguard-cloud-proxy")
+            self._record_api_call_attempt(call_type, model_used)
+            self._record_api_success(model_used=model_used)
+            self.key_health = "server_proxy"
+            self.key_health_label = f"✅ BabyGuard Cloud AI ({model_used})"
+            return _ProxyResponse(text_out)
+        except Exception as e:
+            self._record_api_error(e)
+            raise
+
     def _call_gemini_resilient(self, contents, call_type: str, json_mode: bool = True, temperature: float = 0.1):
         """
         Gọi Google Gemini với cơ chế tự động xoay vòng qua Pool 9 Model Flash miễn phí.
-        Nếu 1 model bị 429 (hết 20 req/ngày của riêng model đó) hoặc 503 (quá tải tạm thời),
-        tự động chuyển ngay sang model Flash tiếp theo trong Pool mà không làm gián đoạn hệ thống!
+        Nếu người dùng chưa nhập Gemini API Key cá nhân nhưng SHARETHINGS_API_BASE được cấu hình,
+        tự động chuyển qua Server-Side AI Proxy (app.sharethings.top).
         """
+        if self.use_server_proxy and not self.api_key:
+            return self._call_server_proxy(
+                contents=contents,
+                call_type=call_type,
+                json_mode=json_mode,
+                temperature=temperature,
+            )
+
         client = self._get_client()
         if client is None:
             raise RuntimeError("Chưa khởi tạo được Gemini Client.")
@@ -309,11 +405,18 @@ class GeminiHybridVerifier:
             self.baby_age_months = int(prof["months"])
             self.baby_age_display = prof["age_display"]
 
-        if not self.api_key or len(self.api_key) < 10:
+        self.server_proxy_base = (config.get("billing_server_url") or SHARETHINGS_API_BASE or "").strip().rstrip("/")
+        self.use_server_proxy = (not bool(self.api_key)) and bool(self.server_proxy_base)
+
+        if self.use_server_proxy:
+            self.key_health = "server_proxy"
+            self.key_health_label = "✅ BabyGuard Cloud AI (Proxy sẵn sàng)"
+            self.status_text = "Đang dùng BabyGuard Cloud AI Proxy (Không cần API Key cá nhân)"
+        elif not self.api_key or len(self.api_key) < 10:
             self.key_health = "missing"
             self.key_health_label = "Chưa gắn API Key"
             self.status_text = "Chưa cấu hình API Key"
-        elif self.api_key != old_key or self.key_health in ("missing", "checking"):
+        elif self.api_key != old_key or self.key_health in ("missing", "checking", "server_proxy"):
             self.key_health = "checking"
             self.key_health_label = "Đang kiểm tra hạn API..."
             threading.Thread(target=self._probe_key_health_async, daemon=True).start()
@@ -359,6 +462,8 @@ class GeminiHybridVerifier:
             self.status_text = "Đang tự động thử lại với model dự phòng"
 
     def is_ready(self) -> bool:
+        if self.use_server_proxy and not self.api_key:
+            return bool(self.enabled and self.server_proxy_base)
         return bool(HAS_GENAI and self.enabled and len(self.api_key) > 10 and self.key_health != "expired_or_invalid")
 
     def _get_client(self, custom_key: str = None):
@@ -426,6 +531,10 @@ class GeminiHybridVerifier:
         hoặc đang rảnh (còn dư nhiều request Free) -> Chủ động gửi hình lên Gemini để kiểm tra & hiệu chỉnh!
         """
         if not self.is_ready():
+            return False
+
+        # Tắt idle auto-audit khi dùng Shared Server AI Proxy để giữ trong hạn mức 35 lượt/ngày
+        if self.use_server_proxy:
             return False
 
         now = time.time()
@@ -2274,6 +2383,7 @@ Tuyệt đối không dùng các từ ngữ 'Bác sĩ AI'. Hãy phân tích dự
             "ready": self.is_ready(),
             "enabled": self.enabled,
             "has_api_key": bool(len(self.api_key) > 10),
+            "use_server_proxy": bool(self.use_server_proxy),
             "verify_alerts": self.verify_alerts_enabled,
             "filter_moments": self.filter_moments_enabled,
             "model": self.active_model or self.model_name,

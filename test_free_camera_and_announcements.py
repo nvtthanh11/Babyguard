@@ -8,8 +8,10 @@ os.environ["BABYGUARD_DISABLE_BG_POLLERS"] = "1"
 
 from fastapi.testclient import TestClient
 
-from announcement_manager import AnnouncementManager
-from license_manager import LicenseManager
+from announcement_manager import AnnouncementManager, RenewalReminderManager
+from gemini_verifier import GeminiHybridVerifier
+from license_manager import LicenseManager, generate_license_key
+import web_server
 from web_server import create_app
 
 
@@ -326,6 +328,149 @@ class TestFreeCameraAndAnnouncements(unittest.TestCase):
         ids_after = [x["id"] for x in r_get_2.json()["announcements"]]
         self.assertEqual(ids_after, ["ann-banner-only"])
 
+
+    def test_04_billing_create_order_and_paid_auto_activates_pro(self):
+        self.vision.ai_enabled = False
+        self.audio.ai_enabled = False
+
+        # 1. POST /api/billing/create-order forwards machine_id and returns VietQR order
+        mock_create_resp = MagicMock()
+        mock_create_resp.status_code = 200
+        mock_create_resp.json.return_value = {
+            "order_code": "BG199TEST01",
+            "qr_url": "https://img.vietqr.io/image/MB-1550107316004-compact2.png?amount=199000&addInfo=BG199TEST01",
+            "amount": 199000,
+            "bank_code": "MB",
+            "account_no": "1550107316004",
+            "account_name": "NGUYEN VU TRUONG THANH",
+            "transfer_memo": "BG199TEST01",
+        }
+
+        with patch("web_server.requests.post", return_value=mock_create_resp) as mock_post:
+            r_create = self.client.post(
+                "/api/billing/create-order",
+                json={"plan_key": "bg_annual", "email": "parent@example.com"},
+            )
+            self.assertEqual(r_create.status_code, 200)
+            body = r_create.json()
+            self.assertEqual(body["order_code"], "BG199TEST01")
+            self.assertEqual(body["transfer_memo"], "BG199TEST01")
+            self.assertEqual(body["amount"], 199000)
+            called_url = mock_post.call_args[0][0]
+            called_json = mock_post.call_args[1]["json"]
+            self.assertTrue(called_url.endswith("/api/babyguard/billing/create-order"))
+            self.assertEqual(called_json["plan_key"], "bg_annual")
+            self.assertEqual(called_json["machine_id"], self.app.state.license_manager.machine_id)
+
+        # 2. GET /api/billing/order/{code} auto-activates Pro when server returns paid + license_key
+        mid = self.app.state.license_manager.machine_id
+        real_key = generate_license_key(mid, tier="PRO_ANNUAL", days_valid=365)
+
+        mock_order_resp = MagicMock()
+        mock_order_resp.status_code = 200
+        mock_order_resp.json.return_value = {
+            "order_code": "BG199TEST01",
+            "status": "paid",
+            "license_key": real_key,
+        }
+
+        with patch("license_manager.CONFIG_PATH", self.config_path), patch("web_server.requests.get", return_value=mock_order_resp), patch.object(
+            self.app.state.license_manager,
+            "activate_key",
+            wraps=self.app.state.license_manager.activate_key,
+        ) as spy_activate:
+            r_order = self.client.get("/api/billing/order/BG199TEST01")
+            self.assertEqual(r_order.status_code, 200)
+            odata = r_order.json()
+            self.assertEqual(odata["status"], "paid")
+            self.assertTrue(odata.get("activated"))
+            spy_activate.assert_called_once_with(real_key)
+            self.assertTrue(self.vision.ai_enabled)
+            self.assertTrue(self.audio.ai_enabled)
+            self.assertEqual(self.alert.send_telegram_text.call_count, 1)
+            self.assertIn("✅ Gia hạn BabyGuard Pro thành công!", self.alert.send_telegram_text.call_args[0][0])
+
+            # Polling again does not duplicate Telegram confirmation
+            r_order_2 = self.client.get("/api/billing/order/BG199TEST01")
+            self.assertEqual(r_order_2.status_code, 200)
+            self.assertEqual(self.alert.send_telegram_text.call_count, 1)
+
+        # Verify /api/license/status now reflects activated Pro mode
+        r_lic = self.client.get("/api/license/status")
+        self.assertEqual(r_lic.status_code, 200)
+        self.assertEqual(r_lic.json().get("status"), "activated")
+        self.assertTrue(r_lic.json().get("ai_enabled"))
+
+    def test_05_renewal_reminder_sends_once_for_days_left_3_no_duplicates(self):
+        state_file = os.path.join(self.tmp_dir.name, "renewal_reminders.json")
+        mgr = RenewalReminderManager(state_path=state_file)
+
+        mock_lm = MagicMock()
+        mock_lm.get_status.return_value = {
+            "valid": True,
+            "ai_enabled": True,
+            "mode": "AI_PRO_TRIAL",
+            "status": "trial",
+            "tier": "TRIAL",
+            "days_left": 3,
+            "is_lifetime": False,
+        }
+        mock_alert = MagicMock()
+        mock_alert.send_telegram_text.return_value = True
+
+        # First check at days_left=3 sends exactly once
+        sent_1 = mgr.check_and_notify(mock_lm, alert_manager=mock_alert)
+        self.assertTrue(sent_1)
+        self.assertEqual(mock_alert.send_telegram_text.call_count, 1)
+        msg = mock_alert.send_telegram_text.call_args[0][0]
+        self.assertIn("⏰ BabyGuard: Gói trải nghiệm/Pro của bé còn 3 ngày.", msg)
+        self.assertIn("29.000đ/tháng", msg)
+        self.assertIn("199.000đ/năm", msg)
+        self.assertTrue(os.path.exists(state_file))
+
+        # Second check does not duplicate
+        sent_2 = mgr.check_and_notify(mock_lm, alert_manager=mock_alert)
+        self.assertFalse(sent_2)
+        self.assertEqual(mock_alert.send_telegram_text.call_count, 1)
+
+        # Reloading from persisted renewal_reminders.json also does not duplicate
+        mgr_reloaded = RenewalReminderManager(state_path=state_file)
+        sent_3 = mgr_reloaded.check_and_notify(mock_lm, alert_manager=mock_alert)
+        self.assertFalse(sent_3)
+        self.assertEqual(mock_alert.send_telegram_text.call_count, 1)
+
+        # Lifetime license never triggers reminder
+        mock_lm.get_status.return_value = {"days_left": 0, "is_lifetime": True, "tier": "LIFETIME"}
+        self.assertFalse(mgr_reloaded.check_and_notify(mock_lm, alert_manager=mock_alert))
+
+    def test_06_gemini_server_proxy_fallback_and_disables_idle_audit(self):
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "", "BABYGUARD_BILLING_SERVER": "https://app.sharethings.top"}):
+            verifier = GeminiHybridVerifier({"gemini_api_key": "", "gemini_enabled": True})
+            self.assertTrue(verifier.use_server_proxy)
+            self.assertTrue(verifier.is_ready())
+            # Idle auto-audit disabled when on shared server proxy
+            self.assertFalse(verifier.should_run_tracking_audit(need_initial_crib_calib=True))
+            self.assertFalse(verifier.should_run_tracking_audit(pose_changed=True))
+
+            mock_proxy_resp = MagicMock()
+            mock_proxy_resp.status_code = 200
+            mock_proxy_resp.json.return_value = {
+                "text": '{"verified": true}',
+                "model": "gemini-2.5-flash-proxy",
+            }
+            with patch("gemini_verifier.requests.post", return_value=mock_proxy_resp) as mock_post:
+                resp = verifier._call_gemini_resilient("Kiểm tra cảnh báo bé", call_type="alert_verify")
+                self.assertEqual(resp.text, '{"verified": true}')
+                called_url = mock_post.call_args[0][0]
+                called_payload = mock_post.call_args[1]["json"]
+                self.assertTrue(called_url.endswith("/api/babyguard/ai-proxy"))
+                self.assertTrue(bool(called_payload.get("machine_id")))
+                self.assertEqual(called_payload.get("call_type"), "alert_verify")
+
+            # Entering a personal key disables server proxy and switches back to direct Google mode
+            with patch.object(verifier, "_probe_key_health_async", return_value=None):
+                verifier.update_config({"gemini_api_key": "AIzaSyPersonalKeyExample12345678", "gemini_enabled": True})
+                self.assertFalse(verifier.use_server_proxy)
 
 if __name__ == "__main__":
     unittest.main()

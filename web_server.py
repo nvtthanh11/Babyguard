@@ -31,6 +31,7 @@ from pydantic import BaseModel
 from app_paths import get_user_data_dir, get_resource_dir
 BASE_DIR = get_user_data_dir()
 RESOURCE_DIR = get_resource_dir()
+SHARETHINGS_API_BASE = os.environ.get("BABYGUARD_BILLING_SERVER", "https://app.sharethings.top").rstrip("/")
 try:
     from local_ai_crib import LocalCribDetector
     _local_crib_detector = LocalCribDetector()
@@ -109,15 +110,25 @@ def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, mu
     from daily_story_tracker import DailyStoryTracker
     from license_manager import LicenseManager, get_machine_fingerprint, generate_license_key, MASTER_SECRET
     from ptz_controller import PTZController
-    from announcement_manager import AnnouncementManager
+    from announcement_manager import AnnouncementManager, RenewalReminderManager
     growth_tracker = GrowthTracker()
     vaccine_tracker = VaccineTracker()
     daily_story_tracker = DailyStoryTracker()
     license_manager = LicenseManager(load_config())
     announcement_manager = AnnouncementManager()
+    renewal_reminder = RenewalReminderManager()
+    app.state.license_manager = license_manager
     app.state.announcement_manager = announcement_manager
+    app.state.renewal_reminder = renewal_reminder
     if os.environ.get("BABYGUARD_DISABLE_BG_POLLERS") != "1":
-        announcement_manager.start_background_poller(load_config, alert_manager, interval_sec=1800)
+        announcement_manager.start_background_poller(
+            load_config,
+            alert_manager,
+            interval_sec=1800,
+            renewal_check_fn=lambda: renewal_reminder.check_and_notify(
+                LicenseManager(load_config()), alert_manager=alert_manager
+            ),
+        )
 
     def _sync_license_and_ai_state(cfg: dict = None):
         if cfg is None:
@@ -2555,6 +2566,110 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             if audio_detector:
                 audio_detector.ai_enabled = True
         return res
+
+    # =========================================================================
+    # SHARETHINGS.TOP SEPAY VIETQR BILLING PROXY (29K/THÁNG & 199K/NĂM)
+    # =========================================================================
+    _notified_paid_orders = set()
+
+    @app.post("/api/billing/create-order")
+    def billing_create_order(payload: dict):
+        plan_key = str((payload or {}).get("plan_key") or "bg_annual").strip()
+        email = str((payload or {}).get("email") or "").strip()
+        if plan_key not in ("bg_monthly", "bg_annual"):
+            return JSONResponse(
+                {"success": False, "error": "Gói không hợp lệ (chỉ hỗ trợ bg_monthly hoặc bg_annual)."},
+                status_code=400,
+            )
+        req_body = {
+            "plan_key": plan_key,
+            "machine_id": license_manager.machine_id,
+            "email": email,
+        }
+        url = f"{SHARETHINGS_API_BASE}/api/babyguard/billing/create-order"
+        try:
+            resp = requests.post(url, json=req_body, timeout=12)
+            try:
+                data = resp.json()
+            except Exception:
+                data = {"error": resp.text[:300]}
+            if resp.status_code >= 400:
+                return JSONResponse(
+                    {
+                        "success": False,
+                        "error": data.get("detail") or data.get("error") or f"Billing server HTTP {resp.status_code}",
+                    },
+                    status_code=resp.status_code,
+                )
+            if isinstance(data, dict):
+                data.setdefault("success", True)
+                data.setdefault("machine_id", license_manager.machine_id)
+                data.setdefault("plan_key", plan_key)
+            return data
+        except Exception as e:
+            return JSONResponse(
+                {"success": False, "error": f"Không thể kết nối máy chủ thanh toán: {e}"},
+                status_code=502,
+            )
+
+    @app.get("/api/billing/order/{order_code}")
+    def billing_get_order(order_code: str):
+        clean_code = str(order_code or "").strip()
+        if not clean_code:
+            return JSONResponse({"success": False, "error": "Missing order_code"}, status_code=400)
+        url = f"{SHARETHINGS_API_BASE}/api/babyguard/billing/order/{clean_code}"
+        try:
+            resp = requests.get(url, timeout=12)
+            try:
+                data = resp.json()
+            except Exception:
+                data = {"error": resp.text[:300]}
+            if resp.status_code >= 400:
+                return JSONResponse(
+                    {
+                        "success": False,
+                        "error": data.get("detail") or data.get("error") or f"Billing server HTTP {resp.status_code}",
+                    },
+                    status_code=resp.status_code,
+                )
+        except Exception as e:
+            return JSONResponse(
+                {"success": False, "error": f"Không thể kiểm tra đơn hàng: {e}"},
+                status_code=502,
+            )
+
+        if isinstance(data, dict) and str(data.get("status", "")).lower() == "paid":
+            lic_key = str(data.get("license_key") or "").strip()
+            if lic_key:
+                act_res = license_manager.activate_key(lic_key)
+                data["activation"] = act_res
+                if act_res.get("success"):
+                    cfg = load_config()
+                    cfg["license_key"] = lic_key
+                    cfg["license_activated_via"] = "sepay_sharethings_auto"
+                    cfg["license_activated_at"] = datetime.now().isoformat()
+                    save_config(cfg)
+                    if vision_tracker is not None:
+                        vision_tracker.ai_enabled = True
+                    if audio_detector is not None:
+                        audio_detector.ai_enabled = True
+                    data["activated"] = True
+                    data["license_status"] = act_res.get("status")
+                    if (
+                        clean_code not in _notified_paid_orders
+                        and alert_manager is not None
+                        and callable(getattr(alert_manager, "send_telegram_text", None))
+                        and cfg.get("telegram_bot_token")
+                        and cfg.get("telegram_chat_id")
+                    ):
+                        try:
+                            alert_manager.send_telegram_text(
+                                "✅ Gia hạn BabyGuard Pro thành công! Toàn bộ tính năng AI bảo vệ bé đã được mở khóa tự động."
+                            )
+                            _notified_paid_orders.add(clean_code)
+                        except Exception as te:
+                            print(f"[Billing] Telegram confirmation error: {te}")
+        return data
 
     @app.post("/api/license/self-activate")
     def self_activate_license(request: Request):
