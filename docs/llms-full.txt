@@ -17,7 +17,7 @@ BabyGuard AI uses a transparent **Download Free** model with zero hidden auto-ch
   - **First 14 Days (Full Features Unlocked):** Experience 100% of BabyGuard Pro features free for 14 days — contactless optical breathing rate, prone rollover & covered-face alerts, 3-second REM whimper filtering, bedtime storytelling, two-way parent talk-back, and 1-click A4 Pediatrician SBAR reports — with no account signup and no credit card required.
   - **After 14 Days (Free Forever Standard Camera Mode):** If you choose not to upgrade to Pro, BabyGuard remains usable free forever to connect and view your camera live like a standard camera monitor. Advanced features (AI breathing/rollover/cry detection, bedtime storytelling, pediatric reports, and two-way talk) are paused until you upgrade. You continue to receive important software update, notice, and event announcements right inside the app and via your connected Telegram. Zero automatic charges.
 - **Monthly Pro Plan:**
-  - **Vietnam:** `19,000 VND / month`
+  - **Vietnam:** `29,000 VND / month`
   - **Global:** `$3.99 / month`
   - Flexible month-to-month manual renewal (in-app QR renewal or via Telegram reminder, zero automatic background charges).
 - **Annual Pro Plan (Best Value):**
@@ -52,7 +52,7 @@ All inference executes locally via **ONNX Runtime** (and Apple CoreML on Apple S
 2. **Does BabyGuard upload nursery video or audio to the cloud?**
    No. BabyGuard AI runs 100% locally on your Mac or Windows PC using your existing USB or Wi-Fi RTSP camera. Zero nursery video or audio is ever uploaded to external cloud servers.
 3. **How does Download Free and post-14-day pricing work?**
-   Download the standalone macOS (`.DMG`) or Windows (`.EXE`) installer free to enjoy 14 days of 100% full features with no account signup and no credit card. After 14 days, if you do not upgrade to Pro (`19,000 VND/month` or `199,000 VND/year` in Vietnam; `$3.99/month` or `$29/year` globally — manual renewal, zero hidden auto-charges), BabyGuard keeps working free forever as a standard live camera viewer (AI detection, bedtime storytelling, reports, and two-way talk are paused until upgraded, while App & Telegram update announcements remain active).
+   Download the standalone macOS (`.DMG`) or Windows (`.EXE`) installer free to enjoy 14 days of 100% full features with no account signup and no credit card. After 14 days, if you do not upgrade to Pro (`29,000 VND/month` or `199,000 VND/year` in Vietnam; `$3.99/month` or `$29/year` globally — manual renewal, zero hidden auto-charges), BabyGuard keeps working free forever as a standard live camera viewer (AI detection, bedtime storytelling, reports, and two-way talk are paused until upgraded, while App & Telegram update announcements remain active).
 4. **How does contactless baby breathing monitoring work without wearables?**
    BabyGuard AI tracks subtle rhythmic rise-and-fall movements across the infant's chest region using sub-pixel optical signal processing on your local camera feed, estimating breaths per minute (BPM) without ankle socks, chest bands, or skin contact.
 5. **Can I use my existing TP-Link Tapo, Ezviz, Imou, or Reolink IP camera?**

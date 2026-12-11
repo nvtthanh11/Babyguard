@@ -20,7 +20,7 @@
     - **First 14 Days ($0 / 0 VND — All Features Unlocked):** Experience 100% of Pro capabilities (contactless AI breathing, prone rollover alerts, 3s REM whimper filter, bedtime storytelling, two-way talk, and A4 Pediatrician reports) with no account signup and no credit card required.
     - **After 14 Days (Free Forever Standard Camera Mode):** If you choose not to upgrade, BabyGuard continues to connect and stream live video as a standard local camera viewer for free forever — only AI safety features, bedtime storytelling, reports, and two-way talk are paused until you upgrade. You still receive important update/event announcements in-app and via Telegram. Zero automatic charges.
   - **Optional Pro Plans (Manual renewal, zero hidden auto-charges):**
-    - **Vietnam:** 19,000 VND / month or 199,000 VND / year (~13% savings).
+    - **Vietnam:** 29,000 VND / month or 199,000 VND / year (~13% savings).
     - **Global:** $3.99 / month or $29 / year.
 - **Direct Installer Downloads (v3.1.2):**
   - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Mac_AppleSilicon.dmg
