@@ -109,10 +109,98 @@ def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, mu
     from daily_story_tracker import DailyStoryTracker
     from license_manager import LicenseManager, get_machine_fingerprint, generate_license_key, MASTER_SECRET
     from ptz_controller import PTZController
+    from announcement_manager import AnnouncementManager
     growth_tracker = GrowthTracker()
     vaccine_tracker = VaccineTracker()
     daily_story_tracker = DailyStoryTracker()
     license_manager = LicenseManager(load_config())
+    announcement_manager = AnnouncementManager()
+    app.state.announcement_manager = announcement_manager
+    if os.environ.get("BABYGUARD_DISABLE_BG_POLLERS") != "1":
+        announcement_manager.start_background_poller(load_config, alert_manager, interval_sec=1800)
+
+    def _sync_license_and_ai_state(cfg: dict = None):
+        if cfg is None:
+            cfg = load_config()
+        lm = LicenseManager(cfg)
+        ai_ok = bool(lm.is_ai_enabled())
+        st = lm.get_status()
+        if not ai_ok:
+            st["ai_enabled"] = False
+            st.setdefault("mode", "FREE_STANDARD_CAMERA")
+        if vision_tracker is not None:
+            vision_tracker.ai_enabled = ai_ok
+        if audio_detector is not None:
+            audio_detector.ai_enabled = ai_ok
+        return ai_ok, st
+
+    def _require_pro_license(feature: str, cfg: dict = None):
+        ai_ok, st = _sync_license_and_ai_state(cfg)
+        if ai_ok:
+            return None
+        return JSONResponse(
+            {
+                "status": "pro_required",
+                "mode": st.get("mode") or "FREE_STANDARD_CAMERA",
+                "feature": feature,
+                "error": (
+                    "Đã kết thúc 14 ngày trải nghiệm đầy đủ. BabyGuard đang chạy Chế độ Camera Thường (Miễn phí vĩnh viễn). "
+                    "Vui lòng nâng cấp BabyGuard AI Pro để sử dụng tính năng này."
+                ),
+                "error_en": (
+                    "Your 14-day full experience has ended. BabyGuard is running in Free Standard Camera Mode (free forever). "
+                    "Upgrade to BabyGuard AI Pro to unlock this feature."
+                ),
+            },
+            status_code=403,
+        )
+
+    def _render_doctor_report_locked_html(is_en: bool = False) -> str:
+        if is_en:
+            title = "Free Standard Camera Mode — BabyGuard"
+            heading = "14-Day Full Experience Has Ended"
+            body = (
+                "BabyGuard is currently running in <strong>Free Standard Camera Mode</strong>. "
+                "Live camera viewing, Wi-Fi camera setup, and phone QR monitoring remain <strong>free forever</strong>. "
+                "AI monitoring, daily storytelling, A4 pediatrician reports, lullabies, and two-way talkback require <strong>BabyGuard AI Pro</strong>."
+            )
+            btn = "← Back to Camera Dashboard"
+        else:
+            title = "Chế Độ Camera Thường (Miễn Phí) — BabyGuard"
+            heading = "Đã Kết Thúc 14 Ngày Trải Nghiệm Đầy Đủ"
+            body = (
+                "BabyGuard hiện đang hoạt động ở <strong>Chế độ Camera Thường (Miễn phí vĩnh viễn)</strong>. "
+                "Tính năng kết nối &amp; xem camera trực tiếp, quét QR trên điện thoại vẫn luôn <strong>miễn phí trọn đời</strong>. "
+                "Các tính năng AI, kể chuyện hằng ngày, hồ sơ khám Nhi A4, nhạc ru và đàm thoại 2 chiều yêu cầu gói <strong>BabyGuard AI Pro</strong>."
+            )
+            btn = "← Quay lại màn hình Camera"
+        return f"""<!DOCTYPE html>
+<html lang="{'en' if is_en else 'vi'}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title}</title>
+  <style>
+    body {{ margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #09090b; color: #f4f4f5; display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }}
+    .card {{ max-width: 520px; width: 100%; background: #18181b; border: 1px solid #27272a; border-radius: 20px; padding: 32px; box-shadow: 0 24px 64px rgba(0,0,0,0.45); text-align: center; }}
+    .badge {{ display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; font-size: 12px; font-weight: 700; margin-bottom: 16px; }}
+    h1 {{ font-size: 22px; margin: 0 0 12px; line-height: 1.35; }}
+    p {{ color: #d4d4d8; font-size: 14px; line-height: 1.65; margin: 0 0 24px; }}
+    a.btn {{ display: inline-block; padding: 12px 22px; border-radius: 12px; background: #f4f4f5; color: #09090b; text-decoration: none; font-weight: 700; font-size: 14px; }}
+    a.btn:hover {{ background: #e4e4e7; }}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">🔒 BabyGuard AI Pro</div>
+    <h1>{heading}</h1>
+    <p>{body}</p>
+    <a class="btn" href="/">{btn}</a>
+  </div>
+</body>
+</html>"""
+
+    _sync_license_and_ai_state()
     ptz_controller = PTZController(load_config())
     vision_tracker.ptz_controller = ptz_controller
     threading.Thread(target=ptz_controller.probe_camera, daemon=True).start()
@@ -1018,6 +1106,7 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        ai_ok, lic_st = _sync_license_and_ai_state(cfg)
         vis_st = vision_tracker.get_status()
         aud_st = audio_detector.get_status()
         sleep_st = sleep_tracker.get_summary(
@@ -1050,6 +1139,11 @@ Start-Process "$destDir\\BabyGuard AI.bat"
             "gemini": gemini_verifier.get_status() if gemini_verifier else {},
             "tunnel": tunnel_info,
             "vaccine_alert": vaccine_summary,
+            "license": {
+                "ai_enabled": ai_ok,
+                "mode": lic_st.get("mode", "AI_PRO_TRIAL" if ai_ok else "FREE_STANDARD_CAMERA"),
+                "status": lic_st.get("status", "trial"),
+            },
             "baby_profile": {
                 "name": cfg.get("baby_name", "Bé Siu"),
                 "age_months": cfg.get("baby_age_months", 3),
@@ -1214,6 +1308,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("talkback", cfg)
+        if pro_err:
+            return pro_err
         try:
             import tempfile
             ts = int(time.time() * 1000)
@@ -1268,6 +1365,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("lullaby", cfg)
+        if pro_err:
+            return pro_err
         cfg["selected_lullaby"] = req.filename
         if req.volume is not None:
             cfg["lullaby_max_volume"] = float(req.volume)
@@ -1836,6 +1936,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("sleep_ai_analysis", cfg)
+        if pro_err:
+            return pro_err
         if gemini_verifier is None or not gemini_verifier.is_ready():
             return {"success": False, "error": "Chưa cấu hình hoặc chưa sẵn sàng Gemini API Key"}
         vis_st = vision_tracker.get_status()
@@ -1869,6 +1972,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("sleep_report", cfg)
+        if pro_err:
+            return pro_err
         if alert_manager is None:
             return {"success": False, "error": "Chưa khởi tạo Alert Manager"}
         report = sleep_tracker.daily_ai_report
@@ -1919,6 +2025,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("daily_story", cfg)
+        if pro_err:
+            return pro_err
         if alert_manager is None:
             return {"success": False, "error": "Chưa khởi tạo Alert Manager"}
         if not daily_story_tracker:
@@ -2407,8 +2516,32 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     @app.get("/api/license/status")
     def get_license_status():
         cfg = load_config()
-        lm = LicenseManager(cfg)
-        return lm.get_status()
+        _, st = _sync_license_and_ai_state(cfg)
+        return st
+
+    # =========================================================================
+    # REMOTE ANNOUNCEMENTS API (FREE FOREVER — IN-APP BANNER + TELEGRAM PUSH)
+    # =========================================================================
+    @app.get("/api/announcements")
+    def get_announcements(refresh: int = 0):
+        cfg = load_config()
+        if refresh or announcement_manager.last_checked is None:
+            items = announcement_manager.check_and_broadcast(cfg, alert_manager=alert_manager)
+        else:
+            items = announcement_manager.get_visible_announcements()
+        return {
+            "success": True,
+            "announcements": items,
+            "last_checked": announcement_manager.last_checked,
+        }
+
+    @app.post("/api/announcements/dismiss")
+    def dismiss_announcement(payload: dict):
+        ann_id = str((payload or {}).get("id", "")).strip()
+        if not ann_id:
+            return JSONResponse({"success": False, "error": "Missing announcement id"}, status_code=400)
+        announcement_manager.dismiss(ann_id)
+        return {"success": True, "dismissed_id": ann_id}
 
     @app.post("/api/license/activate")
     def activate_license(payload: dict):
@@ -3111,6 +3244,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
     def get_daily_story():
         import baby_profile
         cfg = load_config()
+        pro_err = _require_pro_license("daily_story", cfg)
+        if pro_err:
+            return pro_err
         b_date = cfg.get("baby_birth_date", "2026-09-29")
         age_prof = baby_profile.calculate_exact_age_profile(b_date)
         story = daily_story_tracker.get_today_story(
@@ -3129,6 +3265,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("daily_story", cfg)
+        if pro_err:
+            return pro_err
         b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
         age_prof = baby_profile.calculate_exact_age_profile(b_date)
         story = daily_story_tracker.get_today_story(
@@ -3151,6 +3290,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("ai_insights", cfg)
+        if pro_err:
+            return pro_err
         b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
         age_prof = baby_profile.calculate_exact_age_profile(b_date)
         counts = alert_manager.get_daily_event_counts() if alert_manager else {}
@@ -3205,6 +3347,16 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        ai_ok, _ = _sync_license_and_ai_state(cfg)
+        if not ai_ok:
+            req_lang = (lang or "").strip().lower()
+            cfg_lang = str(cfg.get("language", "") or "").strip().lower()
+            is_en = (
+                req_lang.startswith("en")
+                or (not req_lang.startswith("vi") and cfg_lang.startswith("en"))
+                or (not req_lang and not cfg_lang and request.headers.get("accept-language", "").lower().startswith("en"))
+            )
+            return HTMLResponse(content=_render_doctor_report_locked_html(is_en=is_en), status_code=403)
         b_name = cfg.get("baby_name", "Bé")
         b_date = baby_profile.get_birth_date(cfg) if hasattr(baby_profile, "get_birth_date") else cfg.get("baby_birth_date", "2026-09-29")
         gender = cfg.get("baby_gender", "boy")
@@ -4327,6 +4479,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("ai_auto_calibrate", cfg)
+        if pro_err:
+            return pro_err
         frame = vision_tracker.get_enhanced_low_light_frame() if hasattr(vision_tracker, "get_enhanced_low_light_frame") else None
         if frame is None:
             frame = vision_tracker.get_latest_frame(annotated=False)
@@ -4427,6 +4582,9 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        pro_err = _require_pro_license("ai_audit_tracking", cfg)
+        if pro_err:
+            return pro_err
         if gemini_verifier is None or not gemini_verifier.is_ready():
             return {"success": False, "error": "Vui lòng cấu hình Gemini API Key còn hạn trước."}
         raw_frame = vision_tracker.get_enhanced_low_light_frame() if hasattr(vision_tracker, "get_enhanced_low_light_frame") else None

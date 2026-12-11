@@ -62,7 +62,7 @@
   "offers": [
     {
       "@type": "Offer",
-      "name": "Dùng Thử 14 Ngày Miễn Phí BabyGuard AI v3.1.2 (macOS .DMG & Windows .EXE)",
+      "name": "Tải Về Miễn Phí BabyGuard AI v3.1.2 (14 Ngày Full Tính Năng + Camera Thường Miễn Phí Mãi Mãi)",
       "price": "0",
       "priceCurrency": "VND",
       "availability": "https://schema.org/InStock",
@@ -504,14 +504,65 @@
     display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
   }
 
-  /* ---------- Native Light-Dismiss <dialog> Modal ---------- */
+  /* ---------- Native Light-Dismiss <dialog> Modal (Modern Web Guidance) ---------- */
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
   dialog.bg-modal {
-    margin: auto; max-width: 540px; width: calc(100% - 32px);
+    margin: auto; max-width: 580px; width: calc(100% - 32px);
+    max-height: calc(100dvh - 32px);
     background: var(--surface); color: var(--text);
     border: 1px solid var(--border-strong); border-radius: calc(var(--radius-card) + 4px);
-    padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.18);
+    padding: 26px 26px 22px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.22);
   }
-  dialog.bg-modal::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(3px); }
+  dialog.bg-modal::backdrop { background: rgba(15, 23, 42, 0.5); backdrop-filter: blur(4px); }
+  .dl-modal-head {
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+    margin-bottom: 14px;
+  }
+  .dl-modal-title {
+    font-size: 21px; font-weight: 800; line-height: 1.28; color: var(--text);
+    letter-spacing: -0.02em;
+  }
+  .dl-modal-close {
+    flex-shrink: 0; width: 38px; height: 38px; border-radius: 999px;
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+    font-size: 16px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .dl-modal-close:hover { background: var(--bg-alt); border-color: var(--text); }
+  .dl-stages { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .dl-stage {
+    border-radius: 14px; padding: 13px 15px; border: 1px solid var(--border);
+    font-size: 13.5px; line-height: 1.55; color: var(--text-muted);
+  }
+  .dl-stage-trial { background: #faf7f2; border-color: #fdba74; }
+  .dl-stage-free { background: #f0fdfa; border-color: #99f6e4; }
+  .dl-stage-label {
+    display: block; font-size: 13.5px; font-weight: 800; margin-bottom: 4px;
+  }
+  .dl-stage-trial .dl-stage-label { color: #9a3412; }
+  .dl-stage-free .dl-stage-label { color: #0f766e; }
+  .dl-stage strong { color: var(--text); }
+  .dl-os-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+  .dl-os-btn {
+    min-height: 52px; padding: 13px 18px; justify-content: space-between;
+    font-size: 14.8px; text-align: left;
+  }
+  .dl-os-meta {
+    font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22); flex-shrink: 0;
+  }
+  .btn-secondary .dl-os-meta { background: var(--surface-2); color: var(--text-muted); }
+  .dl-tip {
+    font-size: 12.5px; color: var(--text-dim); line-height: 1.5;
+    padding-top: 10px; border-top: 1px solid var(--border);
+  }
 
   /* Bilingual visibility */
   [data-lang="en"] .vi-only { display: none !important; }
@@ -532,8 +583,8 @@
   <div class="wrap">
     <div class="status-indicator">
       <span class="dot" aria-hidden="true"></span>
-      <span class="vi-only">BabyGuard v3.1.2 — 100% Xử lý cục bộ trên Mac &amp; Windows · Dùng thử miễn phí 14 ngày</span>
-      <span class="en-only">BabyGuard v3.1.2 — 100% Local On-Device Mac &amp; Windows · 14-Day Free Trial</span>
+      <span class="vi-only">BabyGuard v3.1.2 — 100% Xử lý cục bộ trên Mac &amp; Windows · Tải về miễn phí</span>
+      <span class="en-only">BabyGuard v3.1.2 — 100% Local On-Device Mac &amp; Windows · Download Free</span>
     </div>
     <div class="top-banner-links">
       <a href="https://t.me/nvtthanh11" target="_blank" rel="noopener">Telegram: <strong>@nvtthanh11</strong></a>
@@ -563,8 +614,8 @@
         <span class="en-only">🇻🇳 VI</span>
       </a>
       <button type="button" class="btn-nav" onclick="document.getElementById('dlModal').showModal()">
-        <span class="vi-only">Tải dùng thử 14 ngày</span>
-        <span class="en-only">Free 14-Day Trial</span>
+        <span class="vi-only">Tải về miễn phí</span>
+        <span class="en-only">Download Free</span>
       </button>
     </div>
   </div>
@@ -595,10 +646,10 @@
       </p>
 
       <div class="hero-ctas">
-        <a class="btn-primary" href="#download">
-          <span class="vi-only">⬇ Tải Về Dùng Thử 14 Ngày Miễn Phí (Mac &amp; Windows)</span>
-          <span class="en-only">⬇ Start 14-Day Free Trial (macOS &amp; Windows)</span>
-        </a>
+        <button type="button" class="btn-primary" onclick="document.getElementById('dlModal').showModal()">
+          <span class="vi-only">⬇ Tải về miễn phí</span>
+          <span class="en-only">⬇ Download Free</span>
+        </button>
         <a class="btn-secondary" href="#how-it-works">
           <span class="vi-only">Xem cách cài đặt trong 60 giây</span>
           <span class="en-only">See 60-Second Setup</span>
@@ -762,8 +813,8 @@
             <li><span class="ck">✓</span><span class="vi-only"><strong>Cân đối góc đầu 3D:</strong> Tỷ lệ nằm nghiêng Trái / Giữa / Phải kèm thời gian Tummy Time.</span><span class="en-only"><strong>3D Head-Tilt Symmetry:</strong> Left / Center / Right sleep ratios &amp; daily tummy time.</span></li>
           </ul>
           <button type="button" class="btn-primary" onclick="document.getElementById('dlModal').showModal()">
-            <span class="vi-only">Tải về &amp; Xuất thử Hồ sơ A4 miễn phí</span>
-            <span class="en-only">Try the 1-Click Doctor A4 Export Free</span>
+            <span class="vi-only">Tải về miễn phí</span>
+            <span class="en-only">Download Free</span>
           </button>
         </div>
         <div class="sbar-img-wrap">
@@ -838,28 +889,28 @@
       </div>
 
       <div class="grid-3">
-        <!-- Card 1: 14-Day Free Trial -->
+        <!-- Card 1: Free Download -->
         <article class="plan-card">
           <span class="plan-badge subtle vi-only">Không cần thẻ</span>
           <span class="plan-badge subtle en-only">No Card Needed</span>
-          <h3 class="plan-title vi-only">Dùng Thử 14 Ngày</h3>
-          <h3 class="plan-title en-only">14-Day Free Trial</h3>
+          <h3 class="plan-title vi-only">Tải Về Miễn Phí</h3>
+          <h3 class="plan-title en-only">Free Download</h3>
           <div class="plan-price">
             <span class="amount vi-only">0đ</span>
-            <span class="unit vi-only">/ 14 ngày</span>
+            <span class="unit vi-only">/ miễn phí</span>
             <span class="amount en-only">$0</span>
-            <span class="unit en-only">/ 14 days</span>
+            <span class="unit en-only">/ free</span>
           </div>
-          <p class="plan-note vi-only">Trải nghiệm 100% tính năng trong 14 ngày không cần thẻ; sau 14 ngày nếu không gia hạn, chế độ xem Camera nội bộ cơ bản vẫn dùng miễn phí bình thường.</p>
-          <p class="plan-note en-only">Experience 100% of features free for 14 days with no credit card; if you don't renew after 14 days, basic local camera viewing stays free.</p>
+          <p class="plan-note vi-only">14 ngày đầu trải nghiệm 100% tính năng không cần thẻ. Sau 14 ngày nếu chưa nâng cấp, bạn vẫn dùng miễn phí trọn đời để kết nối và xem như camera thường (không gồm AI, kể chuyện, báo cáo, đàm thoại).</p>
+          <p class="plan-note en-only">Enjoy 14 days of 100% full features with no credit card. After 14 days, keep using BabyGuard free forever to connect and view live like a standard camera (excludes AI, storytelling, reports, and two-way talk).</p>
           <ul class="plan-list">
-            <li><span class="ck">✓</span><span class="vi-only">Đầy đủ đo nhịp thở, báo lật sấp &amp; Hồ sơ A4</span><span class="en-only">Full breathing, rollover alerts &amp; Doctor A4</span></li>
-            <li><span class="ck">✓</span><span class="vi-only">Không cần đăng ký tài khoản hay thẻ</span><span class="en-only">No account signup or credit card</span></li>
-            <li><span class="ck">✓</span><span class="vi-only">Sau 14 ngày vẫn xem Camera nội bộ miễn phí</span><span class="en-only">Basic local camera viewing free after trial</span></li>
+            <li><span class="ck">✓</span><span class="vi-only">14 ngày đầu: mở sẵn AI nhịp thở, lật sấp, kể chuyện, đàm thoại &amp; Hồ sơ A4</span><span class="en-only">First 14 days: full AI breathing, rollover, stories, two-way talk &amp; A4 report</span></li>
+            <li><span class="ck">✓</span><span class="vi-only">Sau 14 ngày: miễn phí trọn đời chế độ kết nối &amp; xem Camera thường</span><span class="en-only">After 14 days: free forever standard live camera connection &amp; viewing</span></li>
+            <li><span class="ck">✓</span><span class="vi-only">Vẫn nhận thông báo cập nhật qua App &amp; Telegram · Không trừ tiền ngầm</span><span class="en-only">App &amp; Telegram update notices included · Zero auto-charges</span></li>
           </ul>
           <button type="button" class="btn-secondary btn-block" onclick="document.getElementById('dlModal').showModal()">
-            <span class="vi-only">Tải về dùng thử 14 ngày miễn phí</span>
-            <span class="en-only">Start 14-Day Free Trial</span>
+            <span class="vi-only">Tải về miễn phí</span>
+            <span class="en-only">Download Free</span>
           </button>
         </article>
 
@@ -883,8 +934,8 @@
             <li><span class="ck">✓</span><span class="vi-only">Dùng thử miễn phí 14 ngày trước khi quyết định</span><span class="en-only">Includes 14-day free trial before you decide</span></li>
           </ul>
           <button type="button" class="btn-secondary btn-block" onclick="document.getElementById('dlModal').showModal()">
-            <span class="vi-only">Tải về dùng thử 14 ngày miễn phí</span>
-            <span class="en-only">Start 14-Day Free Trial</span>
+            <span class="vi-only">Tải về miễn phí</span>
+            <span class="en-only">Download Free</span>
           </button>
         </article>
 
@@ -908,32 +959,38 @@
             <li><span class="ck">✓</span><span class="vi-only">Hỗ trợ cài đặt 1-1 qua Zalo &amp; Telegram</span><span class="en-only">Priority 1-on-1 setup support via Telegram</span></li>
           </ul>
           <button type="button" class="btn-primary btn-block" onclick="document.getElementById('dlModal').showModal()">
-            <span class="vi-only">Tải về dùng thử 14 ngày miễn phí</span>
-            <span class="en-only">Start 14-Day Free Trial</span>
+            <span class="vi-only">Tải về miễn phí</span>
+            <span class="en-only">Download Free</span>
           </button>
         </article>
       </div>
 
       <!-- Direct Download Box (#download anchor) -->
       <div id="download" class="plan-card download-anchor" style="max-width:860px;margin-left:auto;margin-right:auto;text-align:center;padding:34px 30px;">
-        <span class="plan-badge vi-only" style="align-self:center;">⬇ Tải trực tiếp — Tự động kích hoạt 14 ngày dùng thử</span>
-        <span class="plan-badge en-only" style="align-self:center;">⬇ Direct Download — 14-Day Free Trial Built In</span>
+        <span class="plan-badge vi-only" style="align-self:center;">⬇ Tải về miễn phí — 14 ngày Full · Camera thường miễn phí mãi mãi</span>
+        <span class="plan-badge en-only" style="align-self:center;">⬇ Free Download — 14 Days Full Features · Free Standard Camera Forever</span>
         <h3 style="font-size:23px;margin-bottom:10px;">
-          <span class="vi-only">BabyGuard v3.1.2 — Bộ Cài Độc Lập Cho Gia Đình</span>
-          <span class="en-only">BabyGuard v3.1.2 — Standalone Desktop App</span>
+          <span class="vi-only">Tải về miễn phí — BabyGuard v3.1.2</span>
+          <span class="en-only">Download Free — BabyGuard v3.1.2</span>
         </h3>
-        <p class="plan-note" style="max-width:600px;margin:0 auto 22px;">
-          <span class="vi-only">Mở bộ cài 1 file duy nhất cho macOS hoặc Windows, kết nối với camera sẵn có trong nhà và tự cảm nhận sự an tâm ngay tối nay.</span>
-          <span class="en-only">Launch the single-file installer on macOS or Windows, connect your existing home camera in under 60 seconds, and try every feature free for 14 days.</span>
+        <p class="plan-note" style="max-width:620px;margin:0 auto 22px;">
+          <span class="vi-only">Bộ cài độc lập 1 file duy nhất cho macOS hoặc Windows. Mở lên trải nghiệm ngay 14 ngày đầy đủ tính năng — sau 14 ngày vẫn dùng miễn phí mãi mãi chế độ xem Camera thường.</span>
+          <span class="en-only">Single-file standalone installer for macOS or Windows. Enjoy 14 days of full features right away — and keep free forever standard live camera viewing afterward.</span>
         </p>
 
-        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:18px;">
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
           <a class="btn-primary" href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Mac_AppleSilicon.dmg">
-            🍎 <span class="vi-only">Tải cho macOS Apple Silicon (.DMG)</span><span class="en-only">Download for macOS (.DMG)</span>
+            🍎 <span class="vi-only">Tải về miễn phí cho macOS Apple Silicon (.DMG)</span><span class="en-only">Download Free for macOS (.DMG)</span>
           </a>
           <a class="btn-secondary" href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Windows.exe">
-            🪟 <span class="vi-only">Tải cho Windows 10 / 11 (.EXE)</span><span class="en-only">Download for Windows (.EXE)</span>
+            🪟 <span class="vi-only">Tải về miễn phí cho Windows 10 / 11 (.EXE)</span><span class="en-only">Download Free for Windows (.EXE)</span>
           </a>
+        </div>
+        <div style="margin-bottom:16px;">
+          <button type="button" class="lang-btn" onclick="document.getElementById('dlModal').showModal()">
+            <span class="vi-only">Xem chi tiết 2 giai đoạn miễn phí &amp; hướng dẫn mở nhanh →</span>
+            <span class="en-only">See full 2-stage free details &amp; quick open tips →</span>
+          </button>
         </div>
 
         <p style="font-size:13px;color:var(--text-dim);">
@@ -1025,32 +1082,61 @@
   </div>
 </footer>
 
-<!-- Native <dialog> Download Modal -->
-<dialog id="dlModal" class="bg-modal" onclick="if(event.target===this)this.close()">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
-    <h3 style="font-size:20px;font-weight:800;">
-      <span class="vi-only">Tải BabyGuard v3.1.2 (14 Ngày Free)</span>
-      <span class="en-only">Download BabyGuard v3.1.2 (14-Day Free Trial)</span>
-    </h3>
-    <button type="button" class="lang-btn" onclick="document.getElementById('dlModal').close()" aria-label="Close">✕</button>
+<!-- Native <dialog> Free Download Modal (Modern Web Guidance) -->
+<dialog id="dlModal" class="bg-modal" closedby="any" aria-labelledby="dlModalTitle">
+  <div class="dl-modal-head">
+    <h1 id="dlModalTitle" class="dl-modal-title">
+      <span class="vi-only">Tải về miễn phí BabyGuard v3.1.2</span>
+      <span class="en-only">Download BabyGuard v3.1.2 Free</span>
+    </h1>
+    <button type="button" class="dl-modal-close" onclick="document.getElementById('dlModal').close()" aria-label="Đóng">✕</button>
   </div>
-  <p style="color:var(--text-muted);font-size:14px;margin-bottom:18px;">
-    <span class="vi-only">Bộ cài độc lập 1 file duy nhất — mở lên dùng ngay, tự động kích hoạt 14 ngày Full tính năng không cần thẻ.</span>
-    <span class="en-only">Single-file standalone installer — opens immediately with 14 days of full features unlocked (no credit card).</span>
-  </p>
-  <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">
-    <a class="btn-primary btn-block" href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Mac_AppleSilicon.dmg">
-      🍎 macOS Apple Silicon M1–M4 (.DMG)
+
+  <div class="dl-stages">
+    <div class="dl-stage dl-stage-trial">
+      <span class="dl-stage-label vi-only">✨ 14 ngày đầu (0đ — Mở sẵn toàn bộ tính năng)</span>
+      <span class="dl-stage-label en-only">✨ First 14 days ($0 — All features unlocked)</span>
+      <p class="vi-only">Trải nghiệm đầy đủ AI đo nhịp thở không dây, cảnh báo lật sấp, lọc ọ ẹ REM 3s, kể chuyện ru ngủ, đàm thoại 2 chiều và xuất Hồ sơ khám Nhi A4.</p>
+      <p class="en-only">Experience full contactless AI breathing rate, prone rollover alerts, 3s REM whimper filter, bedtime storytelling, two-way talk, and 1-click A4 Pediatrician SBAR reports.</p>
+    </div>
+    <div class="dl-stage dl-stage-free">
+      <span class="dl-stage-label vi-only">📷 Sau 14 ngày (Dùng miễn phí mãi mãi chế độ Camera thường)</span>
+      <span class="dl-stage-label en-only">📷 After 14 days (Free forever Standard Camera Mode)</span>
+      <p class="vi-only">Nếu bạn chưa nâng cấp (<strong>19.000đ/tháng</strong> hoặc <strong>199.000đ/năm</strong>), phần mềm <strong>vẫn kết nối và xem trực tiếp camera như một camera thường</strong> — chỉ tạm tắt các tính năng AI, kể chuyện, báo cáo và đàm thoại. Vẫn nhận thông báo cập nhật/sự kiện qua App &amp; Telegram. Không tự động trừ tiền!</p>
+      <p class="en-only">If you choose not to upgrade (<strong>$3.99/mo</strong> or <strong>$29/yr</strong>), BabyGuard <strong>still connects and streams live video like a standard camera</strong> — only AI safety features, storytelling, reports, and two-way talk are paused. You still receive update &amp; event notices via App &amp; Telegram. Zero automatic charges!</p>
+    </div>
+  </div>
+
+  <div class="dl-os-list">
+    <a class="btn-primary btn-block dl-os-btn" autofocus href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Mac_AppleSilicon.dmg">
+      <span>🍎 <span class="vi-only">Tải về miễn phí cho macOS Apple Silicon (.DMG)</span><span class="en-only">Download Free for macOS Apple Silicon (.DMG)</span></span>
+      <span class="dl-os-meta">v3.1.2</span>
     </a>
-    <a class="btn-secondary btn-block" href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Windows.exe">
-      🪟 Windows 10 / 11 64-bit (.EXE)
+    <a class="btn-secondary btn-block dl-os-btn" href="https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Windows.exe">
+      <span>🪟 <span class="vi-only">Tải về miễn phí cho Windows 10 / 11 (.EXE)</span><span class="en-only">Download Free for Windows 10 / 11 (.EXE)</span></span>
+      <span class="dl-os-meta">v3.1.2</span>
     </a>
   </div>
-  <p style="font-size:12.5px;color:var(--text-dim);line-height:1.5;">
-    <span class="vi-only"><strong>Mẹo mở lần đầu:</strong> Trên macOS bấm <em>Chuột phải → Mở (Open)</em>; trên Windows bấm <em>More info → Run anyway</em> nếu thấy SmartScreen.</span>
-    <span class="en-only"><strong>First-launch tip:</strong> On macOS, <em>Right-click → Open</em>; on Windows SmartScreen, click <em>More info → Run anyway</em>.</span>
+
+  <p class="dl-tip">
+    <span class="vi-only"><strong>Mẹo mở nhanh lần đầu:</strong> macOS bấm <em>Chuột phải → Mở (Open)</em> (hoặc <em>Quyền riêng tư &amp; Bảo mật → Vẫn mở</em>).<br>Windows nếu thấy SmartScreen bấm <em>More info (Thông tin thêm) → Run anyway (Vẫn chạy)</em>.</span>
+    <span class="en-only"><strong>Quick first-launch tip:</strong> On macOS, <em>Right-click → Open</em> (or <em>Privacy &amp; Security → Open Anyway</em>).<br>On Windows SmartScreen, click <em>More info → Run anyway</em>.</span>
   </p>
 </dialog>
+
+<script>
+  if (!('closedBy' in HTMLDialogElement.prototype)) {
+    const outside = (e, dialog) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
+      let pressedOutside = false;
+      dialog.addEventListener('pointerdown', (e) => { pressedOutside = outside(e, dialog); });
+      dialog.addEventListener('pointerup', (e) => { if (pressedOutside && outside(e, dialog)) dialog.close(); });
+    }
+  }
+</script>
 
 </body>
 </html>

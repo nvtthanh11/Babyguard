@@ -609,6 +609,21 @@
     <!-- Main Workspace Content -->
     <main class="flex-1 p-3 sm:p-4 lg:p-8 max-w-7xl mx-auto w-full pb-20 md:pb-8">
 
+        <!-- Remote Event & System Announcement Banner (Dismissible) -->
+        <div id="bg-announcement-banner" class="hidden mb-3 sm:mb-4 p-3 sm:p-3.5 rounded-2xl bg-gradient-to-r from-sky-500/15 via-indigo-500/15 to-violet-500/15 border border-sky-500/35 flex items-start sm:items-center justify-between gap-3 text-xs shadow-lg">
+            <div class="flex items-start sm:items-center gap-2.5 min-w-0">
+                <span class="text-base sm:text-lg shrink-0 mt-0.5 sm:mt-0">📢</span>
+                <div class="min-w-0">
+                    <div id="bg-ann-title" class="font-bold text-sky-200 text-xs sm:text-sm truncate"></div>
+                    <div id="bg-ann-message" class="text-zinc-200 text-[11px] sm:text-xs leading-relaxed"></div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a id="bg-ann-cta" href="#" target="_blank" rel="noopener noreferrer" class="hidden px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] sm:text-xs transition whitespace-nowrap"></a>
+                <button id="bg-ann-dismiss" type="button" onclick="dismissCurrentAnnouncement()" class="h-7 w-7 rounded-lg bg-zinc-900/70 hover:bg-zinc-800 border border-zinc-700/70 text-zinc-300 hover:text-white inline-flex items-center justify-center transition cursor-pointer" title="Đóng thông báo / Dismiss">✕</button>
+            </div>
+        </div>
+
         <!-- ================= TAB 1: LIVE MONITOR & BABY GUARD ================= -->
         <section id="tab-live" class="tab-content space-y-3.5 sm:space-y-6">
             
@@ -622,13 +637,13 @@
                         <div class="flex items-center gap-2.5">
                             <span class="text-xl">📹</span>
                             <div>
-                                <div class="font-bold text-amber-200 text-xs sm:text-sm">Chế Độ Camera Tiêu Chuẩn (Miễn Phí Vĩnh Viễn)</div>
-                                <div class="text-slate-300 text-[11px]">Đã kết thúc 14 ngày dùng thử AI. Ba mẹ vẫn xem camera trực tiếp miễn phí trọn đời (tính năng AI đã tắt).</div>
+                                <div id="free-cam-banner-title" class="font-bold text-amber-200 text-xs sm:text-sm">Chế độ Camera Thường (Miễn phí)</div>
+                                <div id="free-cam-banner-desc" class="text-slate-300 text-[11px]">Đã kết thúc 14 ngày trải nghiệm đầy đủ. Xem camera trực tiếp, cài Wi-Fi &amp; quét QR điện thoại vẫn miễn phí vĩnh viễn. AI, kể chuyện, nhạc ru, báo cáo Nhi &amp; đàm thoại 2 chiều yêu cầu gói Pro.</div>
                             </div>
                         </div>
                         <button onclick="openLicenseModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-bold text-xs shrink-0 transition shadow-md active:scale-95 flex items-center gap-1.5 cursor-pointer">
                             <span>🚀</span>
-                            <span>Nâng Cấp BabyGuard AI Pro →</span>
+                            <span id="free-cam-banner-cta">Nâng Cấp BabyGuard AI Pro →</span>
                         </button>
                     </div>
 
@@ -4744,6 +4759,8 @@
         function toggleAppLanguage() {
             const nextLang = (currentLang === 'vi') ? 'en' : 'vi';
             applyAppLanguage(nextLang);
+            if (typeof renderAnnouncementBanner === 'function') renderAnnouncementBanner();
+            if (typeof currentLicenseInfo !== 'undefined' && currentLicenseInfo && typeof updateLicenseUI === 'function') updateLicenseUI(currentLicenseInfo);
             showToast(nextLang === 'en' ? 'Switched to English' : 'Đã chuyển sang Tiếng Việt', '🌐');
         }
 
@@ -4948,14 +4965,151 @@
             } else {
                 // CHẾ ĐỘ CAMERA TIÊU CHUẨN: MIỄN PHÍ VĨNH VIỄN, TẮT TÍNH NĂNG AI
                 if (badgeEl) {
-                    badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-700/60 text-slate-300 border border-slate-600/50';
-                    badgeEl.innerText = (currentLang === 'en') ? 'Free Camera (AI Off)' : 'Camera Thường (AI Đã Tắt)';
+                    badgeEl.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-500/40';
+                    badgeEl.innerText = (currentLang === 'en') ? 'Free Camera Mode' : 'Chế độ Camera Thường (Miễn phí)';
                 }
-                if (expEl) expEl.innerText = (currentLang === 'en') ? 'Free camera active forever. Upgrade to unlock full AI.' : 'Camera xem trực tiếp miễn phí vĩnh viễn. Nâng cấp để mở lại toàn bộ tính năng AI.';
-                if (headerBtn) headerBtn.innerText = (currentLang === 'en') ? 'Upgrade AI' : 'Nâng Cấp AI';
+                if (expEl) expEl.innerText = (currentLang === 'en') ? 'Free camera active forever. Upgrade to unlock AI, storytelling, lullabies, talkback & reports.' : 'Xem camera miễn phí vĩnh viễn. Nâng cấp Pro để mở lại AI, kể chuyện, nhạc ru, đàm thoại 2 chiều & hồ sơ Nhi.';
+                if (headerBtn) headerBtn.innerText = (currentLang === 'en') ? 'Free Camera Mode' : 'Camera Thường (Miễn phí)';
+                const hWrap = document.getElementById('header-license-btn');
+                if (hWrap) hWrap.className = 'flex items-center gap-1.5 h-8 sm:h-9 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-semibold text-amber-200 transition whitespace-nowrap';
+                const fTitle = document.getElementById('free-cam-banner-title');
+                const fDesc = document.getElementById('free-cam-banner-desc');
+                const fCta = document.getElementById('free-cam-banner-cta');
+                if (fTitle) fTitle.innerText = (currentLang === 'en') ? 'Free Camera Mode (Free Forever)' : 'Chế độ Camera Thường (Miễn phí)';
+                if (fDesc) fDesc.innerText = (currentLang === 'en')
+                    ? '14-day full experience ended. Live camera viewing, Wi-Fi camera setup & phone QR viewer stay free forever. AI, storytelling, lullabies, pediatrician reports & talkback require Pro.'
+                    : 'Đã kết thúc 14 ngày trải nghiệm đầy đủ. Xem camera trực tiếp, cài Wi-Fi & quét QR điện thoại vẫn miễn phí vĩnh viễn. AI, kể chuyện, nhạc ru, báo cáo Nhi & đàm thoại 2 chiều yêu cầu gói Pro.';
+                if (fCta) fCta.innerText = (currentLang === 'en') ? 'Upgrade to BabyGuard AI Pro →' : 'Nâng Cấp BabyGuard AI Pro →';
                 if (autoPayBox) autoPayBox.classList.remove('hidden');
                 if (autoActiveBanner) autoActiveBanner.classList.add('hidden');
                 if (freeCamBanner) freeCamBanner.classList.remove('hidden');
+            }
+
+            const isAiEnabled = (typeof data.ai_enabled === 'boolean')
+                ? data.ai_enabled
+                : (data.status === 'activated' || Boolean(data.is_lifetime) || data.status === 'trial');
+            window.__bgAiEnabled = isAiEnabled;
+            applyProFeatureLocks(isAiEnabled);
+        }
+
+        function showProLockedToast(featureLabel) {
+            const msg = (currentLang === 'en')
+                ? `🔒 Pro Feature${featureLabel ? ' (' + featureLabel + ')' : ''}: Free Camera Mode keeps live viewing free forever. Upgrade to Pro to unlock.`
+                : `🔒 Tính năng Pro${featureLabel ? ' (' + featureLabel + ')' : ''}: Chế độ Camera Thường miễn phí xem camera trọn đời. Nâng cấp Pro để mở khóa.`;
+            showToast(msg, '🔒');
+        }
+
+        function applyProFeatureLocks(isAiEnabled) {
+            const selectors = [
+                '#talkback-btn',
+                'button[onclick="toggleMusicModal()"]',
+                '#btn-refresh-story',
+                'a[href^="/api/health/doctor-report"]',
+                '#btn-ai-calibrate',
+                '#btn-ai-calibrate-mob',
+                '#btn-analyze-sleep-ai'
+            ];
+            selectors.forEach(sel => {
+                document.querySelectorAll(sel).forEach(el => {
+                    if (!el.dataset.proGuardBound) {
+                        el.dataset.proGuardBound = '1';
+                        const guardHandler = (ev) => {
+                            if (window.__bgAiEnabled === false) {
+                                ev.preventDefault();
+                                ev.stopImmediatePropagation();
+                                showProLockedToast();
+                                return false;
+                            }
+                        };
+                        el.addEventListener('click', guardHandler, true);
+                        if (el.id === 'talkback-btn') {
+                            el.addEventListener('mousedown', guardHandler, true);
+                            el.addEventListener('touchstart', guardHandler, true);
+                        }
+                    }
+
+                    const existingBadge = el.querySelector('.bg-pro-lock-badge');
+                    if (!isAiEnabled) {
+                        el.dataset.proLocked = '1';
+                        el.classList.add('opacity-65');
+                        if (!existingBadge) {
+                            const b = document.createElement('span');
+                            b.className = 'bg-pro-lock-badge ml-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold whitespace-nowrap';
+                            b.textContent = '🔒 Pro';
+                            el.appendChild(b);
+                        }
+                    } else {
+                        delete el.dataset.proLocked;
+                        el.classList.remove('opacity-65');
+                        if (existingBadge) existingBadge.remove();
+                    }
+                });
+            });
+        }
+
+        // =========================================================================
+        // REMOTE EVENT & SYSTEM ANNOUNCEMENTS (IN-APP BANNER)
+        // =========================================================================
+        let _bgAnnouncementsCache = [];
+
+        async function fetchAnnouncements() {
+            try {
+                const res = await fetch('/api/announcements');
+                if (!res.ok) return;
+                const data = await res.json();
+                _bgAnnouncementsCache = Array.isArray(data.announcements) ? data.announcements : [];
+                renderAnnouncementBanner();
+            } catch (e) {
+                console.warn('Announcements fetch skipped:', e);
+            }
+        }
+
+        function renderAnnouncementBanner() {
+            const banner = document.getElementById('bg-announcement-banner');
+            if (!banner) return;
+            if (!_bgAnnouncementsCache.length) {
+                banner.classList.add('hidden');
+                return;
+            }
+            const ann = _bgAnnouncementsCache[0];
+            const isEn = (currentLang === 'en');
+            const title = (isEn ? (ann.title_en || ann.title_vi) : (ann.title_vi || ann.title_en)) || ann.title || '';
+            const message = (isEn ? (ann.message_en || ann.message_vi) : (ann.message_vi || ann.message_en)) || ann.message || '';
+            const ctaUrl = (ann.cta_url || '').trim();
+            const ctaLabel = (isEn ? (ann.cta_label_en || ann.cta_label_vi) : (ann.cta_label_vi || ann.cta_label_en)) || (isEn ? 'Learn more →' : 'Xem chi tiết →');
+
+            const titleEl = document.getElementById('bg-ann-title');
+            const msgEl = document.getElementById('bg-ann-message');
+            const ctaEl = document.getElementById('bg-ann-cta');
+            if (titleEl) titleEl.innerText = title;
+            if (msgEl) msgEl.innerText = message;
+            if (ctaEl) {
+                if (ctaUrl) {
+                    ctaEl.href = ctaUrl;
+                    ctaEl.innerText = ctaLabel;
+                    ctaEl.classList.remove('hidden');
+                } else {
+                    ctaEl.classList.add('hidden');
+                }
+            }
+            banner.dataset.annId = ann.id || '';
+            banner.classList.remove('hidden');
+        }
+
+        async function dismissCurrentAnnouncement() {
+            const banner = document.getElementById('bg-announcement-banner');
+            const annId = banner ? (banner.dataset.annId || '') : '';
+            _bgAnnouncementsCache = _bgAnnouncementsCache.filter(a => a && a.id !== annId);
+            renderAnnouncementBanner();
+            if (!annId) return;
+            try {
+                await fetch('/api/announcements/dismiss', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: annId })
+                });
+            } catch (e) {
+                console.warn('Dismiss announcement error:', e);
             }
         }
 
@@ -5602,6 +5756,7 @@
         }
 
         async function refreshDailyStory() {
+            if (window.__bgAiEnabled === false) { showProLockedToast(); return; }
             const btn = document.getElementById('btn-refresh-story');
             if (btn) btn.innerText = "⏳ Đang sáng tác...";
             try {
@@ -7589,6 +7744,7 @@
         talkBtn.addEventListener('touchcancel', (e) => { e.preventDefault(); stopTalkback(); });
 
         async function startTalkback() {
+            if (window.__bgAiEnabled === false) { showProLockedToast(); return; }
             if (isRecordingTalkback) return;
             try {
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -7746,6 +7902,7 @@
         }
 
         async function playMusicTrack(track) {
+            if (window.__bgAiEnabled === false) { showProLockedToast(); return; }
             const adaptiveMic = Boolean(document.getElementById('chk-music-adaptive-mic')?.checked ?? true);
             const maxVol = Number(document.getElementById('slider-music-max-vol')?.value || 65) / 100.0;
             try {
@@ -10977,6 +11134,7 @@
             applyAppLanguage(currentLang);
             checkPinAuthStatus();
             fetchLicenseStatus();
+            fetchAnnouncements();
             fetchConfig();
             fetchPtzStatus();
             fetchEvents();

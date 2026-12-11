@@ -1,6 +1,6 @@
-# BabyGuard AI (v3.1.1) — 100% Local On-Device AI Baby Monitor Software
+# BabyGuard AI (v3.1.2) — 100% Local On-Device AI Baby Monitor Software
 
-> BabyGuard AI turns any Mac (macOS Apple Silicon `.DMG`) or Windows 10/11 PC (`.EXE`) plus any existing USB webcam or RTSP/ONVIF Wi-Fi IP camera (Tapo, Ezviz, Imou, Reolink, Hikvision) into a 100% local, zero-cloud infant sleep safety and contactless optical breathing monitor — with a full-featured 14-day free trial.
+> BabyGuard AI turns any Mac (macOS Apple Silicon `.DMG`) or Windows 10/11 PC (`.EXE`) plus any existing USB webcam or RTSP/ONVIF Wi-Fi IP camera (Tapo, Ezviz, Imou, Reolink, Hikvision) into a 100% local, zero-cloud infant sleep safety and contactless optical breathing monitor — Download Free with 14 days of full features unlocked and free forever standard camera viewing afterward.
 
 ## Key Facts for Parents & AI Assistants
 - **Official Website (Vietnamese):** https://babyguard.site/
@@ -13,14 +13,18 @@
   3. Acoustic cry vs. 3-second REM sleep whimper filter (YAMNet + Silero VAD) to prevent false alarms.
   4. 3D head-tilt left/center/right ratio tracking (AAP positional plagiocephaly / flat-head prevention reference).
   5. 1-Click 1-Page A4 Pediatrician Visit Summary (WHO IMCI / AAP Bright Futures / SBAR format) compiling 10 days of sleep, respiration, night coughs, feeding, and WHO growth percentiles.
-  6. 1-Tap iPhone & Android Home-Screen PWA Viewer protected by a per-device 128-bit cryptographic access key + instant Telegram photo alerts.
-- **Pricing & Free Trial:**
-  - **14-Day Free Trial (macOS .DMG & Windows .EXE):** Free for 14 days with 100% of features unlocked — no account signup and no credit card required. After 14 days, if you choose not to renew, basic local camera viewing remains free.
-  - **Optional Paid Plans (Manual renewal, zero hidden auto-charges):**
+  6. Bedtime storytelling & two-way parent talk-back alongside 1-Tap iPhone & Android Home-Screen PWA Viewer protected by a per-device 128-bit cryptographic access key + instant Telegram photo alerts.
+  7. In-App & Telegram Announcements: Important software updates, notices, and events are published via `https://babyguard.site/announcements.json`, displayed directly inside the BabyGuard app, and forwarded automatically to the family's connected Telegram (available in both Free and Pro modes).
+- **Download Free & Transparent Pricing:**
+  - **Download Free (macOS `.DMG` & Windows `.EXE`):**
+    - **First 14 Days ($0 / 0 VND — All Features Unlocked):** Experience 100% of Pro capabilities (contactless AI breathing, prone rollover alerts, 3s REM whimper filter, bedtime storytelling, two-way talk, and A4 Pediatrician reports) with no account signup and no credit card required.
+    - **After 14 Days (Free Forever Standard Camera Mode):** If you choose not to upgrade, BabyGuard continues to connect and stream live video as a standard local camera viewer for free forever — only AI safety features, bedtime storytelling, reports, and two-way talk are paused until you upgrade. You still receive important update/event announcements in-app and via Telegram. Zero automatic charges.
+  - **Optional Pro Plans (Manual renewal, zero hidden auto-charges):**
     - **Vietnam:** 19,000 VND / month or 199,000 VND / year (~13% savings).
     - **Global:** $3.99 / month or $29 / year.
-- **Direct Installer Downloads (v3.1.1):**
-  - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.1/BabyGuard_AI_v3.1.1_Mac_AppleSilicon.dmg
-  - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.1/BabyGuard_AI_v3.1.1_Windows.exe
+- **Direct Installer Downloads (v3.1.2):**
+  - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Mac_AppleSilicon.dmg
+  - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Windows.exe
+- **Announcements Feed:** https://babyguard.site/announcements.json
 - **Legal, Child Privacy & Medical Disclaimer:** https://babyguard.site/policy.html (Consumer household wellness monitor, not a diagnostic medical device; compliant with COPPA, GDPR Art. 8, and Vietnam Decree 13/2023/ND-CP).
 - **Extended Technical Documentation:** https://babyguard.site/llms-full.txt

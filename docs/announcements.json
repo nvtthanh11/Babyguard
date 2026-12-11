@@ -1,0 +1,18 @@
+{
+  "announcements": [
+    {
+      "id": "welcome-v312",
+      "active": true,
+      "level": "info",
+      "title_vi": "Chào mừng đến với BabyGuard v3.1.2",
+      "message_vi": "Khi có bản cập nhật mới, sự kiện hoặc lưu ý quan trọng, BabyGuard sẽ thông báo trực tiếp trên ứng dụng và gửi ngay về Telegram của gia đình bạn.",
+      "title_en": "Welcome to BabyGuard v3.1.2",
+      "message_en": "Important updates, notices, and events will appear right inside BabyGuard and be forwarded directly to your connected Telegram.",
+      "cta_url": "https://babyguard.site/",
+      "cta_label_vi": "Xem trang chủ",
+      "cta_label_en": "Visit website",
+      "send_telegram": true,
+      "created_at": "2026-12-11T09:00:00+07:00"
+    }
+  ]
+}
