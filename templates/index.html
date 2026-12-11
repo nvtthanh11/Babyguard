@@ -2382,13 +2382,13 @@
             <div id="wizard-step-2" class="space-y-4 hidden">
                 <div class="p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
                     <div class="text-xs text-indigo-300 font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <span>🤖</span> Bước 2: Khóa Trí Tuệ Nhân Tạo (Gemini API)
+                        <span>🤖</span> Bước 2: Khóa Gemini API — Tùy chọn nâng cao (Không bắt buộc — gói Pro đã tích hợp sẵn AI)
                     </div>
                     <p class="text-xs text-slate-300 leading-relaxed">
                         BabyGuard sử dụng mô hình trí tuệ đa phương thức <strong>Google Gemini 2.5 Flash</strong> để phân tích tiếng khóc, chống báo động giả khi bé chỉ cựa mình, và hỗ trợ đánh giá giấc ngủ chuẩn AAP.
                     </p>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-300 mb-1">Khóa Google Gemini API Key:</label>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">Khóa Google Gemini API Key — <span class="text-emerald-300">Tùy chọn nâng cao (Không bắt buộc — gói Pro đã tích hợp sẵn AI)</span> / <span class="text-slate-400">Optional Advanced (Pro includes built-in AI)</span>:</label>
                         <div class="relative flex items-center">
                             <input type="password" id="wz-gemini-api-key" placeholder="Dán mã AIzaSy... hoặc AQ.Ab8... vào đây" class="w-full bg-slate-800 border border-slate-700 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 pr-10 text-xs font-mono font-bold text-white outline-none">
                             <button type="button" onclick="toggleWzGeminiKeyVisibility()" class="absolute right-3 text-slate-200 hover:text-slate-200 text-sm" title="Hiện/Ẩn mật khẩu">👁️</button>
@@ -2404,7 +2404,7 @@
                         </button>
                     </div>
                     <div id="wz-gemini-status" class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-200">
-                        Chưa có khóa? Bấm nút nhận miễn phí ở trên, đăng nhập Gmail và bấm <strong>Create API key</strong> là xong (100% Free).
+                        Gói dùng thử 14 ngày &amp; BabyGuard Pro <strong>đã tích hợp sẵn trọn bộ AI cục bộ + Cloud AI</strong> — bạn có thể bỏ qua bước này để dùng ngay mà không cần tự tạo API Key.
                     </div>
                 </div>
 
@@ -2715,7 +2715,7 @@
                     Kết hợp Edge AI chạy cục bộ 100% với Gemini Flash/Pro để: <b>(1)</b> Tự động căn chỉnh vùng nôi, <b>(2)</b> Thẩm định đa tầng trước khi kích hoạt báo động, và <b>(3)</b> Kiểm duyệt ảnh kỷ niệm (đảm bảo bé kín đáo và <b>nếu có bố/mẹ trong hình thì bố/mẹ cũng phải tươi tắn, đẹp</b> mới lưu).
                 </p>
                 <div>
-                    <label class="block text-slate-300 mb-1 font-medium">Google Gemini API Key (<a href="https://aistudio.google.com/apikey" target="_blank" class="text-indigo-400 underline hover:text-indigo-300">Lấy khóa tại Google AI Studio</a>):</label>
+                    <label class="block text-slate-300 mb-1 font-medium">Google Gemini API Key — <span class="text-emerald-300 font-semibold">Tùy chọn nâng cao (Không bắt buộc — gói Pro đã tích hợp sẵn AI)</span> · <span class="text-slate-400 text-[11px]">Optional Advanced (Pro includes built-in AI)</span> (<a href="https://aistudio.google.com/apikey" target="_blank" class="text-indigo-400 underline hover:text-indigo-300">Google AI Studio</a>):</label>
                     <div class="flex gap-2">
                         <div class="relative flex-1">
                             <input type="password" id="cfg-gemini-key" placeholder="AIzaSy..." class="w-full bg-slate-800 border border-slate-700 focus:border-indigo-500 outline-none rounded-xl pl-3 pr-9 py-2 text-slate-100 font-mono">
@@ -3219,12 +3219,12 @@
                         <button type="button" id="lic-plan-annual" onclick="selectBillingPlan('bg_annual')" class="relative text-left p-3 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 transition cursor-pointer">
                             <span class="inline-block px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950 font-black text-[10px] mb-1">Tiết kiệm 43% — Khuyên dùng</span>
                             <div class="font-extrabold text-white text-sm">Gói Năm · 199.000đ/năm</div>
-                            <div class="text-[10px] text-emerald-200 mt-0.5">Chỉ ~16.500đ/tháng • Full AI Pro 365 ngày</div>
+                            <div class="text-[10px] text-emerald-200 mt-0.5">Chỉ ~16.500đ/tháng • Full AI Pro 365 ngày • Đã bao gồm trọn bộ AI (AI cục bộ + Cloud AI tích hợp sẵn, không cần tự tạo API Key)</div>
                         </button>
                         <button type="button" id="lic-plan-monthly" onclick="selectBillingPlan('bg_monthly')" class="relative text-left p-3 rounded-xl border border-slate-700 bg-slate-950/70 hover:border-indigo-400/60 transition cursor-pointer">
                             <span class="inline-block px-2 py-0.5 rounded-full bg-slate-800 text-slate-200 font-bold text-[10px] mb-1">Linh hoạt theo tháng</span>
                             <div class="font-extrabold text-white text-sm">Gói Tháng · 29.000đ/tháng</div>
-                            <div class="text-[10px] text-slate-300 mt-0.5">Full AI Pro 30 ngày • Gia hạn khi cần</div>
+                            <div class="text-[10px] text-slate-300 mt-0.5">Full AI Pro 30 ngày • Đã bao gồm trọn bộ AI (AI cục bộ + Cloud AI tích hợp sẵn, không cần tự tạo API Key)</div>
                         </button>
                     </div>
 

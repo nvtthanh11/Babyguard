@@ -1,4 +1,4 @@
-# BabyGuard AI (v3.1.2) — 100% Local On-Device AI Baby Monitor Software
+# BabyGuard AI (v3.1.3) — 100% Local On-Device AI Baby Monitor Software
 
 > BabyGuard AI turns any Mac (macOS Apple Silicon `.DMG`) or Windows 10/11 PC (`.EXE`) plus any existing USB webcam or RTSP/ONVIF Wi-Fi IP camera (Tapo, Ezviz, Imou, Reolink, Hikvision) into a 100% local, zero-cloud infant sleep safety and contactless optical breathing monitor — Download Free with 14 days of full features unlocked and free forever standard camera viewing afterward.
 
@@ -19,12 +19,12 @@
   - **Download Free (macOS `.DMG` & Windows `.EXE`):**
     - **First 14 Days ($0 / 0 VND — All Features Unlocked):** Experience 100% of Pro capabilities (contactless AI breathing, prone rollover alerts, 3s REM whimper filter, bedtime storytelling, two-way talk, and A4 Pediatrician reports) with no account signup and no credit card required.
     - **After 14 Days (Free Forever Standard Camera Mode):** If you choose not to upgrade, BabyGuard continues to connect and stream live video as a standard local camera viewer for free forever — only AI safety features, bedtime storytelling, reports, and two-way talk are paused until you upgrade. You still receive important update/event announcements in-app and via Telegram. Zero automatic charges.
-  - **Optional Pro Plans (Manual renewal, zero hidden auto-charges):**
-    - **Vietnam:** 29,000 VND / month or 199,000 VND / year (~13% savings).
-    - **Global:** $3.99 / month or $29 / year.
-- **Direct Installer Downloads (v3.1.2):**
-  - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Mac_AppleSilicon.dmg
-  - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.2/BabyGuard_AI_v3.1.2_Windows.exe
+  - **Optional Pro Plans (Manual renewal, zero hidden auto-charges — Full local + built-in Cloud AI included, zero API key setup required):**
+    - **Vietnam:** 29,000 VND / month or 199,000 VND / year (43% savings — trọn bộ AI cục bộ & Cloud AI đã tích hợp sẵn, cài lên là dùng ngay, không cần tự tạo API Key).
+    - **Global:** $3.99 / month or $29 / year (Full local + built-in Cloud AI included — zero API key setup required).
+- **Direct Installer Downloads (v3.1.3):**
+  - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Mac_AppleSilicon.dmg
+  - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Windows.exe
 - **Announcements Feed:** https://babyguard.site/announcements.json
 - **Legal, Child Privacy & Medical Disclaimer:** https://babyguard.site/policy.html (Consumer household wellness monitor, not a diagnostic medical device; compliant with COPPA, GDPR Art. 8, and Vietnam Decree 13/2023/ND-CP).
 - **Extended Technical Documentation:** https://babyguard.site/llms-full.txt
