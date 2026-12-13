@@ -3,105 +3,42 @@
         xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://babyguard.site/</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/"/>
-  </url>
-  <url>
-    <loc>https://babyguard.site/en/</loc>
-    <lastmod>2026-12-10</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/"/>
   </url>
   <url>
     <loc>https://babyguard.site/policy.html</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/policy.html?lang=vi"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/policy.html?lang=en"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/policy.html?lang=en"/>
   </url>
   <url>
     <loc>https://babyguard.site/llms.txt</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
     <loc>https://babyguard.site/llms-full.txt</loc>
-    <lastmod>2026-12-10</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://babyguard.site/camera-cham-em-be-gia-re.html</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  <url>
     <loc>https://babyguard.site/blog/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/"/>
   </url>
   <url>
-    <loc>https://babyguard.site/en/blog/</loc>
-    <lastmod>2026-12-12</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.85</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/"/>
-  </url>
-  <url>
-    <loc>https://babyguard.site/blog/bi-mat-mon-qua-cong-nghe-va-nhung-bai-hoc-cho-cha-me.html</loc>
+    <loc>https://babyguard.site/blog/the-hidden-catch-of-setting-up-tech-gifts-early.html</loc>
     <lastmod>2026-12-12</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/bi-mat-mon-qua-cong-nghe-va-nhung-bai-hoc-cho-cha-me.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/the-hidden-catch-of-setting-up-tech-gifts-early.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/the-hidden-catch-of-setting-up-tech-gifts-early.html"/>
   </url>
   <url>
-    <loc>https://babyguard.site/en/blog/the-hidden-catch-of-setting-up-tech-gifts-early.html</loc>
-    <lastmod>2026-12-12</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/bi-mat-mon-qua-cong-nghe-va-nhung-bai-hoc-cho-cha-me.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/the-hidden-catch-of-setting-up-tech-gifts-early.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/the-hidden-catch-of-setting-up-tech-gifts-early.html"/>
-  </url>
-  <url>
-    <loc>https://babyguard.site/blog/bo-roi-sau-chia-tay-va-lam-cha-don-than.html</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/bo-roi-sau-chia-tay-va-lam-cha-don-than.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
-  </url>
-  <url>
-    <loc>https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-    <xhtml:link rel="alternate" hreflang="vi" href="https://babyguard.site/blog/bo-roi-sau-chia-tay-va-lam-cha-don-than.html"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://babyguard.site/en/blog/navigating-single-parenthood-after-divorce.html"/>
-  </url>
-  <url>
-    <loc>https://babyguard.site/blog/vi-sao-ba-me-hay-giat-minh-kiem-tra-hoi-tho-con-luc-3-gio-sang.html</loc>
+    <loc>https://babyguard.site/blog/navigating-single-parenthood-after-divorce.html</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>

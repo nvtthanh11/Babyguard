@@ -1,190 +1,134 @@
 {
   "site_info": {
     "name": "BabyGuard AI",
-    "slogan": "Thà báo nhầm còn hơn bỏ sót",
-    "tagline": "Giám Sát An Toàn & Giấc Ngủ Cho Bé",
-    "version": "v2.1.0",
+    "slogan": "100% Local Nursery Sleep Safety",
+    "tagline": "Zero-Cloud AI Baby Monitor & Contactless Breathing Safety",
+    "version": "v3.1.3",
     "github_repo": "https://github.com/nvtthanh11/Babyguard",
-    "hotline": "0943.435.433"
+    "support_email": "support@babyguard.site",
+    "telegram": "@nvtthanh11"
   },
   "top_banner": {
-    "badge": "14 NGÀY DÙNG THỬ FULL AI",
-    "text": "Trải nghiệm 14 ngày Full Tính Năng AI • Sau 14 ngày vẫn dùng camera miễn phí trọn đời hoặc nâng cấp AI Pro",
-    "cta_text": "Tải Về Dùng Thử Miễn Phí 14 Ngày →",
+    "badge": "14 DAYS FULL PRO FREE",
+    "text": "14 days full Pro unlocked free · Free Forever Standard Camera Mode afterward · Pro $3.99/month or $29/year",
+    "cta_text": "Download Free →",
     "cta_link": "#download"
   },
   "hero": {
-    "eyebrow": "AN TOÀN CHO BÉ • BẢO MẬT GIA ĐÌNH 100% LOCAL",
-    "title_line1": "Bảo vệ bé yêu.",
-    "title_line2": "Bảo mật tuyệt đối.",
-    "description": "Hệ thống AI giám sát giấc ngủ, đo nhịp thở không chạm, chống nằm sấp và nhận diện tiếng khóc. Toàn bộ hình ảnh xử lý trực tiếp trên máy tính tại phòng ngủ — Tuyệt đối không bao giờ đưa video riêng tư của con lên Cloud.",
-    "badge_trial": "Dùng thử 14 ngày Full AI • Sau 14 ngày vẫn dùng camera miễn phí trọn đời"
+    "eyebrow": "ZERO WEARABLE STRAPS · ZERO CLOUD UPLOADS · WHO & AAP REFERENCE",
+    "title_line1": "Turn your existing camera into a",
+    "title_line2": "100% local breathing & rollover baby monitor",
+    "description": "Reuse your existing Wi-Fi IP camera or USB webcam at home to enjoy most features of high-end smart baby monitors: contactless optical chest breathing, prone rollover alerts, 3s REM whimper filtering, and 1-click A4 Pediatrician SBAR summaries.",
+    "badge_trial": "Free Download: 14 days full Pro unlocked · Free Forever Standard Camera Mode afterward"
   },
   "downloads": {
     "windows": {
-      "name": "Windows (10 / 11)",
-      "file_type": ".ZIP",
-      "url": "/download/BabyGuard_Windows.zip",
-      "github_url": "https://github.com/nvtthanh11/Babyguard/raw/main/docs/download/BabyGuard_Windows.zip",
-      "note": "Bản cài đặt đầy đủ • Giải nén bấm đúp file .bat là chạy"
+      "name": "Windows (10 / 11 64-bit)",
+      "file_type": ".EXE",
+      "url": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Windows.exe",
+      "github_url": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Windows.exe",
+      "note": "Standalone installer — double-click to run"
     },
     "mac": {
-      "name": "macOS (Apple Silicon & Intel)",
-      "file_type": ".PKG",
-      "url": "/download/BabyGuard_Mac.pkg",
-      "github_url": "https://github.com/nvtthanh11/Babyguard/raw/main/docs/download/BabyGuard_Mac.pkg",
-      "note": "Bộ cài Apple Installer • Bấm đúp file .pkg là tự động kích hoạt"
+      "name": "macOS (Apple Silicon M1-M4)",
+      "file_type": ".DMG",
+      "url": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Mac_AppleSilicon.dmg",
+      "github_url": "https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Mac_AppleSilicon.dmg",
+      "note": "Drag-and-drop DMG — ONNX + CoreML accelerated"
     },
     "android": {
-      "name": "Android Mobile App",
-      "file_type": ".APK",
+      "name": "Android Mobile Companion",
+      "file_type": ".APK / PWA",
       "url": "/download/app.apk",
-      "github_url": "https://github.com/nvtthanh11/Babyguard/raw/main/docs/download/app.apk",
-      "note": "Cài nhanh 5 giây • Quét mã QR xem camera 4G/5G"
+      "github_url": "https://babyguard.site/download/app.apk",
+      "note": "1-Tap QR Home Screen viewer with 128-bit family access key"
     },
     "mac_cli": "curl -fsSL https://babyguard.site/install-mac | bash"
   },
+  "pricing": {
+    "trial_days": 14,
+    "free_mode": "Free Forever Standard Camera Mode (live local camera viewing plus app & Telegram notifications; AI safety, bedtime stories, reports, and two-way talk pause until upgrade)",
+    "monthly": {
+      "plan_name": "Pro Monthly",
+      "amount": "$3.99",
+      "raw_amount": 3.99,
+      "currency": "USD",
+      "cadence": "month",
+      "description": "Full local + built-in Cloud AI included — zero API key setup required. Manual renewal, zero hidden auto-charges."
+    },
+    "annual": {
+      "plan_name": "Pro Annual",
+      "amount": "$29",
+      "raw_amount": 29,
+      "currency": "USD",
+      "cadence": "year",
+      "description": "Save ~39% vs. monthly. 365 uninterrupted days of built-in local + Cloud AI nursery safety with zero API key setup."
+    },
+    "checkout_providers": [
+      "Gumroad",
+      "Lemon Squeezy"
+    ]
+  },
   "security_warning": {
-    "badge": "HIỂM HỌA ĐỜI TƯ TỪ CAMERA CLOUD",
-    "title": "Cảnh Báo: Vì Sao Tuyệt Đối Không Nên Đặt Camera Mạng Ngoài Trong Phòng Ngủ Của Bé?",
-    "subtitle": "Thực trạng nhức nhối từ các camera giá rẻ kết nối Cloud bên thứ ba ngoài thị trường.",
+    "badge": "CLOUD CAMERA PRIVACY RISK",
+    "title": "Why Keep Nursery Video 100% Local Instead of Streaming to Third-Party Cloud Servers?",
+    "subtitle": "How BabyGuard AI protects your family inside your home Wi-Fi LAN.",
     "cloud_risks": [
       {
         "code": "RISK_01",
-        "title": "Rò Rỉ Video Phòng Ngủ & Cảnh Nhạy Cảm",
-        "desc": "Camera giá rẻ (Yoosee, Imou, Ezviz...) truyền toàn bộ luồng video lên máy chủ Cloud bên thứ ba (thường đặt ở nước ngoài). Hàng ngàn đoạn video phòng ngủ, cảnh mẹ cho con bú, trẻ nhỏ thay tã đã bị hacker rao bán trên các nhóm Telegram và web đen."
+        "title": "Zero Third-Party Cloud Storage",
+        "desc": "Cheap cloud cameras upload nursery video to external servers. BabyGuard AI processes 100% of video and audio on your own Mac or Windows PC."
       },
       {
         "code": "RISK_02",
-        "title": "Người Lạ Xâm Nhập & Trêu Ghẹo Bé Ban Đêm",
-        "desc": "Với mật khẩu mặc định hoặc lỗ hổng firmware, kẻ xấu từ xa dễ dàng xâm nhập theo dõi lịch sinh hoạt gia đình, thậm chí tự ý bật loa trên camera để nói chuyện, hù dọa trêu ghẹo bé giữa đêm khuya."
+        "title": "128-Bit Rotatable Access Keys",
+        "desc": "Remote smartphone viewing uses a per-device 128-bit cryptographic access key that can be rotated in one click."
       },
       {
         "code": "RISK_03",
-        "title": "Phí Thuê Bao Đắt Đỏ & Mất Mạng Là Vô Dụng",
-        "desc": "Bắt trả phí lưu trữ đám mây 500k - 1,5 triệu/năm. Đáng lo hơn, khi mất WiFi hoặc đứt cáp quang biển, camera trở nên vô dụng — không còn khả năng phát hiện hay cảnh báo khi bé lật úp hay ngạt thở."
+        "title": "Works Even During Internet Outages",
+        "desc": "Local ONNX + CoreML inference continues monitoring breathing, posture, and crying 24/7 even if external internet disconnects."
       }
     ],
     "local_solution": {
-      "title": "Lá Chắn Bảo Mật Tuyệt Đối Của BabyGuard AI (100% Local Edge AI)",
-      "desc": "Toàn bộ thuật toán AI phân tích hình ảnh và âm thanh trực tiếp trên chip máy tính tại phòng ngủ. KHÔNG BAO GIỜ gửi video lên Cloud của bên thứ ba. Mất mạng internet máy vẫn phát hiện bé khóc và lật úp hú còi báo động bình thường. Luồng xem từ xa trên điện thoại được mã hóa End-to-End điểm-tới-điểm bảo mật tuyệt đối!"
+      "title": "BabyGuard AI 100% Local Edge AI Shield",
+      "desc": "All computer vision and acoustic models run directly on your home computer. Zero bytes of nursery video are ever sent to external clouds."
     }
   },
   "features": [
     {
-      "id": "prone_face",
-      "mono_tag": "AI POSE & YUNET",
-      "title": "Chống Lật Úp & Ngạt Mặt Tức Thì",
-      "desc": "Phát hiện ngay khi bé lật úp che mũi miệng hoặc chăn gối trùm kín mặt. Báo động chuông lớn tại phòng và gửi ảnh khẩn cấp qua Telegram của ba mẹ chỉ sau 2 giây."
-    },
-    {
       "id": "breathing",
-      "mono_tag": "OPTICAL THORACIC SENSING",
-      "title": "Đo Nhịp Thở Không Chạm Bằng Quang Học",
-      "desc": "Phân tích biên độ lồng ngực với độ phân giải vi mô (0.1 mm/frame). Cảnh báo ngưng thở quá 15 giây mà không cần đeo thiết bị vướng víu vào người bé."
+      "mono_tag": "OPTICAL DSP",
+      "title": "Contactless Chest Breathing",
+      "desc": "Tracks subtle thoracic rise-and-fall movements at 30fps without wearable ankle socks or chest straps."
     },
     {
-      "id": "audio_cry",
-      "mono_tag": "ACOUSTIC CNN CLASSIFIER",
-      "title": "Lắng Nghe Tiếng Khóc & Ho Sặc Sữa",
-      "desc": "Mạng nơ-ron âm thanh lọc bỏ tạp âm quạt gió; phân biệt chính xác tiếng bé khóc đói, gắt ngủ và cơn ho sặc sữa nguy hiểm để ba mẹ can thiệp ngay."
+      "id": "prone_face",
+      "mono_tag": "RTMPOSE + 3D FACE",
+      "title": "Prone Rollover & Covered-Face Alert",
+      "desc": "Verifies safe supine sleep posture and sends instant photo alerts if your baby rolls face-down."
     },
     {
-      "id": "safe_zone",
-      "mono_tag": "ADAPTIVE 4-POINT POLYGON",
-      "title": "Vùng An Toàn Đa Giác 4 Điểm Thích Ứng",
-      "desc": "Khung đa giác tùy biến theo góc camera bao trọn tấm nệm. AI tự nhận biết tư thế bé lăn lộn, chỉ báo động khi bé thực sự trườn bò sát mép giường có nguy cơ rơi ngã."
+      "id": "rem_filter",
+      "mono_tag": "YAMNET + SILERO VAD",
+      "title": "3-Second REM Whimper Filter",
+      "desc": "Filters out brief active-sleep whimpers so parents are alerted only for sustained crying or coughs."
     },
     {
-      "id": "daily_stories",
-      "mono_tag": "07:00 AM DAILY TELEGRAM",
-      "title": "Kho Chuyện Kể Nhân Văn Nuôi Dạy Con",
-      "desc": "Mỗi sáng gửi tặng ba mẹ một câu chuyện ngụ ngôn giàu giá trị đạo đức (kiên trì, biết ơn, trung thực, nhân ái) kèm lời nhắn ngắn để ba mẹ thủ thỉ cùng con mỗi tối."
-    },
-    {
-      "id": "remote_stream",
-      "mono_tag": "END-TO-END ENCRYPTED STREAM",
-      "title": "Xem Từ Xa 4G/5G & Đàm Thoại 2 Chiều",
-      "desc": "Xem trực tiếp mượt mà trên điện thoại dù đang ở cơ quan hay đi công tác với độ trễ cực thấp. Nhấn giữ để truyền giọng nói ấm áp vỗ về con từ xa."
+      "id": "sbar",
+      "mono_tag": "WHO / AAP SBAR",
+      "title": "1-Page Pediatrician A4 Sheet",
+      "desc": "Compiles 10 days of sleep duration, mean BPM, night coughs, and WHO percentiles into a printable A4 summary."
     }
   ],
-  "pricing": {
-    "amount": "49.000đ",
-    "raw_amount": 49000,
-    "trial_days": 14,
-    "plan_name": "BabyGuard AI Pro (Bản Quyền Vĩnh Viễn)",
-    "badge": "14 NGÀY DÙNG THỬ FULL AI • SAU ĐÓ MIỄN PHÍ VĨNH VIỄN HOẶC NÂNG CẤP",
-    "description": "Ba mẹ được tải về và dùng thử hoàn toàn MIỄN PHÍ 100% đầy đủ tính năng AI trong 14 ngày đầu tiên. Sau 14 ngày, ba mẹ vẫn tiếp tục được sử dụng camera MIỄN PHÍ VĨNH VIỄN (đã tắt tính năng AI). Nếu thực sự an tâm và muốn tiếp tục sử dụng trọn bộ AI bảo vệ bé, chỉ cần nâng cấp 49.000 VNĐ duy nhất một lần để sở hữu vĩnh viễn trọn đời.",
-    "benefits": [
-      "14 ngày đầu trải nghiệm đầy đủ 100% tính năng AI cao cấp",
-      "Sau 14 ngày: Vẫn dùng camera miễn phí vĩnh viễn trọn đời",
-      "Nâng cấp AI Pro chỉ 49.000đ mua 1 lần duy nhất — Dùng vĩnh viễn",
-      "0đ phí thuê bao tháng, 0đ phí duy trì hằng năm",
-      "Bảo mật 100% Local, tuyệt đối không rò rỉ video",
-      "Cập nhật miễn phí trọn đời các phiên bản AI mới",
-      "Tiết kiệm hơn 10 - 15 triệu đồng so với camera ngoại"
-    ],
-    "plans_comparison": {
-      "standard": {
-        "name": "Bản Camera Tiêu Chuẩn",
-        "price": "0đ",
-        "sub": "Miễn phí vĩnh viễn",
-        "desc": "Dành cho nhu cầu quan sát camera gia đình thông thường, xem trực tiếp HD 24/7 và bảo mật tuyệt đối không lưu Cloud.",
-        "features": [
-          "Xem trực tiếp video HD 24/7 trên máy tính & điện thoại",
-          "Bảo mật 100% Local (Zero-Cloud Storage, không sợ lộ clip)",
-          "Xem qua mạng LAN hoặc qua kết nối từ xa cá nhân",
-          "Phát nhạc ru ngủ & điều khiển xoay camera thủ công",
-          "❌ Không có AI phát hiện nằm sấp & úp mặt",
-          "❌ Không có AI cảnh báo ngạt thở & dị vật che mặt",
-          "❌ Không có AI phân tích tiếng khóc & tiếng sặc sữa",
-          "❌ Không có Bác sĩ AI Gemini 07:00 & Album Flipbook 3D"
-        ]
-      },
-      "pro": {
-        "name": "Bản BabyGuard AI Pro",
-        "price": "49.000đ",
-        "sub": "Dùng thử 14 ngày miễn phí • Mua 1 lần dùng vĩnh viễn",
-        "desc": "Trọn bộ trợ lý AI bảo vệ giấc ngủ và an toàn tính mạng cho bé từng giây từng phút.",
-        "features": [
-          "Bao gồm toàn bộ tính năng của Bản Camera Tiêu Chuẩn",
-          "✅ 14 ngày dùng thử miễn phí 100% trước khi quyết định",
-          "✅ AI phát hiện nằm sấp / úp mặt / chăn trùm trong < 1 giây",
-          "✅ AI đo nhịp thở quang học & cảnh báo ngưng thở",
-          "✅ AI phân biệt tiếng sặc sữa, tiếng ho, khóc gắt tức thì",
-          "✅ AI nhận diện ranh giới nôi & mép giường chống rơi ngã",
-          "✅ Bác sĩ Nhi Gemini: Báo cáo giấc ngủ 7h sáng & Album Flipbook 3D",
-          "✅ Hỗ trợ kỹ thuật ưu tiên 1:1 từ chuyên gia công nghệ"
-        ]
-      }
-    },
-    "payment": {
-      "bank_name": "MB Bank (Ngân hàng Quân Đội)",
-      "account_number": "1550107316004",
-      "account_holder": "Nguyen Vu Truong Thanh",
-      "qr_bank_id": "970422"
-    }
-  },
   "faq": [
     {
-      "q": "BabyGuard AI hoạt động như thế nào, tôi cần mua thêm thiết bị gì không?",
-      "a": "Ba mẹ hoàn toàn KHÔNG CẦN mua thêm thiết bị chuyên dụng đắt đỏ nào! Chỉ cần tận dụng 1 chiếc máy tính có sẵn ở nhà (Laptop Windows, MacBook, PC văn phòng hoặc máy tính mini) cắm webcam USB hoặc dùng luôn camera laptop hướng vào nôi bé. Hệ thống sẽ biến chiếc camera đó thành trạm AI giám sát y tế thông minh."
+      "q": "How can an existing home camera deliver smart baby monitor features?",
+      "a": "BabyGuard AI harnesses the CPU and Neural Engine of your Mac or Windows computer to analyze video, optical breathing, and posture locally in real time."
     },
     {
-      "q": "Chính sách dùng thử 14 ngày và Bản Camera Miễn Phí Vĩnh Viễn như thế nào?",
-      "a": "Khi tải về, ba mẹ được trải nghiệm trọn vẹn 100% tính năng AI cao cấp trong 14 ngày đầu tiên hoàn toàn MIỄN PHÍ mà không cần nhập thẻ tín dụng hay trả trước bất kỳ chi phí nào. Sau 14 ngày, ba mẹ vẫn được tiếp tục sử dụng BabyGuard AI hoàn toàn MIỄN PHÍ VĨNH VIỄN như một chiếc camera an ninh gia đình (xem trực tiếp video HD, xem qua điện thoại, bảo mật tuyệt đối không lưu cloud, không có tính năng AI). Nếu ba mẹ thực sự an tâm và muốn tiếp tục sử dụng các tính năng AI thông minh (cảnh báo úp mặt, ngạt thở, tiếng khóc, báo cáo y tế bác sĩ nhi), chỉ cần thanh toán duy nhất 1 lần 49.000 VNĐ để mở khóa vĩnh viễn trọn đời."
-    },
-    {
-      "q": "Sau 14 ngày dùng thử, nếu tôi không nâng cấp thì camera có bị khóa không?",
-      "a": "Hoàn toàn KHÔNG BỊ KHÓA! Ba mẹ vẫn được sử dụng BabyGuard AI miễn phí trọn đời như một chiếc camera giám sát gia đình độ nét cao. Phần mềm vẫn cho phép xem trực tiếp trên máy tính, điện thoại, phát nhạc ru ngủ thủ công và lưu trữ cục bộ bảo mật 100%. Chỉ các tính năng phân tích và cảnh báo AI thông minh sẽ tạm khóa cho đến khi ba mẹ kích hoạt nâng cấp gói AI Pro."
-    },
-    {
-      "q": "Dữ liệu video phòng ngủ của con tôi có bị đưa lên mạng không?",
-      "a": "Tuyệt đối không! Toàn bộ luồng video và âm thanh chỉ được phân tích trực tiếp tại chỗ trên máy tính gia đình bạn (100% On-Device Edge AI). Không có bất kỳ video nào bị lưu trữ trên máy chủ của bên thứ ba, bảo vệ an toàn tối thượng cho không gian riêng tư của tổ ấm."
-    },
-    {
-      "q": "Nhà tôi dùng máy tính hoặc webcam cũ cấu hình yếu có chạy được không?",
-      "a": "Hoàn toàn được! BabyGuard AI được tối ưu hóa bằng mô hình AI lượng tử hóa siêu nhẹ (YOLOv8 Nano, YuNet ONNX) chạy mượt mà ngay cả trên những chiếc laptop cũ, PC văn phòng hoặc máy tính mini. Bạn có thể tận dụng bất kỳ webcam USB nào cắm vào là hệ thống tự nhận."
+      "q": "What happens after the 14-day free Pro trial ends?",
+      "a": "BabyGuard AI switches to Free Forever Standard Camera Mode (live camera viewing plus app and Telegram notifications remain free forever; AI safety, bedtime stories, reports, and two-way talk pause until you upgrade for $3.99/month or $29/year via Gumroad or Lemon Squeezy)."
     }
   ]
 }

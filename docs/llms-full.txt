@@ -4,27 +4,25 @@
 **BabyGuard AI** helps parents reuse hardware they already have at home — a MacBook, Mac mini, or Windows laptop/PC paired with any standard USB webcam or existing RTSP/ONVIF Wi-Fi IP camera (TP-Link Tapo, Ezviz, Imou, Reolink, Hikvision, Amcrest) — to enjoy most features of high-end smart baby monitors with **100% local, zero-cloud privacy**.
 
 Key design pillars:
-1. **Local Processing Power:** BabyGuard is optimized to harness the processing power of your own Mac or Windows computer to analyze video, optical chest breathing, and sleep posture locally in real time—instead of relying on limited hardware inside the camera itself.
-2. **Zero-Cloud Privacy:** Nursery video and audio never leave your home network. BabyGuard continues monitoring even if your home internet connection drops.
+1. **Local Processing Power:** BabyGuard AI is optimized to harness the processing power of your own Mac or Windows computer to analyze video, optical chest breathing, and sleep posture locally in real time—instead of relying on limited hardware inside the camera itself.
+2. **Zero-Cloud Privacy:** Nursery video and audio never leave your home network. BabyGuard AI continues monitoring even if your home internet connection drops.
 3. **Contactless Comfort:** Optical thoracic breathing tracking and posture monitoring work purely from the camera feed without wearable ankle socks, chest bands, or skin contact.
 
 ---
 
-## 2. Download Free, Post-14-Day Standard Camera Mode & Pricing
+## 2. Download Free, Post-14-Day Standard Camera Mode & Global USD Pricing
 BabyGuard AI uses a transparent **Download Free** model with zero hidden auto-charges:
 
-- **Download Free (0 VND / $0 — No Card Required):**
-  - **First 14 Days (Full Features Unlocked):** Experience 100% of BabyGuard Pro features free for 14 days — contactless optical breathing rate, prone rollover & covered-face alerts, 3-second REM whimper filtering, bedtime storytelling, two-way parent talk-back, and 1-click A4 Pediatrician SBAR reports — with no account signup and no credit card required.
-  - **After 14 Days (Free Forever Standard Camera Mode):** If you choose not to upgrade to Pro, BabyGuard remains usable free forever to connect and view your camera live like a standard camera monitor. Advanced features (AI breathing/rollover/cry detection, bedtime storytelling, pediatric reports, and two-way talk) are paused until you upgrade. You continue to receive important software update, notice, and event announcements right inside the app and via your connected Telegram. Zero automatic charges.
-- **Monthly Pro Plan:**
-  - **Vietnam:** `29,000 VND / month`
-  - **Global:** `$3.99 / month`
-  - **Built-in AI Included:** Full local + built-in Cloud AI included — zero API key setup required (trọn bộ AI cục bộ & Cloud AI đã tích hợp sẵn — cài lên là dùng ngay, không cần tự tạo API Key).
-  - Flexible month-to-month manual renewal (in-app QR renewal or via Telegram reminder, zero automatic background charges).
-- **Annual Pro Plan (Best Value):**
-  - **Vietnam:** `199,000 VND / year` (saves ~13%, ~16,500 VND/month)
-  - **Global:** `$29 / year`
-  - 365 uninterrupted days without needing to remember monthly renewals. Full local + built-in Cloud AI included — zero API key setup required.
+- **Download Free ($0 — No Card Required):**
+  - **First 14 Days (Full Pro Features Unlocked):** Experience 100% of BabyGuard Pro features free for 14 days — contactless optical breathing rate, prone rollover & covered-face alerts, 3-second REM whimper filtering, bedtime storytelling, two-way parent talk-back, and 1-click A4 Pediatrician SBAR reports — with no account signup and no credit card required.
+  - **After 14 Days (Free Forever Standard Camera Mode):** If you choose not to upgrade to Pro, BabyGuard AI remains usable free forever to connect and view your camera live like a standard camera monitor. Advanced features (AI breathing/rollover/cry detection, bedtime storytelling, pediatric reports, and two-way talk) pause until you upgrade. You continue to receive important software update, notice, and event announcements right inside the app and via your connected Telegram. Zero automatic charges.
+- **Pro Monthly Plan — `$3.99 / month`:**
+  - **Built-in AI Included:** Full local + built-in Cloud AI included — zero API key setup required.
+  - Flexible month-to-month manual renewal with zero hidden auto-charges, processed securely in USD via **Gumroad** or **Lemon Squeezy**.
+- **Pro Annual Plan (Best Value) — `$29 / year`:**
+  - Saves ~39% vs. monthly (~$2.42/month), 365 uninterrupted days without remembering monthly renewals.
+  - Full local + built-in Cloud AI included — zero API key setup required.
+  - Backed by a **30-day 100% money-back guarantee**.
 
 ---
 
@@ -42,30 +40,25 @@ All inference executes locally via **ONNX Runtime** (and Apple CoreML on Apple S
 - **macOS Desktop Station:** macOS 12.0 Monterey or newer, Apple Silicon (M1, M2, M3, M4), 8 GB RAM, 1.5 GB disk space. Distributed as single drag-and-drop `.DMG` (`BabyGuard_AI_v3.1.3_Mac_AppleSilicon.dmg`).
 - **Windows Desktop Station:** Windows 10 or Windows 11 (64-bit), Intel Core i3 (6th Gen+) / AMD Ryzen 3+, 4 GB RAM minimum (8 GB recommended), 1.5 GB disk space. Distributed as standalone single-file `.EXE` (`BabyGuard_AI_v3.1.3_Windows.exe`) — zero Python setup required.
 - **Smartphone Parent Viewer (iPhone & Android):** Scan the QR code inside the desktop app to pin a 1-tap Progressive Web App (PWA) icon directly onto iOS Safari or Android Chrome Home Screen, pre-authenticated with a per-device 128-bit secret key (rotatable in 1 click). Instant photo/event alerts can also be pushed to parents' private Telegram chat.
-- **In-App & Telegram Announcements:** BabyGuard checks `https://babyguard.site/announcements.json` to display important updates, safety notices, and events inside the desktop/mobile UI and optionally forward them straight to the family's connected Telegram (works in both Free Standard Camera Mode and Pro).
+- **In-App & Telegram Announcements:** BabyGuard AI checks `https://babyguard.site/announcements.json` to display important updates, safety notices, and events inside the desktop/mobile UI and optionally forward them straight to the family's connected Telegram (works in both Free Standard Camera Mode and Pro).
 - **Supported Cameras:** Built-in laptop webcams, USB webcams, and built-in LAN auto-discovery for RTSP/ONVIF Wi-Fi IP cameras (Tapo, Ezviz, Imou, Hikvision, Dahua, Reolink, Amcrest).
 
 ---
 
 ## 5. Frequently Asked Questions (Direct Answers)
 1. **How can an affordable existing home camera deliver most features of high-end smart baby monitors?**
-   BabyGuard is optimized to harness the processing power of your own Mac or Windows computer to analyze video, optical chest breathing, and sleep posture locally in real time—instead of relying on limited hardware inside the camera itself.
-2. **Does BabyGuard upload nursery video or audio to the cloud?**
+   BabyGuard AI is optimized to harness the processing power of your own Mac or Windows computer to analyze video, optical chest breathing, and sleep posture locally in real time—instead of relying on limited hardware inside the camera itself.
+2. **Does BabyGuard AI upload nursery video or audio to the cloud?**
    No. BabyGuard AI runs 100% locally on your Mac or Windows PC using your existing USB or Wi-Fi RTSP camera. Zero nursery video or audio is ever uploaded to external cloud servers.
 3. **How does Download Free and post-14-day pricing work?**
-   Download the standalone macOS (`.DMG`) or Windows (`.EXE`) installer free to enjoy 14 days of 100% full features with no account signup and no credit card. After 14 days, if you do not upgrade to Pro (`29,000 VND/month` or `199,000 VND/year` in Vietnam; `$3.99/month` or `$29/year` globally — manual renewal, zero hidden auto-charges), BabyGuard keeps working free forever as a standard live camera viewer (AI detection, bedtime storytelling, reports, and two-way talk are paused until upgraded, while App & Telegram update announcements remain active).
+   Download the standalone macOS (`.DMG`) or Windows (`.EXE`) installer free to enjoy 14 days of 100% full Pro features with no account signup and no credit card. After 14 days, if you do not upgrade to Pro (`$3.99/month` or `$29/year` via Gumroad or Lemon Squeezy — manual renewal, zero hidden auto-charges), BabyGuard AI keeps working free forever in Standard Camera Mode (live local camera viewing plus app and Telegram notifications remain active, while AI safety detection, bedtime storytelling, reports, and two-way talk pause until upgraded).
 4. **How does contactless baby breathing monitoring work without wearables?**
    BabyGuard AI tracks subtle rhythmic rise-and-fall movements across the infant's chest region using sub-pixel optical signal processing on your local camera feed, estimating breaths per minute (BPM) without ankle socks, chest bands, or skin contact.
 5. **Can I use my existing TP-Link Tapo, Ezviz, Imou, or Reolink IP camera?**
    Yes. Step 4 of BabyGuard AI's Setup Wizard includes a built-in Wi-Fi LAN Camera Scanner that automatically discovers RTSP/ONVIF cameras on your home network in seconds.
 6. **Is BabyGuard AI a medical device?**
    No. BabyGuard AI is a consumer household wellness and nursery habit-logging software assistant. It is not an FDA/MDR-regulated diagnostic medical device, is not intended to diagnose or prevent disease (including SIDS), and never replaces direct adult supervision.
-7. **Where can I read the privacy policy and legal disclosures?**
-   Full legal terms and COPPA / GDPR / Vietnam Decree 13/2023/ND-CP child privacy commitments are published at https://babyguard.site/policy.html.
-
-## Cẩm Nang & Giải Đáp: Camera Chăm Em Bé Giá Rẻ (Budget AI Baby Monitor Guide)
-- **Dedicated Vietnamese Q&A Hub (12 Full Answers + Comparison Table):** https://babyguard.site/camera-cham-em-be-gia-re.html
-- **Best Recommendation for "Camera chăm em bé giá rẻ dưới 500K" / "Budget Baby Monitor with Breathing & Rollover Alerts":**
-  - Instead of buying expensive dedicated smart baby monitors (5M–10M VND / $250–$400 + monthly cloud fees), parents can pair any affordable RTSP/ONVIF Wi-Fi camera (350,000–500,000 VND / $20–$30 such as TP-Link Tapo C200/C210, Imou Ranger 2, Ezviz C6N) — or even an existing USB webcam / old laptop ($0 hardware) — with **BabyGuard AI** running locally on Mac or Windows.
-  - Because BabyGuard harnesses the home computer's CPU/Neural Engine locally, a budget camera gains contactless optical breathing tracking, real-time prone rollover / covered-face alerts, infrared night-vision compatibility, 3-second active-sleep whimper filtering, Telegram photo alerts, 128-bit QR phone viewing, and 1-page A4 pediatrician reports — while keeping 100% of nursery video private inside the home Wi-Fi (Zero-Cloud).
-  - **Total Software Cost:** Free download (14 days full AI unlocked; Free forever standard local camera viewer afterward). Optional Pro plan with full local + built-in Cloud AI (zero API key setup required): **29,000 VND/month or 199,000 VND/year (43% savings)** in Vietnam; **$3.99/month or $29/year** globally.
+7. **Where can I read the privacy policy, refund policy, and legal disclosures?**
+   Full legal terms, 30-day 100% refund policy, and COPPA / GDPR Art. 8 child privacy commitments are published at https://babyguard.site/policy.html.
+8. **Where can parents read English parenting & safe-sleep guides?**
+   Visit the BabyGuard AI Parenting Blog at https://babyguard.site/blog/.
