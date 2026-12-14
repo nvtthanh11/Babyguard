@@ -1,6 +1,14 @@
 {
   "announcements": [
     {
+      "id": "welcome-v314",
+      "title": "BabyGuard AI v3.1.4 — Multi-Country Vaccine Schedules (VN / US CDC / UK NHS / WHO / Custom)",
+      "message": "New in v3.1.4: Parents can now switch immunization schedules by region (Vietnam MoH, US CDC, UK NHS, WHO Global, or Custom Only) right inside the Vaccine tab!",
+      "url": "https://babyguard.site/",
+      "created_at": "2026-12-14T15:20:00+07:00",
+      "active": true
+    },
+    {
       "id": "welcome-v313",
       "active": true,
       "level": "info",

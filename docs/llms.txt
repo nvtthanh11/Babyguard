@@ -1,4 +1,4 @@
-# BabyGuard AI (v3.1.3) — 100% Local On-Device AI Baby Monitor Software
+# BabyGuard AI (v3.1.4) — 100% Local On-Device AI Baby Monitor Software
 
 > BabyGuard AI turns any Mac (macOS Apple Silicon `.DMG`) or Windows 10/11 PC (`.EXE`) plus any existing USB webcam or RTSP/ONVIF Wi-Fi IP camera (Tapo, Ezviz, Imou, Reolink, Hikvision) into a 100% local, zero-cloud infant sleep safety and contactless optical breathing monitor — Download Free with 14 days of full Pro features unlocked and Free Forever Standard Camera Mode afterward.
 
@@ -23,9 +23,9 @@
     - **Pro Monthly:** `$3.99 / month` (manual renewal, zero hidden auto-charges)
     - **Pro Annual (Best Value):** `$29 / year` (saves ~39% vs. monthly, 365 uninterrupted days)
     - **Refund Guarantee:** 30-day 100% money-back guarantee.
-- **Direct Installer Downloads (v3.1.3):**
-  - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Mac_AppleSilicon.dmg
-  - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.3/BabyGuard_AI_v3.1.3_Windows.exe
+- **Direct Installer Downloads (v3.1.4):**
+  - macOS Apple Silicon (`.DMG`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.4/BabyGuard_AI_v3.1.4_Mac_AppleSilicon.dmg
+  - Windows 10/11 64-bit (`.EXE`): https://github.com/nvtthanh11/Babyguard/releases/download/v3.1.4/BabyGuard_AI_v3.1.4_Windows.exe
 - **Announcements Feed:** https://babyguard.site/announcements.json
 - **Legal, Child Privacy & Medical Disclaimer:** https://babyguard.site/policy.html (Consumer household wellness monitor, not a diagnostic medical device; compliant with COPPA and GDPR Art. 8).
 - **Extended Technical Documentation:** https://babyguard.site/llms-full.txt

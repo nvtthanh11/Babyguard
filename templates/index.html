@@ -1947,11 +1947,18 @@
                         <span class="text-xl">💉</span>
                         <h2 class="text-lg font-extrabold text-slate-100 tracking-tight">Sổ Tiêm Chủng Quốc Gia & Vắc-xin Thiết Yếu</h2>
                     </div>
-                    <p class="text-xs text-slate-200 mt-1">
-                        Đối chiếu Thông tư 52/2025/TT-BYT (Bộ Y Tế) & Phác đồ Vắc-xin Dịch vụ (VNVC / Pasteur) theo ngày sinh của bé.
+                    <p id="vac-authority-note" class="text-xs text-slate-200 mt-1">
+                        Đối chiếu Thông tư Bộ Y Tế Việt Nam & Phác đồ Vắc-xin Dịch vụ theo ngày sinh của bé.
                     </p>
                 </div>
-                <div class="flex items-center gap-2.5">
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <select id="vac-country-select" onchange="changeVaccineCountry(this.value)" class="px-3 py-2.5 rounded-2xl bg-slate-900 border border-slate-700 text-slate-100 font-semibold text-xs focus:outline-none focus:border-emerald-400">
+                        <option value="vn_moh">🇻🇳 Việt Nam (Bộ Y Tế)</option>
+                        <option value="us_cdc">🇺🇸 United States (CDC)</option>
+                        <option value="uk_nhs">🇬🇧 United Kingdom (NHS)</option>
+                        <option value="who_global">🌍 WHO Global Reference</option>
+                        <option value="custom_only">✏️ Tự nhập / Custom Only</option>
+                    </select>
                     <button onclick="openAddVaccineModal()" class="px-4 py-2.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow-lg shadow-emerald-500/20 transition active:scale-95">
                         <span>➕</span>
                         <span>Thêm Mũi Ngoài Lịch / Kết Hợp</span>
@@ -5480,11 +5487,36 @@
         // =========================================================================
         let currentVaccineSchedule = null;
 
+        async function changeVaccineCountry(countryCode) {
+            try {
+                const res = await fetch('/api/vaccines/schedule', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ country: countryCode })
+                });
+                const out = await res.json();
+                if (out && out.success) {
+                    await fetchVaccines(false);
+                }
+            } catch (e) {
+                console.error('Failed to switch vaccine schedule country:', e);
+            }
+        }
+
         async function fetchVaccines(showToastMsg = false) {
             try {
-                const res = await fetch('/api/vaccines');
+                const uiLang = (window.CURRENT_LANG || localStorage.getItem('bg_lang') || 'vi');
+                const res = await fetch('/api/vaccines?lang=' + encodeURIComponent(uiLang));
                 const data = await res.json();
                 currentVaccineSchedule = data;
+                const selCountry = document.getElementById('vac-country-select');
+                if (selCountry && data.schedule_country) {
+                    selCountry.value = data.schedule_country;
+                }
+                const authNote = document.getElementById('vac-authority-note');
+                if (authNote && data.schedule_authority) {
+                    authNote.innerText = data.schedule_authority;
+                }
 
                 // Update Stats
                 const statComp = document.getElementById('vac-stat-completed');

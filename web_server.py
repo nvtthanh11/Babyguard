@@ -3276,15 +3276,35 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         note: str = ""
         completed: bool = False
 
+    class VaccineScheduleCountryRequest(BaseModel):
+        country: str
+
     @app.get("/api/vaccines")
     def get_vaccines(request: Request):
         cfg = load_config()
         if not is_request_authenticated(request, cfg):
             return JSONResponse({"error": "Unauthorized"}, status_code=401)
         b_date = cfg.get("baby_birth_date", "2026-09-05")
-        sched = vaccine_tracker.get_schedule(b_date)
+        lang = request.query_params.get("lang") or cfg.get("language") or cfg.get("ui_lang") or "vi"
+        country = request.query_params.get("country") or None
+        sched = vaccine_tracker.get_schedule(b_date, country=country, lang=lang)
         sched["baby_name"] = cfg.get("baby_name", "Bé A Siu")
         return sched
+
+    @app.post("/api/vaccines/schedule")
+    def set_vaccine_schedule_country(request: Request, req: VaccineScheduleCountryRequest):
+        cfg = load_config()
+        if not is_request_authenticated(request, cfg):
+            return JSONResponse({"error": "Unauthorized"}, status_code=401)
+        try:
+            chosen = vaccine_tracker.set_schedule_country(req.country)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+        b_date = cfg.get("baby_birth_date", "2026-09-05")
+        lang = cfg.get("language") or cfg.get("ui_lang") or "vi"
+        sched = vaccine_tracker.get_schedule(b_date, country=chosen, lang=lang)
+        sched["baby_name"] = cfg.get("baby_name", "Bé A Siu")
+        return {"success": True, "country": chosen, "schedule": sched}
 
     @app.post("/api/vaccines/update")
     def update_vaccine_status(request: Request, req: VaccineUpdateRequest):

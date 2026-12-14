@@ -12,6 +12,7 @@ import json
 from datetime import datetime, date, timedelta
 
 from app_paths import get_user_data_dir, get_resource_dir
+from vaccine_schedules import SCHEDULE_METADATA, get_milestones_for_country
 BASE_DIR = get_user_data_dir()
 RESOURCE_DIR = get_resource_dir()
 VACCINE_FILE = os.path.join(BASE_DIR, "baby_vaccines.json")
@@ -407,6 +408,20 @@ class VaccineTracker:
         self._save_data()
         return new_item
 
+    def get_schedule_country(self, lang: str = "vi") -> str:
+        saved = str(self.data.get("schedule_country") or "").strip().lower()
+        if saved in SCHEDULE_METADATA:
+            return saved
+        return "us_cdc" if str(lang or "vi").strip().lower().startswith("en") else "vn_moh"
+
+    def set_schedule_country(self, country_code: str) -> str:
+        code = str(country_code or "").strip().lower()
+        if code not in SCHEDULE_METADATA:
+            raise ValueError(f"Unsupported vaccine schedule country: {code}")
+        self.data["schedule_country"] = code
+        self._save_data()
+        return code
+
     def delete_custom_vaccine(self, vaccine_id: str) -> bool:
         """Xóa mũi tiêm ngoài lịch do người dùng tạo."""
         cust = self.data.get("custom_vaccines", [])
@@ -419,7 +434,7 @@ class VaccineTracker:
             return True
         return False
 
-    def get_schedule(self, birth_date_str: str) -> dict:
+    def get_schedule(self, birth_date_str: str, country: str = None, lang: str = "vi") -> dict:
         """
         Tính toán lịch tiêm chủng đầy đủ đối chiếu ngày sinh của bé:
         - Tính ngày đến hạn (due_date) cho từng mốc
@@ -448,6 +463,15 @@ class VaccineTracker:
                 "progress_pct": 0,
                 "next_milestone": None,
                 "needs_birth_date": True,
+                "schedule_country": self.get_schedule_country(lang=lang),
+                "available_schedules": [
+                    {
+                        "code": m["code"],
+                        "label": m["label_en"] if str(lang or "vi").lower().startswith("en") else m["label_vi"],
+                        "authority": m["authority_en"] if str(lang or "vi").lower().startswith("en") else m["authority_vi"],
+                    }
+                    for m in SCHEDULE_METADATA.values()
+                ],
             }
 
         age_days = (today - b_date).days
@@ -459,7 +483,22 @@ class VaccineTracker:
         total_vaccines_count = 0
         total_completed_count = 0
 
-        for ms in STANDARD_MILESTONES:
+        is_en = str(lang or "vi").strip().lower().startswith("en")
+        active_country = str(country or "").strip().lower()
+        if active_country not in SCHEDULE_METADATA:
+            active_country = self.get_schedule_country(lang=lang)
+        active_milestones = get_milestones_for_country(active_country, STANDARD_MILESTONES)
+        sched_meta = SCHEDULE_METADATA.get(active_country, SCHEDULE_METADATA["vn_moh"])
+        avail_list = [
+            {
+                "code": m["code"],
+                "label": m["label_en"] if is_en else m["label_vi"],
+                "authority": m["authority_en"] if is_en else m["authority_vi"],
+            }
+            for m in SCHEDULE_METADATA.values()
+        ]
+
+        for ms in active_milestones:
             ms_id = ms["id"]
             ms_months = ms["months"]
             if ms_months == 0:
@@ -626,15 +665,19 @@ class VaccineTracker:
             "due_or_overdue_vaccines": all_due_or_overdue,
             "has_urgent_due": len(all_due_or_overdue) > 0,
             "next_due_milestone": next_due_milestone,
-            "milestones": milestones_result
+            "milestones": milestones_result,
+            "schedule_country": active_country,
+            "schedule_label": sched_meta["label_en"] if is_en else sched_meta["label_vi"],
+            "schedule_authority": sched_meta["authority_en"] if is_en else sched_meta["authority_vi"],
+            "available_schedules": avail_list,
         }
 
-    def format_telegram_alert(self, birth_date_str: str, baby_name: str = "Bé A Siu") -> str:
+    def format_telegram_alert(self, birth_date_str: str, baby_name: str = "Bé A Siu", lang: str = "vi") -> str:
         """
         Tạo đoạn văn bản cảnh báo tiêm chủng chuẩn đẹp để chèn vào Báo Cáo Buổi Sáng lúc 07:00
         và ghim lên Telegram. Nếu không có mũi nào đến hạn/quá hạn thì trả về chuỗi rỗng.
         """
-        sched = self.get_schedule(birth_date_str)
+        sched = self.get_schedule(birth_date_str, lang=lang)
         due_items = sched.get("due_or_overdue_vaccines", [])
         if not due_items:
             return ""
