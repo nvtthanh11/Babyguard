@@ -27,9 +27,15 @@
   </url>
   <url>
     <loc>https://babyguard.site/blog/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-15</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://babyguard.site/blog/do-you-really-need-to-sleep-train-your-baby.html</loc>
+    <lastmod>2026-12-15</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://babyguard.site/blog/when-burnout-hits-high-needs-baby-and-family-pressure.html</loc>
