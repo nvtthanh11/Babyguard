@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup &amp; User Guide (With Screenshots) — BabyGuard AI v3.1.4</title>
+  <meta name="description" content="Step-by-step illustrated setup guide for BabyGuard AI v3.1.4 on macOS & Windows: LAN RTSP/ONVIF camera discovery, contactless breathing tracking, 128-bit QR PWA mobile viewing, and Telegram alerts.">
+  <style>
+    :root { --bg:#fdfbf7; --surface:#ffffff; --border:#e6dfd3; --text:#1f2937; --muted:#57636c; --accent:#2f5d50; --accent-soft:#edf5f2; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.65; }
+    header { background:var(--surface); border-bottom:1px solid var(--border); padding:14px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; }
+    header a { color:var(--accent); text-decoration:none; font-weight:700; }
+    main { max-width:920px; margin:0 auto; padding:28px 18px 64px; }
+    .toc { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 24px; }
+    .toc a { padding:7px 14px; border-radius:99px; background:var(--surface); border:1px solid var(--border); color:var(--text); text-decoration:none; font-size:13.5px; font-weight:600; }
+    .toc a:hover { border-color:var(--accent); color:var(--accent); }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:24px; margin-bottom:20px; }
+    .card h2 { margin:0 0 10px; color:var(--accent); font-size:21px; }
+    figure { margin:14px 0 0; border:1px solid var(--border); border-radius:12px; overflow:hidden; background:#f8f5ef; }
+    figure img { display:block; width:100%; height:auto; }
+    figcaption { padding:10px 14px; font-size:13px; color:var(--muted); border-top:1px solid var(--border); }
+    ol, ul { padding-left:20px; }
+    li { margin-bottom:6px; }
+    footer { text-align:center; padding:20px; font-size:13px; color:var(--muted); border-top:1px solid var(--border); }
+    footer a { color:var(--accent); text-decoration:none; margin:0 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/">BabyGuard AI v3.1.4 · Setup &amp; User Guide</a>
+    <nav style="display:flex;gap:14px;font-size:14px;">
+      <a href="/">Home</a>
+      <a href="/blog/">Blog</a>
+      <a href="/policy.html">Privacy &amp; Refund Policy</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1 style="margin:0 0 8px;font-size:28px;">BabyGuard AI — Complete Illustrated User Guide</h1>
+    <p style="color:var(--muted);">Turn your existing Wi-Fi IP camera or USB webcam into a 100% local on-device AI baby monitor in 60 seconds. Have a question? Click <strong>💬 Ask BabyGuard AI</strong> at the bottom right anytime.</p>
+
+    <div class="toc">
+      <a href="#install">1. Download &amp; Install</a>
+      <a href="#camera">2. Connect Existing Camera</a>
+      <a href="#mobile-pwa">3. Mobile QR PWA &amp; Telegram</a>
+      <a href="#sbar">4. A4 Pediatrician SBAR Report</a>
+      <a href="#pricing">5. Free Forever &amp; Pro Pricing</a>
+      <a href="#privacy">6. Zero-Cloud Privacy</a>
+    </div>
+
+    <section id="install" class="card">
+      <h2>1. Download &amp; Install (macOS &amp; Windows)</h2>
+      <ol>
+        <li>Download the free standalone installer at <a href="/">babyguard.site</a> — macOS (<code>.DMG</code> for Apple Silicon M1–M4) or Windows 10/11 (<code>.EXE</code>).</li>
+        <li>No account signup and no credit card required. Days 1–14 include <strong>100% of Pro AI features unlocked free</strong>.</li>
+        <li>Launch the app — the 4-step Setup Wizard guides you through baby age settings and camera connection in under 60 seconds.</li>
+      </ol>
+      <figure>
+        <img src="assets/og-babyguard-en.png" alt="BabyGuard AI v3.1.4 Desktop Overview" loading="lazy">
+        <figcaption>Figure 1: BabyGuard AI v3.1.4 real-time on-device nursery dashboard (100% local processing).</figcaption>
+      </figure>
+    </section>
+
+    <section id="camera" class="card">
+      <h2>2. Connect Your Existing Wi-Fi IP Camera or USB Webcam</h2>
+      <ol>
+        <li>In Step 4 of the Setup Wizard, click <strong>Auto-Scan LAN Cam</strong>.</li>
+        <li>BabyGuard automatically discovers RTSP &amp; ONVIF cameras on your home Wi-Fi: <strong>TP-Link Tapo (C200/C210/C220), Ezviz (C6N/TY1), Imou (Ranger 2/Cue 2), Reolink, Hikvision, Dahua</strong>, plus any built-in laptop or USB webcam (including infrared night vision).</li>
+        <li>Position the camera above the crib with a clear view of your baby's chest for contactless optical breathing tracking (BPM) and prone rollover alerts.</li>
+      </ol>
+      <figure>
+        <img src="assets/baby_camera.jpg" alt="Crib camera placement for contactless breathing and rollover detection" loading="lazy">
+        <figcaption>Figure 2: Recommended crib angle for contactless optical chest breathing &amp; prone rollover safety monitoring.</figcaption>
+      </figure>
+    </section>
+
+    <section id="mobile-pwa" class="card">
+      <h2>3. 1-Tap iPhone/Android Viewing (QR PWA) &amp; Telegram Alerts</h2>
+      <ol>
+        <li>Open the <strong>Mobile Pairing</strong> tab inside the BabyGuard desktop app.</li>
+        <li>Scan the QR code with your iPhone or Android camera $\rightarrow$ tap <strong>Add to Home Screen</strong>. Each family gets a unique <strong>128-bit encrypted device key</strong> (rotatable in 1 click).</li>
+        <li>Optionally connect your private Telegram Bot to receive instant photo alerts when a prone rollover, blanket face-cover, or true cry (after 3-second REM whimper filtering) is detected.</li>
+      </ol>
+    </section>
+
+    <section id="sbar" class="card">
+      <h2>4. 1-Click A4 Pediatrician SBAR Summary Report</h2>
+      <p>Before a doctor visit, click <strong>Export Pediatrician Summary</strong> to generate a clean 1-page A4 report covering sleep hours, average optical BPM within WHO bands, night cough counts, 10-day 3D head-tilt balance, and feeding/diaper logs.</p>
+      <figure>
+        <img src="assets/doctor_sbar_en.png" alt="BabyGuard AI 1-page A4 Pediatrician SBAR report" loading="lazy">
+        <figcaption>Figure 3: Sample 1-page A4 Pediatrician SBAR summary exported directly from local logs.</figcaption>
+      </figure>
+    </section>
+
+    <section id="pricing" class="card">
+      <h2>5. Free Forever Standard Mode &amp; Optional Pro Pricing (USD)</h2>
+      <ul>
+        <li><strong>Free Download ($0 · No Credit Card):</strong> 14 days full Pro unlocked $\rightarrow$ continues working <strong>Free Forever in Standard Camera Mode</strong> (live local camera viewing + app/Telegram notifications).</li>
+        <li><strong>Pro Monthly:</strong> <strong>$3.99/month</strong> via Gumroad or Lemon Squeezy (cancel anytime).</li>
+        <li><strong>Pro Annual:</strong> <strong>$29/year</strong> (save 39%) — all local &amp; built-in AI features included, zero API key setup.</li>
+        <li><strong>30-Day Money-Back Guarantee:</strong> Full 100% refund within 30 days if you are not satisfied.</li>
+      </ul>
+    </section>
+
+    <section id="privacy" class="card">
+      <h2>6. 100% Zero-Cloud Privacy &amp; Wellness Disclaimer</h2>
+      <p>All video and audio processing runs strictly on your own Mac or Windows computer (ONNX Runtime / Apple CoreML). Zero nursery video is ever uploaded to external cloud servers. <em>Disclaimer: BabyGuard AI is a consumer home wellness companion, not a regulated medical diagnostic device, and never replaces direct adult supervision or medical advice.</em></p>
+      <p>Need 1-on-1 help? Email <a href="mailto:nvtthanh11@gmail.com">nvtthanh11@gmail.com</a> or Telegram <a href="https://t.me/nvtthanh11" target="_blank" rel="noopener">@nvtthanh11</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <a href="/">Home</a>
+    <a href="/policy.html">Privacy &amp; Refund Policy</a>
+    <a href="/blog/">Parenting Blog</a>
+  </footer>
+
+  <script src="assets/bg-chat-widget.js" defer></script>
+</body>
+</html>
