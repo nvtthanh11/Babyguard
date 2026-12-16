@@ -34,7 +34,7 @@
       <button type="button" id="bg-ai-close" style="background:none;border:none;color:#fdfbf7;font-size:18px;cursor:pointer;">✕</button>
     </div>
     <div id="bg-ai-msgs" style="flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5;">
-      <div style="background:#fff;border:1px solid #e6dfd3;padding:9px 12px;border-radius:12px;max-width:88%;">Hi there! 👋 Ask me anything about BabyGuard AI — compatible Wi-Fi cameras, 60-second setup, 100% local privacy, or our Free Forever &amp; Pro plans.</div>
+      <div style="background:#fff;border:1px solid #e6dfd3;padding:9px 12px;border-radius:12px;max-width:88%;">Hi there! How can I help you today?</div>
     </div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;padding:6px 12px;background:#f5f0e6;border-top:1px solid #e6dfd3;">
       <button type="button" data-q="How much is BabyGuard AI pricing and free trial?" style="background:#fff;color:#2f5d50;border:1px solid #d5ccb8;border-radius:99px;padding:4px 10px;font-size:11.5px;cursor:pointer;">Pricing &amp; Free Trial?</button>
