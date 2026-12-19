@@ -26,10 +26,21 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://babyguard.site/guide.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
     <loc>https://babyguard.site/blog/</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://babyguard.site/blog/new-parent-sleep-deprivation-tips-baby-sleep-help.html</loc>
+    <lastmod>2026-12-20</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://babyguard.site/blog/feeding-baby-when-they-wake-up-at-night.html</loc>
@@ -60,10 +71,5 @@
     <lastmod>2026-12-11</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://babyguard.site/guide.html</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.85</priority>
   </url>
 </urlset>
