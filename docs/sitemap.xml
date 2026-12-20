@@ -32,9 +32,15 @@
   </url>
   <url>
     <loc>https://babyguard.site/blog/</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2026-12-21</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://babyguard.site/blog/local-ai-and-safe-sleep-monitoring-for-modern-families.html</loc>
+    <lastmod>2026-12-21</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://babyguard.site/blog/new-parent-sleep-deprivation-tips-baby-sleep-help.html</loc>
