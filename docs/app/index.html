@@ -1,0 +1,747 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BabyGuard AI Web App — Private Local Parenting Companion</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    :root {
+      --bg: #0B201A;
+      --surface: #123128;
+      --surface2: #183D32;
+      --border: rgba(230,197,123,0.28);
+      --text: #F7F4EC;
+      --muted: #B6CCC5;
+      --accent: #E6C57B;
+      --accent-text: #0B201A;
+      --accent2: #52B788;
+      --danger: #F87171;
+      --shadow: 0 16px 40px rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 16px 16px 64px; }
+    header.topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 14px 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border);
+      box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .brand-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .brand-mark {
+      width: 42px; height: 42px; border-radius: 12px; background: var(--accent); color: var(--accent-text);
+      display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; flex-shrink: 0;
+    }
+    .brand-meta h1 { margin: 0; font-size: 18px; line-height: 1.2; }
+    .brand-meta p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+    .auth-box { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px;
+      background: var(--surface2); border: 1px solid var(--border); font-size: 13px; font-weight: 600;
+    }
+    .user-chip img { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
+    .pill-trial {
+      display: inline-flex; align-items: center; padding: 5px 10px; border-radius: 999px;
+      background: rgba(82,183,136,0.16); color: var(--accent2); font-size: 12px; font-weight: 700;
+      border: 1px solid rgba(82,183,136,0.35);
+    }
+    .nav-tabs {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px;
+    }
+    @media (max-width: 680px) { .nav-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .tab-btn {
+      padding: 12px 10px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); font-weight: 700; font-size: 13.5px; cursor: pointer; min-height: 44px;
+      transition: all 0.15s ease;
+    }
+    .tab-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 18px; box-shadow: var(--shadow); margin-bottom: 16px;
+    }
+    .card h2 { margin: 0 0 6px; font-size: 17px; }
+    .card p.sub { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
+    .grid-2 { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
+    @media (max-width: 820px) { .grid-2 { grid-template-columns: 1fr; } }
+    .video-stage {
+      position: relative; width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden;
+      background: #091310; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
+    }
+    .video-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .stage-badge {
+      position: absolute; top: 10px; left: 10px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(0,0,0,0.68); color: #fff; font-size: 12px; font-weight: 700;
+    }
+    .stage-alert {
+      position: absolute; bottom: 10px; left: 10px; right: 10px; padding: 9px 12px; border-radius: 10px;
+      background: rgba(220,38,38,0.9); color: #fff; font-size: 13px; font-weight: 700; display: none;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 10px 15px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); font-weight: 700; font-size: 13.5px;
+      cursor: pointer; text-decoration: none; min-height: 44px;
+    }
+    .btn-primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .btn-danger { background: rgba(220,38,38,0.14); color: var(--danger); border-color: rgba(220,38,38,0.4); }
+    .btn-sm { padding: 7px 12px; min-height: 36px; font-size: 12.5px; }
+    .meter-wrap { margin-bottom: 14px; }
+    .meter-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .meter-bar { height: 10px; border-radius: 999px; background: var(--surface2); overflow: hidden; border: 1px solid var(--border); }
+    .meter-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.12s linear; }
+    .meter-fill.hot { background: var(--danger); }
+    input[type=text], select {
+      width: 100%; padding: 11px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface2); color: var(--text); font-size: 14px; min-height: 44px;
+    }
+    .rtsp-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 16px 18px; border-radius: 16px; background: var(--surface2); border: 1px dashed var(--accent);
+    }
+    .log-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; max-height: 340px; overflow: auto; }
+    .log-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); font-size: 13.5px;
+    }
+    .vac-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); margin-bottom: 8px;
+    }
+    .vac-item label { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; font-size: 14px; flex: 1; }
+    .vac-item input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); }
+    .story-card {
+      padding: 16px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .story-card h3 { margin: 0 0 6px; font-size: 16px; }
+    .story-body { font-size: 14.5px; line-height: 1.65; white-space: pre-line; margin: 10px 0; }
+    footer.foot {
+      text-align: center; font-size: 12.5px; color: var(--muted); margin-top: 24px; line-height: 1.6;
+    }
+    footer.foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    #toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      padding: 10px 18px; border-radius: 999px; background: var(--accent); color: var(--accent-text);
+      font-weight: 700; font-size: 13.5px; box-shadow: 0 12px 30px rgba(0,0,0,0.3);
+      display: none; z-index: 9999;
+    }
+    /* Clean 1-Page A4 Clinical SBAR Print Sheet */
+    #sbar-print-sheet { display: none; }
+    @media print {
+      body { background: #fff !important; color: #111 !important; }
+      .wrap, #toast { display: none !important; }
+      #sbar-print-sheet { display: block !important; padding: 18px; font-family: Arial, sans-serif; color: #111; }
+      #sbar-print-sheet h1 { font-size: 20px; margin: 0 0 6px; }
+      #sbar-print-sheet table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+      #sbar-print-sheet th, #sbar-print-sheet td { border: 1px solid #ccc; padding: 7px 9px; font-size: 12.5px; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand-left">
+        <div class="brand-mark">BG</div>
+        <div class="brand-meta">
+          <h1>BabyGuard AI <span class="pill-trial" id="trial-badge">14-Day Free Trial · $3.99/mo or $29/yr</span></h1>
+          <p>100% Local Browser AI · Zero Cloud Video</p>
+        </div>
+      </div>
+      <div class="auth-box">
+        <a class="btn btn-sm" href="https://babyguard.site/">← Home</a>
+        <div id="g-signin-slot"></div>
+        <div id="user-logged-slot" style="display:none;align-items:center;gap:8px;">
+          <span class="user-chip"><img id="u-pic" src="" alt="" /><span id="u-name"></span></span>
+          <button class="btn btn-sm" id="btn-signout" type="button">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="cam">🎥 Local AI Camera</button>
+      <button class="tab-btn" data-tab="care">📝 Care Log & A4 PDF</button>
+      <button class="tab-btn" data-tab="vac">💉 Vaccines</button>
+      <button class="tab-btn" data-tab="story">🌙 Bedtime Stories</button>
+    </nav>
+
+    <!-- TAB 1: LOCAL AI CAMERA & WEBRTC P2P -->
+    <section class="panel active" id="panel-cam">
+      <div class="card">
+        <h2>100% On-Device Browser Camera & Sound AI</h2>
+        <p class="sub">Uses your laptop webcam or spare phone right in this browser. Motion & cry AI run locally on your own CPU — zero video ever leaves your home.</p>
+        <div class="grid-2">
+          <div>
+            <div class="video-stage">
+              <video id="local-video" autoplay playsinline muted></video>
+              <canvas id="diff-canvas" width="160" height="100" style="display:none;"></canvas>
+              <div class="stage-badge" id="cam-status">🔒 Idle · 0% Cloud</div>
+              <div class="stage-alert" id="cam-alert"></div>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="btn-start-cam" type="button">▶ Start Local Camera AI</button>
+              <button class="btn btn-danger" id="btn-stop-cam" type="button" style="display:none;">⏹ Stop Camera</button>
+              <button class="btn" id="btn-wake" type="button">☀ Screen Awake: ON</button>
+            </div>
+          </div>
+          <div>
+            <div class="meter-wrap">
+              <div class="meter-head"><span>Motion Activity (Local AI)</span><span id="motion-val">0%</span></div>
+              <div class="meter-bar"><div class="meter-fill" id="motion-bar"></div></div>
+            </div>
+            <div class="meter-wrap">
+              <div class="meter-head"><span>Cry / Sound Level (Web Audio)</span><span id="sound-val">0 dB</span></div>
+              <div class="meter-bar"><div class="meter-fill" id="sound-bar"></div></div>
+            </div>
+            <div class="meter-wrap">
+              <div class="meter-head"><span>Alert Sensitivity</span><span id="sens-val">35%</span></div>
+              <input id="sens-slider" type="range" min="10" max="80" value="35" style="width:100%;" />
+            </div>
+
+            <div style="padding-top:12px;border-top:1px solid var(--border);margin-top:14px;">
+              <h3 style="margin:0 0 4px;font-size:15px;">Remote Check-In (Peer-to-Peer WebRTC)</h3>
+              <p class="sub" style="margin-bottom:10px;">Stream directly from your home laptop to your phone at work — 100% peer-to-peer, zero server video storage.</p>
+              <div class="btn-row" style="margin-top:0;">
+                <button class="btn btn-sm btn-primary" id="btn-rtc-host" type="button">📡 Create Nursery Room Code</button>
+                <span id="rtc-room-display" style="font-weight:800;font-size:15px;letter-spacing:2px;color:var(--accent);"></span>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;">
+                <input type="text" id="rtc-join-code" placeholder="Enter 6-char code..." style="max-width:190px;text-transform:uppercase;" />
+                <button class="btn btn-sm" id="btn-rtc-join" type="button">📱 Watch Room</button>
+              </div>
+              <video id="remote-video" autoplay playsinline controls style="width:100%;border-radius:12px;margin-top:10px;display:none;background:#000;"></video>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rtsp-banner">
+        <div>
+          <strong style="font-size:15px;">Already have a Wi-Fi Camera (Tapo, Reolink, Imou, Ezviz)?</strong>
+          <div style="font-size:13px;color:var(--muted);margin-top:3px;">Web browsers block raw RTSP streams. Download the free Mac/Windows Desktop App to connect Wi-Fi cameras & run 24/7 in the background.</div>
+        </div>
+        <a class="btn btn-primary" href="https://babyguard.site/#download">Download Free Desktop App →</a>
+      </div>
+    </section>
+
+    <!-- TAB 2: DAILY CARE LOG & 1-PAGE A4 PEDIATRICIAN SBAR -->
+    <section class="panel" id="panel-care">
+      <div class="card">
+        <h2>Daily Sleep, Feeding & Diaper Log</h2>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin:12px 0;">
+          <input type="text" id="baby-name-input" placeholder="Baby's name (e.g. Mia)" />
+          <input type="text" id="care-note-input" placeholder="Quick note (e.g. 120ml, 45m nap, 36.8°C)..." />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="addCareLog('sleep')">😴 Log Nap / Sleep</button>
+          <button class="btn" onclick="addCareLog('feed')">🍼 Log Feed</button>
+          <button class="btn" onclick="addCareLog('diaper')">🧷 Log Diaper</button>
+          <button class="btn" onclick="addCareLog('temp')">🌡️ Log Temp</button>
+          <button class="btn" style="margin-left:auto;border-color:var(--accent);" onclick="printSbarPdf()">📄 Print / Export 1-Page A4 Pediatrician SBAR PDF</button>
+        </div>
+        <div class="log-list" id="care-log-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MULTI-COUNTRY VACCINE SCHEDULES -->
+    <section class="panel" id="panel-vac">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 style="margin:0;">Multi-Country Immunization Schedule (v3.1.4)</h2>
+          <select id="vac-country-sel" style="max-width:240px;">
+            <option value="vn_moh">🇻🇳 Việt Nam (Bộ Y Tế)</option>
+            <option value="us_cdc">🇺🇸 United States (CDC)</option>
+            <option value="uk_nhs">🇬🇧 United Kingdom (NHS)</option>
+            <option value="who_global">🌍 WHO Global</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:14px;">
+          <input type="text" id="vac-custom-in" placeholder="Add custom vaccine dose (e.g. Flu Shot 6m)..." />
+          <button class="btn btn-primary" id="btn-vac-add" type="button" style="white-space:nowrap;">+ Add Dose</button>
+        </div>
+        <div id="vac-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BEDTIME STORIES + 24/7 CLOUD TELEGRAM VAULT -->
+    <section class="panel" id="panel-story">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h2 style="margin:0;">Soothing Bedtime Stories (Read or Play Locally)</h2>
+          <button class="btn btn-sm btn-danger" id="btn-stop-tts" type="button" style="display:none;">⏹ Stop Reading</button>
+        </div>
+        <div id="story-list"></div>
+      </div>
+      <div class="card">
+        <h2>☁️ 24/7 Cloud Bedtime Stories on Telegram (Even When PC is Off)</h2>
+        <p class="sub">Get 1 fresh story every night at bedtime on Telegram even when your computer is powered off.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;">
+          <input type="text" id="tg-token-in" placeholder="Telegram Bot Token" />
+          <input type="text" id="tg-chat-in" placeholder="Telegram Chat ID" />
+          <button class="btn btn-primary" id="btn-tg-cloud" type="button">🚀 Connect 24/7</button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <div>Wellness companion only — not a medical device. Privacy Policy: <a href="https://babyguard.site/policy.html">https://babyguard.site/policy.html</a></div>
+      <div style="margin-top:6px;"><a href="https://thanhwave15.gumroad.com/l/mtirqb" target="_blank" rel="noopener">14-Day Free Trial · $3.99/mo or $29/yr</a></div>
+    </footer>
+  </div>
+
+  <!-- A4 Printable Clinical SBAR Summary -->
+  <div id="sbar-print-sheet">
+    <h1 id="sbar-h1">Pediatrician SBAR Care Summary</h1>
+    <div id="sbar-meta" style="font-size:13px;color:#555;margin-bottom:12px;"></div>
+    <h3>Recent Sleep, Feeding &amp; Diaper Logs</h3>
+    <table><thead><tr><th>Time</th><th>Type</th><th>Details</th></tr></thead><tbody id="sbar-logs-tb"></tbody></table>
+    <h3 style="margin-top:16px;">Immunization Checklist</h3>
+    <table><thead><tr><th>Dose</th><th>Status</th></tr></thead><tbody id="sbar-vac-tb"></tbody></table>
+    <p style="margin-top:18px;font-size:11px;color:#666;">Generated locally in browser — Informational parenting log, not a medical diagnosis.</p>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+const CFG = {"market": "en", "lang": "en", "brand": "BabyGuard AI", "subtitle": "100% Local Browser AI · Zero Cloud Video", "title": "BabyGuard AI Web App — Private Local Parenting Companion", "home_url": "https://babyguard.site/", "policy_url": "https://babyguard.site/policy.html", "download_url": "https://babyguard.site/#download", "upgrade_url": "https://thanhwave15.gumroad.com/l/mtirqb", "pricing_badge": "14-Day Free Trial · $3.99/mo or $29/yr", "default_vac": "us_cdc", "theme": {"bg": "#0B201A", "surface": "#123128", "surface2": "#183D32", "border": "rgba(230,197,123,0.28)", "text": "#F7F4EC", "muted": "#B6CCC5", "accent": "#E6C57B", "accent_text": "#0B201A", "accent2": "#52B788", "danger": "#F87171", "card_shadow": "0 16px 40px rgba(0,0,0,0.35)"}, "t": {"back_home": "← Home", "guest_badge": "Guest Mode (Local Only)", "sign_out": "Sign out", "sync_ok": "Synced to Google", "tab_cam": "🎥 Local AI Camera", "tab_care": "📝 Care Log & A4 PDF", "tab_vac": "💉 Vaccines", "tab_story": "🌙 Bedtime Stories", "cam_title": "100% On-Device Browser Camera & Sound AI", "cam_desc": "Uses your laptop webcam or spare phone right in this browser. Motion & cry AI run locally on your own CPU — zero video ever leaves your home.", "btn_start_cam": "▶ Start Local Camera AI", "btn_stop_cam": "⏹ Stop Camera", "btn_wake": "☀ Screen Awake: ON", "motion_lbl": "Motion Activity (Local AI)", "sound_lbl": "Cry / Sound Level (Web Audio)", "sens_lbl": "Alert Sensitivity", "rtc_title": "Remote Check-In (Peer-to-Peer WebRTC)", "rtc_desc": "Stream directly from your home laptop to your phone at work — 100% peer-to-peer, zero server video storage.", "btn_host": "📡 Create Nursery Room Code", "btn_join": "📱 Watch Room", "room_ph": "Enter 6-char code...", "rtsp_title": "Already have a Wi-Fi Camera (Tapo, Reolink, Imou, Ezviz)?", "rtsp_desc": "Web browsers block raw RTSP streams. Download the free Mac/Windows Desktop App to connect Wi-Fi cameras & run 24/7 in the background.", "rtsp_btn": "Download Free Desktop App →", "care_title": "Daily Sleep, Feeding & Diaper Log", "baby_name_ph": "Baby's name (e.g. Mia)", "btn_sleep": "😴 Log Nap / Sleep", "btn_feed": "🍼 Log Feed", "btn_diaper": "🧷 Log Diaper", "btn_temp": "🌡️ Log Temp", "note_ph": "Quick note (e.g. 120ml, 45m nap, 36.8°C)...", "btn_sbar": "📄 Print / Export 1-Page A4 Pediatrician SBAR PDF", "vac_title": "Multi-Country Immunization Schedule (v3.1.4)", "vac_add_ph": "Add custom vaccine dose (e.g. Flu Shot 6m)...", "vac_add_btn": "+ Add Dose", "story_title": "Soothing Bedtime Stories (Read or Play Locally)", "btn_read_aloud": "🔊 Read Aloud (Browser Voice)", "btn_stop_read": "⏹ Stop Reading", "cloud_story_title": "24/7 Cloud Bedtime Stories on Telegram (Even When PC is Off)", "cloud_story_desc": "Get 1 fresh story every night at bedtime on Telegram even when your computer is powered off.", "policy_note": "Wellness companion only — not a medical device. Privacy Policy"}};
+const API_BASE = "https://app.sharethings.top/api/babyguard/web";
+const STORE_KEY = "bg_web_state_" + CFG.market;
+
+const VACCINE_SETS = {
+  vn_moh: [
+    { id: "vn_bcg", name: "Lao (BCG) — Sơ sinh" },
+    { id: "vn_hepb0", name: "Viêm gan B (Mũi sơ sinh 24h)" },
+    { id: "vn_5in1_1", name: "5in1 / 6in1 — Mũi 1 (2 tháng)" },
+    { id: "vn_5in1_2", name: "5in1 / 6in1 — Mũi 2 (3 tháng)" },
+    { id: "vn_5in1_3", name: "5in1 / 6in1 — Mũi 3 (4 tháng)" },
+    { id: "vn_measles", name: "Sởi đơn — 9 tháng" },
+    { id: "vn_je1", name: "Viêm não Nhật Bản — 12 tháng" }
+  ],
+  us_cdc: [
+    { id: "us_hepb1", name: "HepB — Birth dose" },
+    { id: "us_dtap1", name: "DTaP · Rotavirus · Hib · PCV15 · IPV — 2 months" },
+    { id: "us_dtap2", name: "DTaP · Rotavirus · Hib · PCV15 · IPV — 4 months" },
+    { id: "us_dtap3", name: "DTaP · HepB · PCV15 · IPV — 6 months" },
+    { id: "us_mmr1", name: "MMR · Varicella · HepA — 12 months" }
+  ],
+  uk_nhs: [
+    { id: "uk_8w", name: "6-in-1 · Rotavirus · MenB — 8 weeks" },
+    { id: "uk_12w", name: "6-in-1 · PCV · Rotavirus — 12 weeks" },
+    { id: "uk_16w", name: "6-in-1 · MenB — 16 weeks" },
+    { id: "uk_1y", name: "Hib/MenC · MMR · PCV · MenB — 1 year" }
+  ],
+  who_global: [
+    { id: "who_bcg", name: "BCG & HepB Birth Dose" },
+    { id: "who_dtp1", name: "DTP · Polio · PCV — 6 weeks" },
+    { id: "who_dtp2", name: "DTP · Polio · PCV — 10 weeks" },
+    { id: "who_dtp3", name: "DTP · Polio · PCV — 14 weeks" },
+    { id: "who_mcv1", name: "Measles (MCV1) — 9 months" }
+  ]
+};
+
+const BUILTIN_STORIES = CFG.market === "en" ? [
+  { title: "The Little Cloud Looking for Sleep", meta: "2 min · Nature", body: "High in the soft evening sky floated a fluffy little cloud named Puff. As the sun tucked itself gently behind the hills, the breeze nudged Puff right into the curved golden hammock of the crescent moon. Tiny stars began to twinkle a quiet lullaby, and Puff took one slow breath in... and drifted peacefully to sleep." },
+  { title: "Clover Bunny and the Lavender Pillow", meta: "2 min · Animals", body: "In a cozy burrow smelling softly of lavender lived a little rabbit named Clover. Mama Rabbit gently stroked his long ears and whispered: 'Tomorrow the sun will rise and your friends will wait by the oak tree. Right now, little paws need quiet rest.' Clover hugged his pillow close and smiled himself to sleep." },
+  { title: "The Honey-Gold Dreamland Train", meta: "2 min · Lullaby", body: "Chugga-shhh... very quietly now. A tiny honey-gold train runs only after sunset, carrying feather-soft pillows, warm blankets, and sweet dreams. It glides smoothly past resting sunflowers and arrives right at Peaceful Sleep Station." }
+] : [
+  { title: "Đám Mây Nhỏ Đi Tìm Giấc Ngủ", meta: "2 phút · Thiên nhiên", body: "Trên bầu trời đêm dịu mát, có một đám mây nhỏ màu trắng xốp tên là Bông. Khi ông Mặt Trời đỏ ửng trốn sau dãy núi, chị Gió nhẹ nhàng đẩy Bông nằm gọn bên cạnh vầng Trăng lưỡi liềm như chiếc võng vàng. Bông đắp tấm chăn sương mỏng và thở đều thật êm... hít vào thật nhẹ, thở ra thật khẽ." },
+  { title: "Chú Thỏ Bông Và Chiếc Gối Cỏ Mềm", meta: "2 phút · Động vật", body: "Trong khu rừng nhỏ đầy mùi hoa oải hương, Thỏ Mẹ vuốt nhẹ đôi tai dài của Thỏ Bông và thì thầm: 'Ngày mai mặt trời lên, bạn Sóc lại chờ con ở gốc cây sồi. Còn bây giờ, đôi chân nhỏ cần nghỉ ngơi nhé.' Thỏ Bông ôm chặt chiếc gối thơm mùi nắng và chìm vào giấc ngủ thật ngoan." },
+  { title: "Chuyến Tàu Đêm Đưa Bé Vào Giấc Mơ", meta: "2 phút · Ru ngủ", body: "Xình xịch... thật khẽ thôi! Đoàn tàu nhỏ màu vàng mật ong chỉ chạy vào buổi tối, chở những chiếc gối bông mềm và những giấc mơ ngọt ngào. Tàu lướt qua dòng sông lấp lánh ánh trăng rồi dừng êm ái ở Ga Giấc Ngủ Ngoan." }
+];
+
+let STATE = {
+  babyName: "",
+  vacCountry: CFG.default_vac,
+  vacDone: {},
+  vacCustom: [],
+  logs: []
+};
+let SESSION_TOKEN = localStorage.getItem("bg_web_token_" + CFG.market) || "";
+let CURRENT_USER = null;
+
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(() => el.style.display = "none", 3000);
+}
+
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) STATE = Object.assign(STATE, JSON.parse(raw));
+  } catch (_) {}
+}
+
+async function saveState() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(STATE));
+  if (SESSION_TOKEN) {
+    try {
+      await fetch(API_BASE + "/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + SESSION_TOKEN },
+        body: JSON.stringify({ sync_data: STATE })
+      });
+    } catch (_) {}
+  }
+}
+
+// --- Tabs ---
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+  };
+});
+
+// --- Google Sign-In ---
+function applyUserUI(user) {
+  CURRENT_USER = user;
+  document.getElementById("g-signin-slot").style.display = "none";
+  const box = document.getElementById("user-logged-slot");
+  box.style.display = "inline-flex";
+  document.getElementById("u-name").textContent = user.name || user.email;
+  const pic = document.getElementById("u-pic");
+  if (user.picture) { pic.src = user.picture; pic.style.display = "inline-block"; } else { pic.style.display = "none"; }
+  if (user.plan === "trial") {
+    document.getElementById("trial-badge").textContent = CFG.market === "en"
+      ? `Pro Trial: ${user.trial_days_left}d left · Synced`
+      : `Dùng thử Pro: còn ${user.trial_days_left} ngày · Đã đồng bộ`;
+  }
+  if (user.sync_data && Object.keys(user.sync_data).length) {
+    STATE = Object.assign(STATE, user.sync_data);
+    localStorage.setItem(STORE_KEY, JSON.stringify(STATE));
+    renderAll();
+  }
+}
+
+async function handleGoogleCredential(resp) {
+  try {
+    const r = await fetch(API_BASE + "/auth/google", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ credential: resp.credential, market: CFG.market })
+    });
+    const data = await r.json();
+    if (!r.ok || !data.ok) throw new Error(data.detail || "Google Sign-In failed");
+    SESSION_TOKEN = data.token;
+    localStorage.setItem("bg_web_token_" + CFG.market, SESSION_TOKEN);
+    applyUserUI(data.user);
+    toast(CFG.t.sync_ok + "!");
+  } catch (e) {
+    toast("Sign-In error: " + e.message);
+  }
+}
+
+async function initAuth() {
+  if (SESSION_TOKEN) {
+    try {
+      const r = await fetch(API_BASE + "/me", { headers: { "Authorization": "Bearer " + SESSION_TOKEN } });
+      if (r.ok) {
+        const d = await r.json();
+        if (d.ok && d.user) return applyUserUI(d.user);
+      }
+    } catch (_) {}
+    SESSION_TOKEN = "";
+    localStorage.removeItem("bg_web_token_" + CFG.market);
+  }
+  try {
+    const cfgRes = await fetch(API_BASE + "/config");
+    const cfgData = await cfgRes.json();
+    if (cfgData.google_client_id && window.google && window.google.accounts) {
+      window.google.accounts.id.initialize({
+        client_id: cfgData.google_client_id,
+        callback: handleGoogleCredential
+      });
+      window.google.accounts.id.renderButton(document.getElementById("g-signin-slot"), {
+        theme: CFG.market === "en" ? "filled_black" : "outline",
+        size: "medium",
+        shape: "pill",
+        text: "signin_with"
+      });
+    }
+  } catch (_) {}
+}
+
+document.getElementById("btn-signout").onclick = () => {
+  SESSION_TOKEN = "";
+  CURRENT_USER = null;
+  localStorage.removeItem("bg_web_token_" + CFG.market);
+  document.getElementById("user-logged-slot").style.display = "none";
+  document.getElementById("g-signin-slot").style.display = "block";
+  initAuth();
+  toast(CFG.t.sign_out);
+};
+
+// --- Client-Side Local Camera AI (Motion + Web Audio Cry Detection) ---
+let camStream = null, aiInterval = null, prevFrame = null, audioCtx = null, analyser = null, wakeLock = null;
+
+async function startCameraAI() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: true });
+    const video = document.getElementById("local-video");
+    video.srcObject = camStream;
+    document.getElementById("btn-start-cam").style.display = "none";
+    document.getElementById("btn-stop-cam").style.display = "inline-flex";
+    document.getElementById("cam-status").textContent = "🟢 Live Local AI · 0% Cloud";
+
+    if (navigator.wakeLock) {
+      try { wakeLock = await navigator.wakeLock.request("screen"); } catch (_) {}
+    }
+
+    // Web Audio API Cry/Sound Band Analyzer (300Hz-1200Hz)
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audioCtx.createMediaStreamSource(camStream);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 512;
+    src.connect(analyser);
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+
+    const canvas = document.getElementById("diff-canvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+
+    aiInterval = setInterval(() => {
+      if (!video.videoWidth) return;
+      ctx.drawImage(video, 0, 0, 160, 100);
+      const frame = ctx.getImageData(0, 0, 160, 100).data;
+      let diff = 0;
+      if (prevFrame) {
+        for (let i = 0; i < frame.length; i += 16) {
+          diff += Math.abs(frame[i] - prevFrame[i]);
+        }
+      }
+      prevFrame = new Uint8ClampedArray(frame);
+      const motionPct = Math.min(100, Math.round((diff / (frame.length / 16)) * 2.2));
+
+      analyser.getByteFrequencyData(freqData);
+      let crySum = 0;
+      for (let i = 4; i < 28; i++) crySum += freqData[i];
+      const soundPct = Math.min(100, Math.round((crySum / 24) / 2.2));
+      const sens = parseInt(document.getElementById("sens-slider").value, 10);
+
+      document.getElementById("motion-val").textContent = motionPct + "%";
+      const mBar = document.getElementById("motion-bar");
+      mBar.style.width = motionPct + "%";
+      mBar.classList.toggle("hot", motionPct >= sens);
+
+      document.getElementById("sound-val").textContent = soundPct + " dB";
+      const sBar = document.getElementById("sound-bar");
+      sBar.style.width = soundPct + "%";
+      sBar.classList.toggle("hot", soundPct >= sens);
+
+      const alertBox = document.getElementById("cam-alert");
+      if (soundPct >= sens + 12) {
+        alertBox.textContent = CFG.market === "en" ? "🔊 Baby crying / loud sound detected locally!" : "🔊 Phát hiện tiếng khóc / âm thanh lớn trong phòng bé!";
+        alertBox.style.display = "block";
+      } else if (motionPct >= sens + 15) {
+        alertBox.textContent = CFG.market === "en" ? "👋 Movement detected in crib (local browser AI)" : "👋 Phát hiện bé cử động mạnh (AI cục bộ)";
+        alertBox.style.display = "block";
+      } else {
+        alertBox.style.display = "none";
+      }
+    }, 180);
+  } catch (err) {
+    toast((CFG.market === "en" ? "Camera permission denied: " : "Không mở được camera: ") + err.message);
+  }
+}
+
+function stopCameraAI() {
+  if (aiInterval) clearInterval(aiInterval);
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  if (audioCtx) audioCtx.close();
+  if (wakeLock) { try { wakeLock.release(); } catch (_) {} }
+  camStream = null; prevFrame = null;
+  document.getElementById("btn-start-cam").style.display = "inline-flex";
+  document.getElementById("btn-stop-cam").style.display = "none";
+  document.getElementById("cam-status").textContent = "🔒 Idle · 0% Cloud";
+  document.getElementById("cam-alert").style.display = "none";
+}
+
+document.getElementById("btn-start-cam").onclick = startCameraAI;
+document.getElementById("btn-stop-cam").onclick = stopCameraAI;
+document.getElementById("sens-slider").oninput = (e) => document.getElementById("sens-val").textContent = e.target.value + "%";
+
+// --- Ephemeral WebRTC P2P (Zero Server Video) ---
+let rtcPc = null, rtcPollTimer = null;
+const ICE_CFG = { iceServers: [{ urls: "stun:stun.l.google.com:19302" }] };
+
+document.getElementById("btn-rtc-host").onclick = async () => {
+  if (!camStream) await startCameraAI();
+  if (!camStream) return;
+  const r = await fetch(API_BASE + "/rtc/create", { method: "POST" });
+  const d = await r.json();
+  const code = d.room_code;
+  document.getElementById("rtc-room-display").textContent = code;
+  toast((CFG.market === "en" ? "Room created: " : "Đã tạo mã phòng: ") + code);
+
+  rtcPc = new RTCPeerConnection(ICE_CFG);
+  camStream.getTracks().forEach(tr => rtcPc.addTrack(tr, camStream));
+  rtcPc.onicecandidate = (e) => {
+    if (e.candidate) fetch(API_BASE + "/rtc/signal", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ room_code: code, role: "host", kind: "ice", payload: e.candidate })
+    });
+  };
+  const offer = await rtcPc.createOffer();
+  await rtcPc.setLocalDescription(offer);
+  await fetch(API_BASE + "/rtc/signal", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ room_code: code, role: "host", kind: "offer", payload: offer })
+  });
+  clearInterval(rtcPollTimer);
+  rtcPollTimer = setInterval(async () => {
+    const pr = await fetch(API_BASE + "/rtc/poll/" + code + "/host");
+    if (!pr.ok) return;
+    const pd = await pr.json();
+    for (const m of pd.messages || []) {
+      if (m.kind === "answer") await rtcPc.setRemoteDescription(new RTCSessionDescription(m.payload));
+      if (m.kind === "ice") await rtcPc.addIceCandidate(new RTCIceCandidate(m.payload)).catch(() => {});
+    }
+  }, 1500);
+};
+
+document.getElementById("btn-rtc-join").onclick = async () => {
+  const code = document.getElementById("rtc-join-code").value.trim().toUpperCase();
+  if (!code) return toast(CFG.t.room_ph);
+  rtcPc = new RTCPeerConnection(ICE_CFG);
+  const rv = document.getElementById("remote-video");
+  rtcPc.ontrack = (e) => { rv.srcObject = e.streams[0]; rv.style.display = "block"; };
+  rtcPc.onicecandidate = (e) => {
+    if (e.candidate) fetch(API_BASE + "/rtc/signal", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ room_code: code, role: "viewer", kind: "ice", payload: e.candidate })
+    });
+  };
+  clearInterval(rtcPollTimer);
+  rtcPollTimer = setInterval(async () => {
+    const pr = await fetch(API_BASE + "/rtc/poll/" + code + "/viewer");
+    if (!pr.ok) return;
+    const pd = await pr.json();
+    for (const m of pd.messages || []) {
+      if (m.kind === "offer") {
+        await rtcPc.setRemoteDescription(new RTCSessionDescription(m.payload));
+        const ans = await rtcPc.createAnswer();
+        await rtcPc.setLocalDescription(ans);
+        await fetch(API_BASE + "/rtc/signal", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ room_code: code, role: "viewer", kind: "answer", payload: ans })
+        });
+      }
+      if (m.kind === "ice") await rtcPc.addIceCandidate(new RTCIceCandidate(m.payload)).catch(() => {});
+    }
+  }, 1500);
+  toast((CFG.market === "en" ? "Connecting P2P to room " : "Đang kết nối P2P phòng ") + code + "...");
+};
+
+// --- Daily Care Logs & A4 SBAR PDF ---
+function addCareLog(type) {
+  const note = document.getElementById("care-note-input").value.trim();
+  const labels = CFG.market === "en"
+    ? { sleep: "😴 Sleep", feed: "🍼 Feed", diaper: "🧷 Diaper", temp: "🌡️ Temp" }
+    : { sleep: "😴 Giấc ngủ", feed: "🍼 Cữ bú", diaper: "🧷 Thay tã", temp: "🌡️ Thân nhiệt" };
+  STATE.logs.unshift({ time: new Date().toLocaleString(), type: labels[type] || type, note: note || "-" });
+  STATE.logs = STATE.logs.slice(0, 60);
+  document.getElementById("care-note-input").value = "";
+  saveState();
+  renderLogs();
+}
+
+function renderLogs() {
+  document.getElementById("baby-name-input").value = STATE.babyName || "";
+  const wrap = document.getElementById("care-log-list");
+  if (!STATE.logs.length) {
+    wrap.innerHTML = `<div style="color:var(--muted);font-size:13px;padding:12px 0;">${CFG.market === "en" ? "No logs yet. Tap a button above to record your baby's day." : "Chưa có nhật ký nào. Bấm các nút phía trên để ghi nhanh cữ bú/giấc ngủ của bé."}</div>`;
+    return;
+  }
+  wrap.innerHTML = STATE.logs.map((l, idx) => `
+    <div class="log-item">
+      <div><strong>${l.type}</strong> · ${l.note}<div style="font-size:11.5px;color:var(--muted);">${l.time}</div></div>
+      <button class="btn btn-sm" onclick="STATE.logs.splice(${idx},1);saveState();renderLogs();">✕</button>
+    </div>
+  `).join("");
+}
+
+document.getElementById("baby-name-input").onchange = (e) => { STATE.babyName = e.target.value.trim(); saveState(); };
+
+function printSbarPdf() {
+  document.getElementById("sbar-h1").textContent = (CFG.market === "en" ? "Pediatrician SBAR Summary — " : "Báo Cáo Chăm Bé SBAR 1 Trang A4 — ") + (STATE.babyName || CFG.brand);
+  document.getElementById("sbar-meta").textContent = new Date().toLocaleString() + " · " + CFG.brand;
+  document.getElementById("sbar-logs-tb").innerHTML = STATE.logs.slice(0, 20).map(l => `<tr><td>${l.time}</td><td>${l.type}</td><td>${l.note}</td></tr>`).join("") || "<tr><td colspan='3'>-</td></tr>";
+  const allV = [...(VACCINE_SETS[STATE.vacCountry] || []), ...STATE.vacCustom];
+  document.getElementById("sbar-vac-tb").innerHTML = allV.map(v => `<tr><td>${v.name}</td><td>${STATE.vacDone[v.id] ? "✓ Done" : "Pending"}</td></tr>`).join("");
+  window.print();
+}
+
+// --- Multi-Country Vaccines ---
+function renderVaccines() {
+  const sel = document.getElementById("vac-country-sel");
+  sel.value = STATE.vacCountry || CFG.default_vac;
+  const list = [...(VACCINE_SETS[sel.value] || []), ...STATE.vacCustom];
+  document.getElementById("vac-list").innerHTML = list.map(v => `
+    <div class="vac-item">
+      <label><input type="checkbox" ${STATE.vacDone[v.id] ? "checked" : ""} onchange="STATE.vacDone['${v.id}']=this.checked;saveState();" /><span>${v.name}</span></label>
+    </div>
+  `).join("");
+}
+document.getElementById("vac-country-sel").onchange = (e) => { STATE.vacCountry = e.target.value; saveState(); renderVaccines(); };
+document.getElementById("btn-vac-add").onclick = () => {
+  const v = document.getElementById("vac-custom-in").value.trim();
+  if (!v) return;
+  STATE.vacCustom.push({ id: "c_" + Date.now(), name: v });
+  document.getElementById("vac-custom-in").value = "";
+  saveState(); renderVaccines();
+};
+
+// --- Bedtime Stories + Browser TTS + Cloud Telegram 24/7 ---
+function renderStories() {
+  document.getElementById("story-list").innerHTML = BUILTIN_STORIES.map((s, idx) => `
+    <div class="story-card">
+      <h3>🌙 ${s.title}</h3>
+      <div style="font-size:12px;color:var(--muted);">${s.meta}</div>
+      <div class="story-body">${s.body}</div>
+      <button class="btn btn-sm btn-primary" onclick="speakStory(${idx})">${CFG.t.btn_read_aloud}</button>
+    </div>
+  `).join("");
+}
+
+function speakStory(idx) {
+  if (!("speechSynthesis" in window)) return toast("Browser TTS not supported");
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(BUILTIN_STORIES[idx].title + ". " + BUILTIN_STORIES[idx].body);
+  u.lang = CFG.market === "en" ? "en-US" : "vi-VN";
+  u.rate = 0.88;
+  u.onend = () => document.getElementById("btn-stop-tts").style.display = "none";
+  document.getElementById("btn-stop-tts").style.display = "inline-flex";
+  window.speechSynthesis.speak(u);
+}
+document.getElementById("btn-stop-tts").onclick = () => { window.speechSynthesis.cancel(); document.getElementById("btn-stop-tts").style.display = "none"; };
+
+document.getElementById("btn-tg-cloud").onclick = async () => {
+  const bot_token = document.getElementById("tg-token-in").value.trim();
+  const chat_id = document.getElementById("tg-chat-in").value.trim();
+  if (!bot_token || !chat_id) return toast("Please enter Bot Token & Chat ID");
+  try {
+    const r = await fetch("https://stories.babyguard.site/api/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ bot_token, chat_id, baby_name: STATE.babyName, lang: CFG.market, bedtime_hour: "20:30", send_story_now: true })
+    });
+    const d = await r.json();
+    if (!r.ok || !d.ok) throw new Error(d.error || "Failed");
+    toast(CFG.market === "en" ? "✅ Connected! Story #1 sent to your Telegram!" : "✅ Đã kết nối 24/7! Truyện #1 đã gửi vào Telegram của bạn!");
+  } catch (e) {
+    toast("Error: " + e.message);
+  }
+};
+
+function renderAll() { renderLogs(); renderVaccines(); renderStories(); }
+loadLocal();
+renderAll();
+window.addEventListener("load", () => setTimeout(initAuth, 350));
+</script>
+</body>
+</html>
