@@ -32,9 +32,15 @@
   </url>
   <url>
     <loc>https://babyguard.site/blog/</loc>
-    <lastmod>2026-12-27</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>https://babyguard.site/blog/newborn-vomited-after-feeding-when-to-worry-and-next-steps.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
   </url>
   <url>
     <loc>https://babyguard.site/blog/how-much-sleep-is-too-much-sleep-toddler-sleep-patterns.html</loc>
