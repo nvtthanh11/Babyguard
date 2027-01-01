@@ -1,0 +1,29 @@
+name = "babyguard-story-cloud"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[observability.logs]
+enabled = true
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.1
+
+[vars]
+PUBLIC_ORIGIN = "https://stories.babyguard.site"
+
+[triggers]
+crons = ["*/15 * * * *"]
+
+[[routes]]
+pattern = "stories.babyguard.site"
+custom_domain = true
+
+[[kv_namespaces]]
+binding = "STORY_SUBSCRIBERS"
+id = "ac50790b20fb47fab8c7589289e20e39"

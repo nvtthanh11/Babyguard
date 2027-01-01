@@ -40,6 +40,37 @@ except Exception as _ce:
     _local_crib_detector = None
 
 
+
+def _sync_cloud_story_vault_bg(cfg_snapshot: dict):
+    """Sync customer's Telegram bot to the 24/7 Cloudflare Cloud Story Vault (non-blocking)."""
+    try:
+        if not cfg_snapshot.get("telegram_enabled"):
+            return
+        bot_token = str(cfg_snapshot.get("telegram_bot_token") or "").strip()
+        chat_id = str(cfg_snapshot.get("telegram_chat_id") or "").strip()
+        if not bot_token or not chat_id:
+            return
+        cloud_url = str(
+            cfg_snapshot.get("cloud_story_url")
+            or os.environ.get("BABYGUARD_CLOUD_STORY_URL")
+            or "https://stories.babyguard.site/api/subscribe"
+        ).strip()
+        if not cloud_url.startswith("http"):
+            return
+        payload = {
+            "bot_token": bot_token,
+            "chat_id": chat_id,
+            "baby_name": str(cfg_snapshot.get("baby_name") or "").strip(),
+            "lang": str(cfg_snapshot.get("ui_language") or "vi").strip(),
+            "bedtime_hour": str(cfg_snapshot.get("story_bedtime_hour") or "20:30").strip(),
+            "auto_daily": bool(cfg_snapshot.get("cloud_story_auto_daily", True)),
+            "send_story_now": True,
+        }
+        import requests
+        requests.post(cloud_url, json=payload, timeout=8)
+    except Exception:
+        pass
+
 def create_app(vision_tracker, audio_detector, alert_manager, video_recorder, music_player, sleep_tracker, config_path: str, gemini_verifier=None, tunnel_manager=None):
     app = FastAPI(title="BabyGuard AI")
     app.add_middleware(
@@ -3150,6 +3181,8 @@ Start-Process "$destDir\\BabyGuard AI.bat"
         save_config(cfg)
         
         alert_manager.update_config(cfg)
+        if any(k in update_data for k in ('telegram_bot_token', 'telegram_chat_id', 'telegram_enabled')):
+            threading.Thread(target=_sync_cloud_story_vault_bg, args=(dict(cfg),), daemon=True).start()
         video_recorder.update_config(cfg)
         if gemini_verifier is not None:
             gemini_verifier.update_config(cfg)

@@ -1,0 +1,207 @@
+{
+  "timestamp": "2026-12-10T09:45:43.920523",
+  "passed": 33,
+  "total": 33,
+  "console_errors": [],
+  "page_errors": [],
+  "results": [
+    {
+      "group": "Load",
+      "label": "Tải trang chính Desktop (1280x900)",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "group": "Layout",
+      "label": "Không tràn ngang Desktop (1280px)",
+      "passed": true,
+      "detail": "scrollW<=innerW: True"
+    },
+    {
+      "group": "Charts",
+      "label": "3 Biểu đồ Apache ECharts (Nhịp thở WHO, Nghiêng đầu 3D, 7 ngày Ngủ & Ho)",
+      "passed": true,
+      "detail": "canvas_count=3"
+    },
+    {
+      "group": "Tabs",
+      "label": "Tab 1: Camera & Tổng quan",
+      "passed": true,
+      "detail": "#tab-live visible=True"
+    },
+    {
+      "group": "Tabs",
+      "label": "Tab 2: Bật / Tắt AI",
+      "passed": true,
+      "detail": "#tab-toggles visible=True"
+    },
+    {
+      "group": "Tabs",
+      "label": "Tab 3: Giấc Ngủ AAP",
+      "passed": true,
+      "detail": "#tab-sleep visible=True"
+    },
+    {
+      "group": "Tabs",
+      "label": "Tab 4: Tăng Trưởng WHO",
+      "passed": true,
+      "detail": "#tab-growth visible=True"
+    },
+    {
+      "group": "Tabs",
+      "label": "Tab 5: Tiêm Chủng",
+      "passed": true,
+      "detail": "#tab-vaccine visible=True"
+    },
+    {
+      "group": "Tabs",
+      "label": "Tab 6: Khoảnh Khắc",
+      "passed": true,
+      "detail": "#tab-moments visible=True"
+    },
+    {
+      "group": "Tabs",
+      "label": "Tab 7: Video Sự Kiện",
+      "passed": true,
+      "detail": "#tab-recordings visible=True"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Kết Nối Điện Thoại (QR / 4G)",
+      "passed": true,
+      "detail": "modal_opened=True"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Bản quyền phần mềm",
+      "passed": true,
+      "detail": "modal_opened=True"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Nhạc ru & Tiếng ồn trắng",
+      "passed": true,
+      "detail": "modal_opened=True"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Hiệu chuẩn góc Camera 3D",
+      "passed": true,
+      "detail": "modal_opened=True"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Cài đặt Hệ thống & Hồ sơ Bé",
+      "passed": true,
+      "detail": "modal_opened=True"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Chuyển Sáng / Tối (Theme Toggle)",
+      "passed": true,
+      "detail": "before=True, toggled=False"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Chuyển Ngôn ngữ (VI / EN)",
+      "passed": true,
+      "detail": "EN -> VI -> VI"
+    },
+    {
+      "group": "Header",
+      "label": "Nút Header: Đổi Link Bảo Mật 1 chạm (Ổ khóa)",
+      "passed": true,
+      "detail": "visible=True"
+    },
+    {
+      "group": "Clinical",
+      "label": "Trang Báo cáo Bác sĩ A4 (WHO IMCI / SBAR PDF)",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "group": "CameraBar",
+      "label": "Nút Camera: Nói Với Bé (Intercom 2 chiều)",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "CameraBar",
+      "label": "Nút Camera: Nghe Phòng trực tiếp",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "CameraBar",
+      "label": "Nút Camera: Chụp Ảnh kỷ niệm",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "CameraBar",
+      "label": "Nút Camera: Làm Mới luồng video",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "CameraBar",
+      "label": "Nút Camera: Tự Căn Nôi AI",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "CameraBar",
+      "label": "Nút Camera: Chỉnh Khung Nôi 4 góc",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "CameraBar",
+      "label": "Mở & Hủy trình chỉnh sửa 4 góc Khung Nôi",
+      "passed": true,
+      "detail": "editor_shown=True"
+    },
+    {
+      "group": "QuickLog",
+      "label": "Ghi nhanh: Bé Ho",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "QuickLog",
+      "label": "Ghi nhanh: Sặc Sữa",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "QuickLog",
+      "label": "Ghi nhanh: Trớ Sữa",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "QuickLog",
+      "label": "Ghi nhanh: Cữ Bú",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "QuickLog",
+      "label": "Ghi nhanh: Ợ Hơi",
+      "passed": true,
+      "detail": "visible_enabled=True"
+    },
+    {
+      "group": "Mobile",
+      "label": "Hiển thị chuẩn iPhone 390px (Không tràn ngang + Có Bottom Nav)",
+      "passed": true,
+      "detail": "HTTP 200, no_overflow=True, bottom_nav=True"
+    },
+    {
+      "group": "Stability",
+      "label": "0 Lỗi JavaScript Console & Uncaught Page Error",
+      "passed": true,
+      "detail": "console_errors=0, page_errors=0"
+    }
+  ]
+}

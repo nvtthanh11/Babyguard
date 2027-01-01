@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 1 • shadcn/ui + Lucide (Linear / Vercel Dark)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { background: #09090B; color: #FAFAFA; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .sh-card { background: #111113; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
+    .sh-btn { background: #18181B; border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; transition: all .15s; }
+    .sh-btn:hover { background: #27272A; border-color: rgba(255,255,255,0.16); }
+    .sh-primary { background: #FAFAFA; color: #09090B; border-radius: 10px; font-weight: 600; transition: all .15s; }
+    .sh-primary:hover { background: #E4E4E7; }
+    .nav-item { border-radius: 9px; color: #A1A1AA; transition: all .15s; }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: #FAFAFA; }
+    .nav-item.active { background: #18181B; color: #FAFAFA; border: 1px solid rgba(255,255,255,0.08); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Demo Switcher Topbar -->
+  <div class="bg-[#09090B] border-b border-white/[0.08] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <span class="text-zinc-400 font-medium">Bản Demo Giao Diện Thương Mại (Chọn để so sánh trực tiếp):</span>
+    <div class="flex items-center gap-1.5">
+      <a href="/static/demo_shadcn.html" class="px-3 py-1 rounded-md bg-white text-black font-semibold">1. shadcn/ui Dark</a>
+      <a href="/static/demo_apple_light.html" class="px-3 py-1 rounded-md bg-zinc-900 text-zinc-300 border border-white/10 hover:text-white">2. Apple Ceramic Light</a>
+      <a href="/static/demo_echarts_clinical.html" class="px-3 py-1 rounded-md bg-zinc-900 text-zinc-300 border border-white/10 hover:text-white">3. Clinical ECharts Pro</a>
+    </div>
+  </div>
+
+  <div class="flex-1 flex max-w-[1440px] w-full mx-auto">
+    <!-- Left Sidebar (Clean Linear / Vercel Style — No 3-row cramped header!) -->
+    <aside class="hidden lg:flex w-60 flex-col justify-between border-r border-white/[0.07] p-4 shrink-0">
+      <div class="space-y-6">
+        <div class="flex items-center gap-2.5 px-2">
+          <div class="w-8 h-8 rounded-lg bg-white text-black flex items-center justify-center font-bold text-xs tracking-tight">BG</div>
+          <div>
+            <div class="text-sm font-semibold tracking-tight leading-none">BabyGuard AI</div>
+            <div class="text-[11px] text-zinc-500 mt-1">Bé A Siu • 2 tháng</div>
+          </div>
+        </div>
+
+        <nav class="space-y-1 text-[13px] font-medium">
+          <a href="#" class="nav-item active flex items-center gap-2.5 px-3 py-2"><i data-lucide="video" class="w-4 h-4"></i> Camera Trực Tiếp</a>
+          <a href="#" class="nav-item flex items-center gap-2.5 px-3 py-2"><i data-lucide="moon" class="w-4 h-4"></i> Giấc Ngủ &amp; Y Khoa</a>
+          <a href="#" class="nav-item flex items-center gap-2.5 px-3 py-2"><i data-lucide="activity" class="w-4 h-4"></i> Tăng Trưởng WHO</a>
+          <a href="#" class="nav-item flex items-center gap-2.5 px-3 py-2 justify-between">
+            <span class="flex items-center gap-2.5"><i data-lucide="syringe" class="w-4 h-4"></i> Tiêm Chủng</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          </a>
+          <a href="#" class="nav-item flex items-center gap-2.5 px-3 py-2"><i data-lucide="image" class="w-4 h-4"></i> Khoảnh Khắc</a>
+          <a href="#" class="nav-item flex items-center gap-2.5 px-3 py-2"><i data-lucide="book-open" class="w-4 h-4"></i> Truyện &amp; Tâm Lý</a>
+        </nav>
+      </div>
+
+      <div class="space-y-2 pt-4 border-t border-white/[0.07]">
+        <a href="/api/health/doctor-report" target="_blank" class="sh-btn w-full px-3 py-2 text-xs font-medium text-zinc-200 flex items-center gap-2">
+          <i data-lucide="file-text" class="w-3.5 h-3.5 text-zinc-400"></i> Xuất PDF Đi khám Nhi
+        </a>
+        <button class="sh-btn w-full px-3 py-2 text-xs font-medium text-zinc-200 flex items-center gap-2">
+          <i data-lucide="scan" class="w-3.5 h-3.5 text-zinc-400"></i> Hiệu chuẩn góc Camera
+        </button>
+        <button class="sh-btn w-full px-3 py-2 text-xs font-medium text-zinc-400 flex items-center gap-2">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i> Cài đặt hệ thống
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 p-4 sm:p-6 space-y-5 overflow-x-hidden">
+      <!-- Single-Row Minimal Header -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-semibold tracking-tight">Giám Sát Trực Tiếp</h1>
+          <p class="text-xs text-zinc-400 mt-0.5">Chu kỳ 24h chuẩn AAP/WHO • Tuần thứ 10 (Nắng đẹp)</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900 border border-white/[0.08] text-xs text-zinc-200">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Hệ thống bảo vệ 24/7
+          </span>
+          <button class="sh-primary px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i> Nói Với Bé
+          </button>
+        </div>
+      </div>
+
+      <!-- Bento Grid: 8 cols Camera + 4 cols Vitals -->
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+        <!-- Left: Camera Stage -->
+        <div class="xl:col-span-8 space-y-4">
+          <div class="sh-card overflow-hidden">
+            <div class="relative aspect-video bg-black flex items-center justify-center">
+              <img src="/video_feed" alt="Live Camera" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+              <!-- Subtle Top Overlay Pills -->
+              <div class="absolute top-3 left-3 flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[11px] font-medium flex items-center gap-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> LIVE • 14 FPS
+                </span>
+                <span class="px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[11px] text-zinc-300">
+                  RTMPose 3D • CLAHE
+                </span>
+              </div>
+              <div class="absolute top-3 right-3 flex items-center gap-2">
+                <span class="px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[11px] tabular text-zinc-200 flex items-center gap-1.5">
+                  <i data-lucide="wind" class="w-3 h-3 text-sky-400"></i> 36.2 BPM
+                </span>
+                <span class="px-2.5 py-1 rounded-md bg-black/70 backdrop-blur-md border border-white/10 text-[11px] tabular text-zinc-200 flex items-center gap-1.5">
+                  <i data-lucide="volume-2" class="w-3 h-3 text-zinc-400"></i> 41.2 dB
+                </span>
+              </div>
+            </div>
+
+            <!-- Clean Control Bar (Never wraps awkwardly or overlaps video!) -->
+            <div class="p-3 border-t border-white/[0.07] flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Nghe phòng</button>
+                <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5"></i> Chụp ảnh</button>
+                <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="music" class="w-3.5 h-3.5"></i> Nhạc ru</button>
+                <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="crop" class="w-3.5 h-3.5"></i> Vùng an toàn</button>
+              </div>
+              <button class="sh-btn px-3 py-1.5 text-xs text-zinc-400 inline-flex items-center gap-1.5"><i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Toàn màn hình</button>
+            </div>
+          </div>
+
+          <!-- Monochrome Quick Care Log Bar (Zero Rainbow Clutter!) -->
+          <div class="sh-card p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-xs font-medium text-zinc-300">
+              <i data-lucide="clipboard-plus" class="w-4 h-4 text-zinc-400"></i>
+              <span>Ghi nhận nhanh (Đồng bộ Telegram)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="milk" class="w-3.5 h-3.5 text-zinc-400"></i> Cữ bú</button>
+              <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="droplet" class="w-3.5 h-3.5 text-zinc-400"></i> Thay tã</button>
+              <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="thermometer" class="w-3.5 h-3.5 text-zinc-400"></i> Thân nhiệt</button>
+              <button class="sh-btn px-3 py-1.5 text-xs text-zinc-200 inline-flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-zinc-400"></i> Trớ sữa</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Clean Metric Stack -->
+        <div class="xl:col-span-4 space-y-4">
+          <!-- Sleep Card -->
+          <div class="sh-card p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-400 flex items-center gap-1.5"><i data-lucide="moon" class="w-3.5 h-3.5"></i> Chu kỳ Giấc ngủ</span>
+              <span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">An toàn</span>
+            </div>
+            <div>
+              <div class="text-3xl font-semibold tabular tracking-tight">11.5 giờ</div>
+              <p class="text-xs text-zinc-400 mt-1">Cửa sổ thức khuyến nghị: 60 – 90 phút</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-white/[0.06] text-xs">
+              <div class="p-2.5 rounded-lg bg-zinc-900/80 border border-white/[0.05]">
+                <div class="text-zinc-500 text-[11px]">Ngủ sâu (NREM)</div>
+                <div class="text-sm font-semibold tabular mt-0.5">55%</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-zinc-900/80 border border-white/[0.05]">
+                <div class="text-zinc-500 text-[11px]">Ngủ động (REM)</div>
+                <div class="text-sm font-semibold tabular mt-0.5">45%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3D Face & Head Orientation -->
+          <div class="sh-card p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-zinc-400 flex items-center gap-1.5"><i data-lucide="scan-face" class="w-3.5 h-3.5"></i> Khuôn mặt 3D &amp; Hướng đầu</span>
+              <span class="text-[11px] text-emerald-400 font-medium">Cân bằng</span>
+            </div>
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between text-zinc-300"><span>Nghiêng Trái / Giữa / Phải</span><span class="tabular font-medium">34% • 38% • 28%</span></div>
+              <div class="w-full h-1.5 rounded-full bg-zinc-800 overflow-hidden flex">
+                <div class="bg-zinc-400 h-full" style="width:34%"></div>
+                <div class="bg-white h-full" style="width:38%"></div>
+                <div class="bg-zinc-500 h-full" style="width:28%"></div>
+              </div>
+              <div class="flex justify-between text-zinc-400 pt-1">
+                <span>Biểu cảm: <b class="text-zinc-200 font-medium">Êm ái</b></span>
+                <span>Ngáp (15p): <b class="text-zinc-200 font-medium tabular">0</b></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Environment & Respiratory -->
+          <div class="sh-card p-5 space-y-3">
+            <span class="text-xs font-medium text-zinc-400 flex items-center gap-1.5"><i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Hô hấp &amp; Môi trường</span>
+            <div class="divide-y divide-white/[0.06] text-xs">
+              <div class="py-2 flex justify-between"><span class="text-zinc-400">Nhịp thở (WHO 25–50)</span><span class="tabular font-medium text-emerald-400">36.2 BPM</span></div>
+              <div class="py-2 flex justify-between"><span class="text-zinc-400">Ho hôm nay (BTS ≤ 10)</span><span class="tabular font-medium text-zinc-100">2 lần</span></div>
+              <div class="py-2 flex justify-between"><span class="text-zinc-400">Độ ồn phòng (AAP &lt; 50 dB)</span><span class="tabular font-medium text-zinc-100">41.2 dB</span></div>
+              <div class="py-2 flex justify-between"><span class="text-zinc-400">Ánh sáng phòng</span><span class="font-medium text-zinc-100">Dịu nhẹ</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script>lucide.createIcons();</script>
+</body>
+</html>

@@ -322,7 +322,7 @@
   .mobile-menu-panel a:hover { background: var(--bg-alt); text-decoration: none; }
 
   /* ---------- Buttons ---------- */
-  .btn-primary, .btn-secondary, .btn-nav, .btn-checkout {
+  .btn-primary, .btn-secondary, .btn-nav, .btn-checkout, .btn-webapp, .btn-gift {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     padding: 12px 22px; font-size: 15px; font-weight: 700; line-height: 1.3;
     border-radius: var(--radius-btn); border: 1px solid transparent; cursor: pointer;
@@ -334,21 +334,75 @@
   .btn-nav { padding: 9px 16px; font-size: 13.5px; white-space: nowrap; }
   .btn-secondary { background: var(--surface); color: var(--text); border-color: var(--border-strong); }
   .btn-secondary:hover { background: var(--surface-2); text-decoration: none; }
+  .btn-webapp {
+    background: #f0fdfa; color: #0f172a; border: 1.5px solid #0f766e;
+  }
+  .btn-webapp:hover { background: #ccfbf1; color: #0f172a; border-color: #115e59; text-decoration: none; }
+  .btn-gift {
+    background: linear-gradient(135deg, #fff7ed 0%, #fef3c7 100%);
+    color: #9a3412; border: 1.5px solid #f59e0b;
+    box-shadow: 0 4px 14px rgba(245, 158, 11, 0.16);
+  }
+  .btn-gift:hover { background: #fef3c7; border-color: #d97706; color: #7c2d12; text-decoration: none; transform: translateY(-1px); }
   .btn-block { width: 100%; }
 
   .checkout-btn-group {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px;
+    display: flex; flex-direction: column; gap: 8px; margin-top: 10px;
   }
   .btn-checkout {
-    padding: 10px 12px; font-size: 13px; border-radius: 12px;
-    background: var(--bg-alt); color: var(--text); border-color: var(--border-strong);
+    padding: 10px 14px; font-size: 13.5px; border-radius: 12px; width: 100%;
+    background: var(--success-soft); color: #0f172a; border: 1.5px solid var(--success);
   }
   .btn-checkout:hover {
-    background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); text-decoration: none;
+    background: #ccfbf1; border-color: #115e59; color: #0f172a; text-decoration: none;
+  }
+  .btn-checkout.lemonsqueezy {
+    background: var(--surface-2); color: var(--text-dim); border: 1px dashed var(--border-strong);
+    font-size: 12.5px; font-weight: 600; cursor: not-allowed; opacity: 0.85;
   }
   .btn-checkout.lemonsqueezy:hover {
-    background: #f5f3ff; border-color: #c4b5fd; color: #5b21b6;
+    background: var(--surface-2); border-color: var(--border-strong); color: var(--text-dim);
   }
+
+  /* ---------- Free Daily Bedtime Story Gift Section ---------- */
+  .story-gift-section {
+    padding: 56px 0;
+    background: linear-gradient(135deg, #fffbf5 0%, #fef3c7 100%);
+    border-top: 1px solid #fcd34d; border-bottom: 1px solid #fcd34d;
+  }
+  .story-gift-card {
+    display: grid; grid-template-columns: 1.25fr 0.75fr; gap: 28px; align-items: center;
+    background: #ffffff; border: 2px solid #f59e0b; border-radius: calc(var(--radius-card) + 4px);
+    padding: 32px; box-shadow: 0 18px 40px rgba(180, 83, 9, 0.10);
+    max-width: 1020px; margin: 0 auto;
+  }
+  .story-gift-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+    background: #fef3c7; color: #9a3412; border: 1px solid #f59e0b;
+    padding: 5px 13px; border-radius: 999px; margin-bottom: 14px;
+  }
+  .story-gift-card h2 {
+    font-size: clamp(22px, 2.8vw, 30px); line-height: 1.25; font-weight: 800;
+    color: var(--text); letter-spacing: -0.02em; margin-bottom: 12px;
+  }
+  .story-gift-card p { font-size: 15.5px; color: var(--text-muted); margin-bottom: 18px; }
+  .story-gift-perks {
+    list-style: none; display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px;
+    font-size: 14.5px; color: var(--text-muted);
+  }
+  .story-gift-perks li { display: flex; align-items: flex-start; gap: 8px; }
+  .story-gift-qr-box {
+    background: #ffffff; border: 1.5px solid var(--border); border-radius: 18px;
+    padding: 18px; text-align: center; box-shadow: 0 10px 24px rgba(28, 25, 23, 0.07);
+    justify-self: center; width: 100%; max-width: 270px;
+  }
+  .story-gift-qr-box img {
+    width: 220px; height: 220px; margin: 0 auto 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: #ffffff; padding: 6px;
+  }
+  .story-gift-qr-caption { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 2px; }
+  .story-gift-qr-sub { font-size: 12px; color: var(--text-dim); }
 
   /* ---------- Hero ---------- */
   .hero { padding: 64px 0 56px; text-align: center; }
@@ -614,9 +668,13 @@
     .menu-btn { display: inline-flex; }
   }
   @media (max-width: 920px) {
-    .nursery-showcase, .sbar-showcase, .grid-3, .install-tips { grid-template-columns: 1fr; }
+    .nursery-showcase, .sbar-showcase, .story-gift-card, .grid-3, .install-tips { grid-template-columns: 1fr; }
     .stats-bar { grid-template-columns: repeat(2, 1fr); }
     .timeline { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 768px) {
+    body { padding-bottom: 84px; }
+    .story-gift-card { padding: 22px 18px; }
   }
   @media (max-width: 520px) {
     .brand-badge { display: none; }
@@ -711,9 +769,10 @@
 
       <div class="hero-ctas">
         <button type="button" class="btn-primary" onclick="document.getElementById('dlModal').showModal()">
-          ⬇ Download Free
+          ⬇ Download Free (Mac &amp; Windows)
         </button>
-        <a class="btn-secondary" href="/app/" style="border-color:rgba(230,197,123,0.55);color:#f6e2b3;">🌐 Launch Web App (No Download)</a>
+        <a class="btn-webapp" href="/app/">🌐 Launch Web App (No Download)</a>
+        <a class="btn-gift" href="#free-story-gift">🎁 Free Daily Bedtime Story Gift</a>
         <a class="btn-secondary" href="#how-it-works">
           See 60-Second Setup
         </a>
@@ -774,6 +833,33 @@
             <div class="vv">Scan QR once · 128-bit private family key</div>
             <div class="vd">Pins a clean encrypted viewer shortcut straight onto your phone Home Screen.</div>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Free Daily Bedtime Story Telegram QR Gift -->
+  <section class="story-gift-section" id="free-story-gift">
+    <div class="wrap">
+      <div class="story-gift-card">
+        <div>
+          <span class="story-gift-badge">🎁 100% Free Community Gift</span>
+          <h2>🎁 Free Gift from BabyGuard — Get a Gentle Bedtime Story Every Evening</h2>
+          <p>
+            Even if you don't install the app yet, scan the Telegram QR code below to receive a free daily bedtime story for your little one in your preferred language.
+          </p>
+          <ul class="story-gift-perks">
+            <li><span style="color:var(--success);font-weight:900;">✓</span><span><strong>Zero strings attached:</strong> No app install, no signup, no credit card, and no ads — just a cozy evening story.</span></li>
+            <li><span style="color:var(--success);font-weight:900;">✓</span><span><strong>In your preferred language:</strong> Instant English bedtime stories (or switch language anytime) directly from <code>@ASiu_baby_bot</code>.</span></li>
+          </ul>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+            <a class="btn-primary" href="https://t.me/ASiu_baby_bot?start=en" target="_blank" rel="noopener">🎁 Get Free Bedtime Stories on Telegram →</a>
+          </div>
+        </div>
+        <div class="story-gift-qr-box">
+          <img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=https%3A%2F%2Ft.me%2FASiu_baby_bot%3Fstart%3Den" width="220" height="220" loading="lazy" alt="Telegram QR code to get a free daily bedtime story from BabyGuard">
+          <div class="story-gift-qr-caption">Scan with your phone camera or Telegram</div>
+          <div class="story-gift-qr-sub">Official bot: @ASiu_baby_bot</div>
         </div>
       </div>
     </div>
@@ -937,10 +1023,10 @@
           <div class="checkout-label">Or Buy License Key ($3.99/mo)</div>
           <div class="checkout-btn-group">
             <button type="button" class="btn-checkout" data-checkout-provider="gumroad" data-plan="monthly">
-              Gumroad Checkout
+              Card Checkout (Gumroad — Instant)
             </button>
-            <button type="button" class="btn-checkout lemonsqueezy" data-checkout-provider="lemonsqueezy" data-plan="monthly">
-              Lemon Squeezy
+            <button type="button" class="btn-checkout lemonsqueezy" disabled aria-disabled="true" title="Lemon Squeezy checkout is coming soon — use Gumroad for instant card checkout">
+              Lemon Squeezy (Coming Soon)
             </button>
           </div>
         </article>
@@ -966,10 +1052,10 @@
           <div class="checkout-label">Or Buy License Key ($29/yr)</div>
           <div class="checkout-btn-group">
             <button type="button" class="btn-checkout" data-checkout-provider="gumroad" data-plan="annual">
-              Gumroad Checkout
+              Card Checkout (Gumroad — Instant)
             </button>
-            <button type="button" class="btn-checkout lemonsqueezy" data-checkout-provider="lemonsqueezy" data-plan="annual">
-              Lemon Squeezy
+            <button type="button" class="btn-checkout lemonsqueezy" disabled aria-disabled="true" title="Lemon Squeezy checkout is coming soon — use Gumroad for instant card checkout">
+              Lemon Squeezy (Coming Soon)
             </button>
           </div>
         </article>

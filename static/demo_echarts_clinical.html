@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Demo 3 • Clinical ECharts Pro (Apple Health Dark + Live Charts)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', -apple-system, sans-serif; }
+    body { background: #0C0F14; color: #F1F5F9; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .cl-card { background: #131720; border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Demo Switcher Topbar -->
+  <div class="bg-[#0C0F14] border-b border-white/[0.08] px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <span class="text-slate-400 font-medium">Bản Demo Giao Diện Thương Mại (Chọn để so sánh trực tiếp):</span>
+    <div class="flex items-center gap-1.5">
+      <a href="/static/demo_shadcn.html" class="px-3 py-1 rounded-md bg-slate-900 text-slate-300 border border-white/10 hover:text-white">1. shadcn/ui Dark</a>
+      <a href="/static/demo_apple_light.html" class="px-3 py-1 rounded-md bg-slate-900 text-slate-300 border border-white/10 hover:text-white">2. Apple Ceramic Light</a>
+      <a href="/static/demo_echarts_clinical.html" class="px-3 py-1 rounded-md bg-sky-400 text-slate-950 font-semibold">3. Clinical ECharts Pro</a>
+    </div>
+  </div>
+
+  <main class="max-w-7xl w-full mx-auto p-5 space-y-5">
+    <!-- Clean Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-white/[0.07]">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sky-400/15 border border-sky-400/30 text-sky-300 flex items-center justify-center">
+          <i data-lucide="shield" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight">BabyGuard Clinical Telemetry • Bé A Siu</h1>
+          <p class="text-xs text-slate-400">2 tháng tuổi (61 ngày) • Đối chiếu WHO IMCI / AAP 2022 / BTS</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/api/health/doctor-report" target="_blank" class="px-3.5 py-2 rounded-lg bg-white text-slate-950 text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-slate-200">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Xuất Hồ sơ PDF Nhi khoa
+        </a>
+        <button class="px-3.5 py-2 rounded-lg bg-white/[0.05] border border-white/[0.08] text-xs font-medium text-slate-200 inline-flex items-center gap-1.5 hover:bg-white/[0.1]">
+          <i data-lucide="sliders" class="w-3.5 h-3.5"></i> Quét góc Camera
+        </button>
+      </div>
+    </div>
+
+    <!-- Top Row: Live Camera + Live ECharts Breathing & Head Orientation -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div class="lg:col-span-6 cl-card overflow-hidden">
+        <div class="px-4 py-3 border-b border-white/[0.06] flex items-center justify-between text-xs">
+          <span class="font-medium flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> Camera Trực Tiếp (RTMPose 3D)</span>
+          <span class="text-slate-400 tabular">14 FPS • 41.2 dB • Sáng 97</span>
+        </div>
+        <div class="aspect-video bg-black">
+          <img src="/video_feed" alt="Live Camera" class="w-full h-full object-cover" onerror="this.style.display='none'" />
+        </div>
+      </div>
+
+      <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <!-- Live Breathing Sparkline (Apache ECharts) -->
+        <div class="cl-card p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400 flex items-center gap-1.5"><i data-lucide="wind" class="w-3.5 h-3.5 text-sky-400"></i> Nhịp thở (WHO 25–50)</span>
+            <span class="text-xs font-semibold text-emerald-400">Chuẩn</span>
+          </div>
+          <div class="text-2xl font-bold tabular mt-1">36.2 <span class="text-xs font-normal text-slate-400">BPM</span></div>
+          <div id="chart-bpm" class="w-full h-36 mt-2"></div>
+        </div>
+
+        <!-- 3D Head Orientation Donut (Apache ECharts) -->
+        <div class="cl-card p-4 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-slate-400 flex items-center gap-1.5"><i data-lucide="scan-face" class="w-3.5 h-3.5 text-emerald-400"></i> Nghiêng đầu 3D (AAP)</span>
+            <span class="text-xs font-semibold text-emerald-400">≤ 70%</span>
+          </div>
+          <div id="chart-head" class="w-full h-44 mt-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Row: 7-Day Sleep & Cough Clinical Trend (Apache ECharts) -->
+    <div class="cl-card p-5">
+      <div class="flex items-center justify-between mb-2">
+        <div>
+          <h2 class="text-sm font-semibold">Biểu đồ Giấc ngủ &amp; Tần suất Ho 7 ngày gần nhất</h2>
+          <p class="text-xs text-slate-400">Tự động so sánh với đường chuẩn sinh học riêng của bé</p>
+        </div>
+        <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Xu hướng ổn định</span>
+      </div>
+      <div id="chart-7day" class="w-full h-56"></div>
+    </div>
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    // 1. Breathing BPM Smooth Area Chart
+    const bpmChart = echarts.init(document.getElementById('chart-bpm'));
+    bpmChart.setOption({
+      grid: { left: 28, right: 8, top: 10, bottom: 20 },
+      xAxis: { type: 'category', data: ['00h','02h','04h','06h','08h','10h','12h'], axisLine: { show: false }, axisTick: { show: false }, axisLabel: { color: '#64748B', fontSize: 10 } },
+      yAxis: { type: 'value', min: 20, max: 55, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }, axisLabel: { color: '#64748B', fontSize: 10 } },
+      series: [{
+        type: 'line', smooth: true, symbol: 'none',
+        data: [34, 35, 33, 37, 38, 36, 36.2],
+        lineStyle: { color: '#38BDF8', width: 2.5 },
+        areaStyle: { color: new echarts.graphic.LinearGradient(0,0,0,1,[{offset:0,color:'rgba(56,189,248,0.28)'},{offset:1,color:'rgba(56,189,248,0.0)'}]) }
+      }]
+    });
+
+    // 2. 3D Head Orientation Donut
+    const headChart = echarts.init(document.getElementById('chart-head'));
+    headChart.setOption({
+      tooltip: { trigger: 'item', formatter: '{b}: {c}%' },
+      legend: { bottom: 0, itemWidth: 8, itemHeight: 8, icon: 'circle', textStyle: { color: '#94A3B8', fontSize: 10 }, formatter: name => { const m = { 'Trái': 'Trái 34%', 'Giữa': 'Giữa 38%', 'Phải': 'Phải 28%' }; return m[name] || name; } },
+      series: [{
+        type: 'pie', radius: ['52%', '74%'], center: ['50%', '42%'],
+        label: { show: false },
+        labelLine: { show: false },
+        data: [
+          { value: 34, name: 'Trái', itemStyle: { color: '#64748B' } },
+          { value: 38, name: 'Giữa', itemStyle: { color: '#34D399' } },
+          { value: 28, name: 'Phải', itemStyle: { color: '#38BDF8' } }
+        ]
+      }]
+    });
+
+    // 3. 7-Day Sleep & Cough Dual-Axis Chart
+    const trendChart = echarts.init(document.getElementById('chart-7day'));
+    trendChart.setOption({
+      tooltip: { trigger: 'axis' },
+      legend: { data: ['Giờ ngủ (h)', 'Số lần ho'], textStyle: { color: '#94A3B8', fontSize: 11 }, top: 0 },
+      grid: { left: 36, right: 36, top: 32, bottom: 24 },
+      xAxis: { type: 'category', data: ['29/11','30/11','01/12','02/12','03/12','04/12','05/12'], axisLine: { show: false }, axisLabel: { color: '#94A3B8', fontSize: 11 } },
+      yAxis: [
+        { type: 'value', name: 'Giờ', nameTextStyle: { color: '#64748B', fontSize: 10 }, splitLine: { lineStyle: { color: 'rgba(255,255,255,0.05)' } }, axisLabel: { color: '#64748B', fontSize: 10 } },
+        { type: 'value', name: 'Ho', nameTextStyle: { color: '#64748B', fontSize: 10 }, splitLine: { show: false }, axisLabel: { color: '#64748B', fontSize: 10 } }
+      ],
+      series: [
+        { name: 'Giờ ngủ (h)', type: 'bar', barWidth: 22, itemStyle: { color: '#38BDF8', borderRadius: [6,6,0,0] }, data: [12.5, 13.1, 12.8, 13.5, 14.0, 13.2, 13.8] },
+        { name: 'Số lần ho', type: 'line', yAxisIndex: 1, smooth: true, itemStyle: { color: '#FBBF24' }, lineStyle: { width: 2.5 }, data: [6, 4, 5, 3, 2, 3, 2] }
+      ]
+    });
+    window.addEventListener('resize', () => { bpmChart.resize(); headChart.resize(); trendChart.resize(); });
+  </script>
+</body>
+</html>

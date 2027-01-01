@@ -1,0 +1,145 @@
+{
+  "timestamp": "2026-12-10T09:42:01.898475",
+  "passed": 23,
+  "total": 23,
+  "results": [
+    {
+      "category": "1. Thị giác AI & Nhịp thở DSP",
+      "name": "YOLOX-Tiny + RTMPose-s ONNX Inference",
+      "passed": true,
+      "detail": "ready=True, latency=35.3ms, boxes=0"
+    },
+    {
+      "category": "1. Thị giác AI & Nhịp thở DSP",
+      "name": "MediaPipe 478-3D + YuNet IR Night + Camera Angle Calibration",
+      "passed": true,
+      "detail": "ready=True, mp_loaded=True, yunet_loaded=False"
+    },
+    {
+      "category": "1. Thị giác AI & Nhịp thở DSP",
+      "name": "Depth Anything V2 Small ONNX",
+      "passed": true,
+      "detail": "ready=True, shape=(480, 640), 208.6ms"
+    },
+    {
+      "category": "1. Thị giác AI & Nhịp thở DSP",
+      "name": "Kalman 2D Predictive Escape + Sleep Heatmap",
+      "passed": true,
+      "detail": "keys=['approaching_danger', 'speed_norm_per_sec', 'predicted_point', 'heatmap_samples'], heatmap_keys=['has_data', 'samples']"
+    },
+    {
+      "category": "1. Thị giác AI & Nhịp thở DSP",
+      "name": "Optical Breathing DSP Butterworth (Synthetic 36 BPM)",
+      "passed": true,
+      "detail": "true=36.0 BPM, measured=36.0 BPM"
+    },
+    {
+      "category": "2. Âm thanh AI (Silero VAD + YAMNet + Cry)",
+      "name": "Silero VAD ONNX Runtime",
+      "passed": true,
+      "detail": "ready=True, quiet_res={'speech_prob': 0.001, 'avg_speech_prob': 0.001, 'adult_speaking': False, 'should_suppress_cry_alarm': False}"
+    },
+    {
+      "category": "2. Âm thanh AI (Silero VAD + YAMNet + Cry)",
+      "name": "Hiệu chuẩn âm thanh phòng (Quiet Room dB)",
+      "passed": true,
+      "detail": "rms=0.0025 -> 38.0 dB"
+    },
+    {
+      "category": "2. Âm thanh AI (Silero VAD + YAMNet + Cry)",
+      "name": "InfantCryTranslator 5-Class + Context Fusion",
+      "passed": true,
+      "detail": "result={'cause_id': 'tired', 'label_vi': 'Buồn ngủ / Quá cửa sổ thức', 'icon': '😴', 'confidence_pct': 41.5, 'advice_vi': 'Giảm ánh sáng, bật tiếng ồn trắng êm (< 50 dB), ôm vỗ nhẹ nhịp nhàng giúp bé vào giấc.', 'context_reasons': ['đã thức 95p (gần ngưỡng 90p)'], 'probabilities': {'hungry': 16.9, 'belly_pain': 12.3, 'burping': 12.3, 'discomfort': 16.9, 'tired': 41.5}}"
+    },
+    {
+      "category": "3. Lưu trữ ảnh & Chống ảnh tào lao/Lộ riêng tư",
+      "name": "Cổng kiểm duyệt ảnh riêng tư 3 lớp (Fail-Closed + IR Night Bypass)",
+      "passed": true,
+      "detail": "adult_gate=True, skin_gate=True, ir_bypass=True"
+    },
+    {
+      "category": "3. Lưu trữ ảnh & Chống ảnh tào lao/Lộ riêng tư",
+      "name": "Khung chụp bé vừa vặn (Không zoom vỡ mặt, Không GaussianBlur nặng máy)",
+      "passed": true,
+      "detail": "crop_logic=True, no_heavy_privacy_blur=True"
+    },
+    {
+      "category": "4. Y khoa WHO/AAP, Chu kỳ 07:00 & Telegram 3 phần",
+      "name": "BabyProfile Single Source of Truth + WHO/AAP Clinical Standards",
+      "passed": true,
+      "detail": "age=2 tháng 11 ngày (72 ngày), standards_keys=['age_bucket', 'resp_min_bpm', 'resp_max_bpm', 'resp_crit_low', 'resp_crit_high']"
+    },
+    {
+      "category": "4. Y khoa WHO/AAP, Chu kỳ 07:00 & Telegram 3 phần",
+      "name": "SleepTracker Lưu & Bảo toàn Lịch sử qua 07:00 sáng",
+      "passed": true,
+      "detail": "history_len=1"
+    },
+    {
+      "category": "4. Y khoa WHO/AAP, Chu kỳ 07:00 & Telegram 3 phần",
+      "name": "Hồ sơ Bác sĩ PDF A4 (Normal + WHO IMCI Red-Flag Triage)",
+      "passed": true,
+      "detail": "normal_ok=True, red_flag_ok=True"
+    },
+    {
+      "category": "4. Y khoa WHO/AAP, Chu kỳ 07:00 & Telegram 3 phần",
+      "name": "Chuẩn mực Y khoa (0 lần tự xưng 'Bác sĩ AI')",
+      "passed": true,
+      "detail": "offending=[]"
+    },
+    {
+      "category": "4. Y khoa WHO/AAP, Chu kỳ 07:00 & Telegram 3 phần",
+      "name": "Telegram 10 Lệnh Ghi Nhanh + Chuỗi 3 Tin Nhắn 07:00",
+      "passed": true,
+      "detail": "missing_cmds=[], sequence_fn=True"
+    },
+    {
+      "category": "5. Bảo mật, Chống rò rỉ dữ liệu & Bộ cài sạch",
+      "name": "Chặn Hacker truy cập / không tự cấp Cookie từ xa",
+      "passed": true,
+      "detail": "status=200"
+    },
+    {
+      "category": "5. Bảo mật, Chống rò rỉ dữ liệu & Bộ cài sạch",
+      "name": "Chặn Hacker gọi API y tế/camera/admin (chống giả Referer)",
+      "passed": true,
+      "detail": "/api/status:401, /api/sleep_summary:401, /api/health/doctor-report:401, /api/health/events:401, /admin:401"
+    },
+    {
+      "category": "5. Bảo mật, Chống rò rỉ dữ liệu & Bộ cài sạch",
+      "name": "Chặn giả mạo cổng thanh toán SePay IPN",
+      "passed": true,
+      "detail": "status=401"
+    },
+    {
+      "category": "5. Bảo mật, Chống rò rỉ dữ liệu & Bộ cài sạch",
+      "name": "Phụ huynh xác thực 1 chạm qua /cam/<key> + Cookie HttpOnly",
+      "passed": true,
+      "detail": "status=200"
+    },
+    {
+      "category": "5. Bảo mật, Chống rò rỉ dữ liệu & Bộ cài sạch",
+      "name": "Đổi Link Bảo Mật 1 chạm (Thu hồi link cũ -> 401, Link mới -> 200)",
+      "passed": true,
+      "detail": "rot=200, old=401, new=200"
+    },
+    {
+      "category": "5. Bảo mật, Chống rò rỉ dữ liệu & Bộ cài sạch",
+      "name": "OTA AutoUpdater chống tấn công Zip Slip",
+      "passed": true,
+      "detail": "realpath_containment=True"
+    },
+    {
+      "category": "5. Bảo mật, Chống rò rỉ dữ liệu & Bộ cài sạch",
+      "name": "Kiểm toán Bộ cài Sạch Thương Mại (0 Secrets, 0 AGPL .pt)",
+      "passed": true,
+      "detail": "BabyGuard_AI_v3.0_Commercial_Clean_20261208.zip: 94.4 MB, 111 files, 7 ONNX/task, bad=[], licenses=True"
+    },
+    {
+      "category": "6. Kiểm thử Chịu tải & Bộ nhớ (Soak Test)",
+      "name": "Soak Test 50 khung hình liên tục (ONNX Pose + Kalman)",
+      "passed": true,
+      "detail": "avg=19.5 ms/frame (51.2 FPS), Python heap delta=+0.01 MB"
+    }
+  ]
+}

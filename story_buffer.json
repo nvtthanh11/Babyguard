@@ -1,18 +1,5 @@
 [
   {
-    "id": "story_001",
-    "weekday": 0,
-    "pillar": "Lòng Biết Ơn & Trân Trọng",
-    "title": "Hạt Mầm Và Giọt Sương Mai",
-    "source": "Cổ tích Bắc Âu & Giáo dục Lòng Biết Ơn",
-    "content": "Ngày xửa ngày xưa, sâu trong lòng đất mẹ ấm áp và tối tăm, có một hạt mầm nhỏ bé nằm cuộn tròn ngủ say suốt mùa đông buốt giá. Khi những tia nắng đầu xuân ấm áp khẽ chạm vào mặt đất, hạt mầm bừng tỉnh giấc. Nhìn lên khoảng không xa vời phía trên, hạt mầm cảm thấy e sợ bởi lớp đất đá rắn chắc đang đè nặng lên mình.\n\nĐất Mẹ hiền từ khẽ ôm lấy hạt mầm và dịu dàng bảo: \"Con yêu dấu, đừng sợ hãi bóng tối hay chông gai. Đất Mẹ luôn ở đây chắt chiu từng giọt dinh dưỡng ngọt lành để nuôi nấng con. Những giọt mưa xuân ngoài kia sẽ tưới mát cho con, và ánh mặt trời rực rỡ đang kiên nhẫn đợi chờ con vươn lên đón lấy ánh sáng kiêu hãnh.\"\n\nCảm nhận được tình thương bao la và sự hy sinh thầm lặng của Đất Mẹ, hạt mầm rưng rưng niềm xúc động. Trong lòng chú dâng trào một lòng biết ơn vô hạn. Lòng biết ơn ấy đã hóa thành nguồn sức mạnh diệu kỳ, thôi thúc hạt mầm dồn hết sức lực bung nở lớp vỏ bọc, đâm chồi non xanh biếc, đội đất vươn lên đón chào bầu trời cao rộng.\n\nNhiều năm trôi qua, hạt mầm nhỏ bé ngày nào đã trở thành một cây sồi cổ thụ sum suê cành lá. Dù đã cao lớn chạm tới trời xanh, rễ của cây vẫn luôn bám thật sâu vào lòng Đất Mẹ, thầm thì bài ca cảm tạ cuộc đời mỗi khi gió sớm khẽ lướt qua.\n\nCũng như vậy, với Ba mẹ, con chính là mầm sống thiêng liêng nhất. Từng ngày con lớn lên đều được ấp ủ bằng tình thương chở che của gia đình, và lòng biết ơn sẽ mãi là đôi cánh nâng đỡ tâm hồn con bay cao, bay xa trên đường đời.",
-    "parenting_lesson": "Lòng biết ơn (Gratitude) là suối nguồn của chỉ số hạnh phúc và sức khỏe tinh thần. Trẻ em được nuôi dưỡng trong môi trường ngập tràn sự trân trọng sẽ phát triển khả năng thấu cảm sâu sắc, luôn nhìn cuộc sống với thái độ tích cực và dễ dàng vượt qua những biến cố tâm lý khi trưởng thành.",
-    "baby_talk_prompt": "A Siu bé bỏng của Ba mẹ ơi, mỗi ngày trôi qua được ôm con trong tay, ngắm nhìn con ngủ ngoan chính là món quà kỳ diệu nhất mà Ba mẹ luôn thầm cảm ơn cuộc đời!",
-    "min_age_months": 0,
-    "max_age_months": 36,
-    "quote": "Biết ơn ánh nắng buổi sớm và mảnh đất dịu êm, hạt mầm nhỏ bé mới có thể vươn mình trở thành cây đại thụ xanh mát chở che cho muôn loài."
-  },
-  {
     "id": "story_002",
     "weekday": 0,
     "pillar": "Lòng Biết Ơn & Trân Trọng",
@@ -104,18 +91,6 @@
     "quote": "Sự tử tế là ngôn ngữ diệu kỳ mà người điếc có thể nghe và người mù có thể nhìn thấy."
   },
   {
-    "id": "story_009",
-    "weekday": 2,
-    "pillar": "Ý Chí Kiên Trì & Vượt Khó",
-    "title": "Rùa Con Và Ngọn Núi Cao",
-    "source": "Aesop hiện đại",
-    "content": "Trong thế giới diệu kỳ của muôn loài, rùa con và ngọn núi cao là bài học dịu dàng về ý chí kiên trì & vượt khó. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
-    "parenting_lesson": "Từng bước chân vững chãi của rùa nhỏ trên con đường chinh phục ước mơ.",
-    "baby_talk_prompt": "Kiên trì từng ngày sẽ đưa con đến đỉnh cao.",
-    "min_age_months": 0,
-    "max_age_months": 36
-  },
-  {
     "id": "story_010",
     "weekday": 2,
     "pillar": "Ý Chí Kiên Trì & Vượt Khó",
@@ -152,42 +127,6 @@
     "max_age_months": 36
   },
   {
-    "id": "story_013",
-    "weekday": 3,
-    "pillar": "Tình Yêu Thiên Nhiên & Vạn Vật",
-    "title": "Bản Hòa Ca Của Khu Rừng Buổi Sớm",
-    "source": "Cổ tích thiên nhiên",
-    "content": "Trong thế giới diệu kỳ của muôn loài, bản hòa ca của khu rừng buổi sớm là bài học dịu dàng về tình yêu thiên nhiên & vạn vật. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
-    "parenting_lesson": "Tiếng lá reo, tiếng suối chảy tạo nên khúc ca êm dịu vỗ về giấc ngủ bé.",
-    "baby_talk_prompt": "Gắn kết tâm hồn con với vẻ đẹp thanh bình của tự nhiên.",
-    "min_age_months": 0,
-    "max_age_months": 36
-  },
-  {
-    "id": "story_014",
-    "weekday": 3,
-    "pillar": "Tình Yêu Thiên Nhiên & Vạn Vật",
-    "title": "Đám Mây Xanh Và Cơn Mưa Mùa Hạ",
-    "source": "Truyện thiếu nhi",
-    "content": "Trong thế giới diệu kỳ của muôn loài, đám mây xanh và cơn mưa mùa hạ là bài học dịu dàng về tình yêu thiên nhiên & vạn vật. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
-    "parenting_lesson": "Đám mây nhỏ bay khắp bầu trời tưới mát cho những cánh đồng xanh.",
-    "baby_talk_prompt": "Tình yêu thiên nhiên và sự chu chuyển kỳ diệu của đất trời.",
-    "min_age_months": 0,
-    "max_age_months": 36
-  },
-  {
-    "id": "story_015",
-    "weekday": 3,
-    "pillar": "Tình Yêu Thiên Nhiên & Vạn Vật",
-    "title": "Bí Mật Của Những Vì Sao Đêm",
-    "source": "Thiên văn học tuổi thơ",
-    "content": "Trong thế giới diệu kỳ của muôn loài, bí mật của những vì sao đêm là bài học dịu dàng về tình yêu thiên nhiên & vạn vật. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
-    "parenting_lesson": "Mỗi vì sao trên bầu trời là một ngọn đèn nhỏ soi sáng giấc mơ con.",
-    "baby_talk_prompt": "Kích thích trí tưởng tượng và sự say mê vũ trụ.",
-    "min_age_months": 0,
-    "max_age_months": 36
-  },
-  {
     "id": "story_016",
     "weekday": 3,
     "pillar": "Tình Yêu Thiên Nhiên & Vạn Vật",
@@ -196,42 +135,6 @@
     "content": "Trong thế giới diệu kỳ của muôn loài, cây cổ thụ và những bạn nhỏ rừng xanh là bài học dịu dàng về tình yêu thiên nhiên & vạn vật. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
     "parenting_lesson": "Cây cổ thụ tỏa bóng mát chở che cho muôn loài chim muông.",
     "baby_talk_prompt": "Ý thức gìn giữ môi trường sống xanh tươi.",
-    "min_age_months": 0,
-    "max_age_months": 36
-  },
-  {
-    "id": "story_017",
-    "weekday": 4,
-    "pillar": "Lòng Trung Thực & Dũng Cảm",
-    "title": "Chiếc Rìu Vàng Của Bác Tiều Phu",
-    "source": "Cổ tích Aesop",
-    "content": "Trong thế giới diệu kỳ của muôn loài, chiếc rìu vàng của bác tiều phu là bài học dịu dàng về lòng trung thực & dũng cảm. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
-    "parenting_lesson": "Lòng trung thật thà được thần rừng trao tặng phần quà xứng đáng.",
-    "baby_talk_prompt": "Trung thực là viên ngọc quý giá nhất của nhân cách.",
-    "min_age_months": 0,
-    "max_age_months": 36
-  },
-  {
-    "id": "story_018",
-    "weekday": 4,
-    "pillar": "Lòng Trung Thực & Dũng Cảm",
-    "title": "Cậu Bé Và Cây Táo Ngọt Ngào",
-    "source": "Truyện giáo dục",
-    "content": "Trong thế giới diệu kỳ của muôn loài, cậu bé và cây táo ngọt ngào là bài học dịu dàng về lòng trung thực & dũng cảm. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
-    "parenting_lesson": "Dũng cảm nhận lỗi khi vô tình làm gãy cành táo nhỏ.",
-    "baby_talk_prompt": "Dũng khí nhận lỗi giúp con trưởng thành hơn mỗi ngày.",
-    "min_age_months": 0,
-    "max_age_months": 36
-  },
-  {
-    "id": "story_019",
-    "weekday": 4,
-    "pillar": "Lòng Trung Thực & Dũng Cảm",
-    "title": "Hạt Giống Không Nảy Mầm Của Chú Bé Ping",
-    "source": "Cổ tích Á Đông",
-    "content": "Trong thế giới diệu kỳ của muôn loài, hạt giống không nảy mầm của chú bé ping là bài học dịu dàng về lòng trung thực & dũng cảm. Từng ngày trôi qua, con lớn lên trong tình thương chở che của Ba mẹ và gia đình. Giấc ngủ êm đềm hôm nay chính là hành trang quý giá nhất để nuôi dưỡng trái tim ấm áp và trí tuệ sáng ngời cho con.",
-    "parenting_lesson": "Sự chân thật trong lòng vua cha quý giá hơn vạn bông hoa khoe sắc.",
-    "baby_talk_prompt": "Thật thà là gốc rễ của danh dự và phẩm giá.",
     "min_age_months": 0,
     "max_age_months": 36
   },
